@@ -16,7 +16,7 @@ Cloud Session Service later.
 
 ## Working in the workspace
 
-Node 20 LTS (`.nvmrc`) and pnpm 10 (`packageManager` in `package.json`; `corepack enable` or
+Node 22 LTS (`.nvmrc`) and pnpm 10 (`packageManager` in `package.json`; `corepack enable` or
 `npx pnpm`).
 
 ```sh

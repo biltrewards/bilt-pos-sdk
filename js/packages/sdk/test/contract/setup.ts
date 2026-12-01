@@ -3,7 +3,7 @@ import WebSocketPolyfill from 'ws';
 import { BiltPos } from '../../src/index';
 import { localBridge, type LocalBridgeOptions } from '../../src/bridge/index';
 
-/** Node 22+ has a global WebSocket; on Node 20 the `ws` package stands in. */
+/** Node 22+ has a global WebSocket; older runtimes stand in with the `ws` package. */
 export const webSocket: typeof globalThis.WebSocket =
   typeof globalThis.WebSocket === 'function'
     ? globalThis.WebSocket

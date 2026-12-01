@@ -20,7 +20,7 @@ Make sure you have:
 
 1. A lane id (`saleId`) for each register and the store location id (`storeLocation`) it belongs to.
 2. For a terminal session: a boarded terminal and a host that reaches it. In development that is the Terminal Bridge with the terminal in its config file, as the [setup guide](./terminal-bridge.md) describes, or the [Session Host](./session-host.html) started from this repository.
-3. Node 20 and a bundler that handles ES modules (Vite, Next, webpack 5). The packages ship ESM and CommonJS builds with type declarations.
+3. Node 22.13+ and a bundler that handles ES modules (Vite, Next, webpack 5). The packages ship ESM and CommonJS builds with type declarations.
 
 ```sh
 pnpm add @biltorg/pos-sdk @biltorg/pos-protocol        # the core
