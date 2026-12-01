@@ -111,7 +111,7 @@ explain the prompt before the first `detectBridge()`.
 Options: `localBridge({ port, fallbackPorts, healthTimeoutMs, bearerToken, retries, fetch, webSocket, eventSource })`.
 `bearerToken` sets the `Authorization` header for the day pairing exists; the bridge of this
 iteration needs none. `webSocket` and `eventSource` take constructors for runtimes without the
-globals (Node <22, React Native polyfills).
+globals (Node 20, React Native polyfills).
 
 ## Engines other than the bridge
 
