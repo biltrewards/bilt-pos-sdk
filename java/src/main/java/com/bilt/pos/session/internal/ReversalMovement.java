@@ -67,6 +67,10 @@ public final class ReversalMovement {
   final Instant poiTransactionTimestamp;
   final BigDecimal amount;
   final TenderType tender;
+  // the payment's Bilt rewards part: zero when it had none, null when that is not known
+  final BigDecimal biltRewardsAmount;
+  // the whole payment this movement returns some or all of, when known
+  private final BigDecimal paymentAmount;
 
   public ReversalMovement(
       ReversalStep step, String poiTransactionId, Instant poiTransactionTimestamp) {
@@ -85,16 +89,32 @@ public final class ReversalMovement {
       Instant poiTransactionTimestamp,
       BigDecimal amount,
       TenderType tender) {
+    this(step, poiTransactionId, poiTransactionTimestamp, amount, tender, null, amount);
+  }
+
+  private ReversalMovement(
+      ReversalStep step,
+      String poiTransactionId,
+      Instant poiTransactionTimestamp,
+      BigDecimal amount,
+      TenderType tender,
+      BigDecimal biltRewardsAmount,
+      BigDecimal paymentAmount) {
     this.step = step;
     this.poiTransactionId = poiTransactionId;
     this.poiTransactionTimestamp = poiTransactionTimestamp;
     this.amount = amount;
     this.tender = tender;
+    this.biltRewardsAmount = biltRewardsAmount;
+    this.paymentAmount = paymentAmount;
   }
 
   private static TenderType defaultTender(ReversalStep step) {
     if (step == ReversalStep.CARD) {
       return TenderType.CARD;
+    }
+    if (step == ReversalStep.BILT_REWARDS) {
+      return TenderType.BILT_REWARDS;
     }
     return step == ReversalStep.STORED_VALUE ? TenderType.STORED_VALUE : null;
   }
@@ -113,6 +133,39 @@ public final class ReversalMovement {
 
   public TenderType getTender() {
     return tender;
+  }
+
+  /**
+   * This card payment movement with the payment's Bilt rewards part: zero when the card paid it
+   * all, {@code null} when that is not known. Returned whole, the rewards part goes back to the
+   * member's rewards.
+   */
+  public ReversalMovement withBiltRewards(BigDecimal biltRewardsAmount) {
+    return new ReversalMovement(
+        step,
+        poiTransactionId,
+        poiTransactionTimestamp,
+        amount,
+        tender,
+        biltRewardsAmount,
+        paymentAmount);
+  }
+
+  /** This movement returning {@code amount} of its payment: part of it, or all of it. */
+  public ReversalMovement withAmount(BigDecimal amount) {
+    return new ReversalMovement(
+        step,
+        poiTransactionId,
+        poiTransactionTimestamp,
+        amount,
+        tender,
+        biltRewardsAmount,
+        paymentAmount);
+  }
+
+  /** Whether {@code returned} is this movement's whole payment, so its recorded split applies. */
+  boolean returnsWhole(BigDecimal returned) {
+    return paymentAmount != null && returned != null && paymentAmount.compareTo(returned) == 0;
   }
 
   public Key key() {
@@ -155,6 +208,22 @@ public final class ReversalMovement {
       PoiRef redemption,
       PoiRef rebate,
       PoiRef award) {
+    return ofSale(storedValueLoads, cards, List.of(), storedValue, redemption, rebate, award);
+  }
+
+  /**
+   * A sale with Bilt rewards payments too (payments the terminal paid entirely with rewards), given
+   * in the order they were made and reversed newest first, after the card payments: the same
+   * reversal by POI reference, under {@link ReversalStep#BILT_REWARDS}.
+   */
+  public static List<ReversalMovement> ofSale(
+      List<StoredValueLoadRecord> storedValueLoads,
+      List<PoiRef> cards,
+      List<PoiRef> biltRewards,
+      PoiRef storedValue,
+      PoiRef redemption,
+      PoiRef rebate,
+      PoiRef award) {
     List<ReversalMovement> movements = new ArrayList<>();
     for (StoredValueLoadRecord load : storedValueLoads) {
       movements.add(
@@ -171,9 +240,24 @@ public final class ReversalMovement {
       PoiRef card = cards.get(i);
       boolean giftCard = storedValue != null && storedValue.txnId.equals(card.txnId);
       if (!giftCard && cardTxnIds.add(card.txnId)) {
+        // a sale's record leaves the rewards part out when the card paid it all
         movements.add(
             new ReversalMovement(
-                ReversalStep.CARD, card.txnId, card.timestamp, card.amount, TenderType.CARD));
+                    ReversalStep.CARD, card.txnId, card.timestamp, card.amount, TenderType.CARD)
+                .withBiltRewards(
+                    card.biltRewardsAmount == null ? BigDecimal.ZERO : card.biltRewardsAmount));
+      }
+    }
+    for (int i = biltRewards.size() - 1; i >= 0; i--) {
+      PoiRef payment = biltRewards.get(i);
+      if (cardTxnIds.add(payment.txnId)) {
+        movements.add(
+            new ReversalMovement(
+                ReversalStep.BILT_REWARDS,
+                payment.txnId,
+                payment.timestamp,
+                payment.amount,
+                TenderType.BILT_REWARDS));
       }
     }
     add(movements, ReversalStep.STORED_VALUE, storedValue);
