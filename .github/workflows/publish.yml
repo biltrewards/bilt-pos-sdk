@@ -63,8 +63,8 @@ jobs:
           SOCKET_API_KEY: ${{ secrets.SOCKET_API_KEY_CI }}
         run: |
           npm install --global socket@1.18.1
-          socket manifest gradle .
-          socket scan create gradle.socket.facts.json --report --repo biltrewards/bilt-pos-sdk --commit-hash "$GITHUB_SHA"
+          socket manifest gradle "$GITHUB_WORKSPACE"
+          socket scan create "$GITHUB_WORKSPACE/gradle.socket.facts.json" --report --repo biltrewards/bilt-pos-sdk --commit-hash "$GITHUB_SHA"
 
       - name: Publish to Maven Central
         run: ./gradlew publishAndReleaseToMavenCentral
