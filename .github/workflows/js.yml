@@ -66,8 +66,12 @@ jobs:
           report_out=$("$SOCKET" scan report "$scan_id" --org biltrewards-t7zar \
             --report-level error --short --json || true)
           echo "$report_out" | jq -r '"Healthy: \(.data.healthy)"'
-          echo "$report_out" | jq -r '.data.alerts[]? | "- \(.type) [\(.severity // "?")] \(.pkg.name // .name // "?")@\(.pkg.version // "?")"'
-          echo "$report_out" | jq -e '.data.healthy'
+          if ! echo "$report_out" | jq -e '.data.healthy' >/dev/null; then
+            "$SOCKET" scan report "$scan_id" --org biltrewards-t7zar \
+              --report-level error --json || true
+            echo "::error::Socket report is unhealthy (block-level alerts above)"
+            exit 1
+          fi
 
       - name: Lint the Session Protocol spec
         run: pnpm lint:spec
