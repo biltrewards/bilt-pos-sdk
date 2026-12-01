@@ -64,7 +64,7 @@ jobs:
           fi
           echo "$create_out" | jq -r '"Socket scan \(.data.id): \(.data.html_report_url // "no report URL")"'
           "$SOCKET" scan report "$scan_id" --org biltrewards-t7zar \
-            --report-level error --short --json | jq -e '.healthy'
+            --report-level error --short --json | jq -e '.data.healthy'
 
       - name: Lint the Session Protocol spec
         run: pnpm lint:spec
