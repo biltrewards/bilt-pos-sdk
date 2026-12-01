@@ -56,9 +56,13 @@ jobs:
             args+=(--branch "${{ github.ref_name }}" --default-branch)
           fi
           create_out=$("$SOCKET" "${args[@]}")
-          echo "$create_out" | jq '{ok, message, cause, id, fullScanId, url}' 2>/dev/null || echo "$create_out"
-          scan_id=$(echo "$create_out" | jq -r '.id // .fullScanId // empty')
-          [ -n "$scan_id" ] || { echo "::error::Socket scan creation failed"; exit 1; }
+          scan_id=$(echo "$create_out" | jq -r '.data.id // empty')
+          if [ -z "$scan_id" ]; then
+            echo "$create_out" | jq '{ok, message, cause}' 2>/dev/null || echo "$create_out"
+            echo "::error::Socket scan creation failed"
+            exit 1
+          fi
+          echo "$create_out" | jq -r '"Socket scan \(.data.id): \(.data.html_report_url // "no report URL")"'
           "$SOCKET" scan report "$scan_id" --org biltrewards-t7zar \
             --report-level error --short --json | jq -e '.healthy'
 
