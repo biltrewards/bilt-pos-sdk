@@ -52,6 +52,8 @@ function result(overrides: Partial<SettlementResult> = {}): SettlementResult {
     cardPayments: [
       {
         amount: '62.31',
+        biltRewardsAmount: '0',
+        cardAmount: '62.31',
         poiTransactionId: 'POI-PAY-1',
         poiTransactionTimestamp: '2026-10-06T14:03:10Z',
         approvalCode: 'A1B2C3',
@@ -261,6 +263,7 @@ describe('return and refund plans', () => {
       success: true,
       reversedAmount: '62.31',
       cardReversals: [],
+      biltRewardsReversals: [],
       reversedAmountByTender: [{ tender: 'CARD', poiTransactionId: 'POI-PAY-1', amount: '62.31' }],
       poiTransactionId: 'POI-V-1',
       pointsReversed: 62,
@@ -325,6 +328,8 @@ describe('a sale with several card payments', () => {
     cardPayments: [
       {
         amount: '20.00',
+        biltRewardsAmount: '0',
+        cardAmount: '20.00',
         poiTransactionId: 'POI-A',
         poiTransactionTimestamp: '2026-10-06T14:03:10Z',
         paymentBrand: 'Visa',
@@ -333,6 +338,8 @@ describe('a sale with several card payments', () => {
       },
       {
         amount: '42.31',
+        biltRewardsAmount: '0',
+        cardAmount: '42.31',
         poiTransactionId: 'POI-B',
         poiTransactionTimestamp: '2026-10-06T14:04:10Z',
         paymentBrand: 'Mastercard',
