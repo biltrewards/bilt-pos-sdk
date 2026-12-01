@@ -51,6 +51,21 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
 
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: js/.nvmrc
+
+      # Gate the signed publish on Socket: scan the resolved Gradle dependency
+      # graph and fail before anything is signed or uploaded when a dependency
+      # trips a Block-level alert.
+      - name: Scan dependencies with Socket
+        env:
+          SOCKET_API_KEY: ${{ secrets.SOCKET_API_KEY_CI }}
+        run: |
+          npm install --global socket@1.18.1
+          socket manifest gradle .
+          socket scan create gradle.socket.facts.json --report --repo biltrewards/bilt-pos-sdk --commit-hash "$GITHUB_SHA"
+
       - name: Publish to Maven Central
         run: ./gradlew publishAndReleaseToMavenCentral
         env:
