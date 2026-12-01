@@ -44,18 +44,20 @@ jobs:
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         working-directory: .
         env:
-          SOCKET_API_KEY: ${{ secrets.SOCKET_API_KEY_CI }}
+          SOCKET_CLI_API_TOKEN: ${{ secrets.SOCKET_API_KEY_CI }}
           HEAD_REF: ${{ github.head_ref }}
         run: |
-          : "${SOCKET_API_KEY:?SOCKET_API_KEY_CI secret is not configured}"
+          : "${SOCKET_CLI_API_TOKEN:?SOCKET_API_KEY_CI secret is not configured}"
           SOCKET="$("$GITHUB_WORKSPACE/scripts/install-socket-cli.sh" "$RUNNER_TEMP/socket-cli")"
-          args=(ci js --repo bilt-pos-sdk --org biltrewards-t7zar)
+          args=(scan create js --repo bilt-pos-sdk --org biltrewards-t7zar --json)
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             args+=(--pull-request "${{ github.event.pull_request.number }}" --branch "$HEAD_REF")
           else
             args+=(--branch "${{ github.ref_name }}" --default-branch)
           fi
-          "$SOCKET" "${args[@]}"
+          scan_id=$("$SOCKET" "${args[@]}" | jq -r '.id // .fullScanId')
+          "$SOCKET" scan report "$scan_id" --org biltrewards-t7zar \
+            --report-level error --short --json | jq -e '.healthy'
 
       - name: Lint the Session Protocol spec
         run: pnpm lint:spec

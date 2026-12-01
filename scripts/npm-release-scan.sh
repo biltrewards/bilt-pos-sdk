@@ -9,7 +9,7 @@
 # org's Socket policy marks as error (block).
 #
 # Usage: npm-release-scan.sh <work-dir>
-# Required env: PACKAGES (comma-separated name@version specs), SOCKET_API_KEY
+# Required env: PACKAGES (comma-separated name@version specs), SOCKET_CLI_API_TOKEN
 # (the repo secret SOCKET_API_KEY_CI; a Socket API key with full-scans:create).
 set -euo pipefail
 
@@ -71,7 +71,7 @@ echo "${OSV_SHA256}  $OSV_SCANNER" | sha256sum -c -
 chmod +x "$OSV_SCANNER"
 
 # --- install the Socket CLI (pinned + checksum-verified) ---
-: "${SOCKET_API_KEY:?SOCKET_API_KEY is required for the Socket release scan}"
+: "${SOCKET_CLI_API_TOKEN:?SOCKET_CLI_API_TOKEN is required for the Socket release scan}"
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SOCKET_CLI=$("$SCRIPT_DIR/install-socket-cli.sh" "$WORK_DIR/socket-cli")
 
@@ -168,11 +168,10 @@ for i in "${!SPECS[@]}"; do
     npm audit --omit=dev --audit-level=critical --userconfig "$NPMJS_PUBLIC_RC"
   )
 
-  # Socket full-scan of the package's dependency manifest. `socket ci` exits
-  # non-zero when the scan reports an alert at the org policy's error (block)
-  # level, gating the publish.
-  "$SOCKET_CLI" ci "$pkg_dir/lock" --cwd "$pkg_dir/lock" \
-    --repo bilt-pos-sdk --branch release --org biltrewards-t7zar
+  # Socket full-scan of the package's dependency manifest. `socket ci` scans
+  # its cwd and exits non-zero when the scan does not pass the org's security
+  # policy (error/block-level alerts), gating the publish.
+  (cd "$pkg_dir/lock" && "$SOCKET_CLI" ci)
 
   TARBALL[$spec]=$tarball
 done
