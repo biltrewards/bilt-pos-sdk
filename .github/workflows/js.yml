@@ -63,8 +63,11 @@ jobs:
             exit 1
           fi
           echo "$create_out" | jq -r '"Socket scan \(.data.id): \(.data.html_report_url // "no report URL")"'
-          "$SOCKET" scan report "$scan_id" --org biltrewards-t7zar \
-            --report-level error --short --json | jq -e '.data.healthy'
+          report_out=$("$SOCKET" scan report "$scan_id" --org biltrewards-t7zar \
+            --report-level error --short --json)
+          echo "$report_out" | jq -r '"Healthy: \(.data.healthy)"'
+          echo "$report_out" | jq -r '.data.alerts[]? | "- \(.type) [\(.severity // "?")] \(.pkg.name // .name // "?")@\(.pkg.version // "?")"'
+          echo "$report_out" | jq -e '.data.healthy'
 
       - name: Lint the Session Protocol spec
         run: pnpm lint:spec
