@@ -48,7 +48,7 @@ jobs:
           HEAD_REF: ${{ github.head_ref }}
         run: |
           : "${SOCKET_API_KEY:?SOCKET_API_KEY_CI secret is not configured}"
-          SOCKET="$(scripts/install-socket-cli.sh "$RUNNER_TEMP/socket-cli")"
+          SOCKET="$("$GITHUB_WORKSPACE/scripts/install-socket-cli.sh" "$RUNNER_TEMP/socket-cli")"
           args=(ci js --repo bilt-pos-sdk --org biltrewards-t7zar)
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             args+=(--pull-request "${{ github.event.pull_request.number }}" --branch "$HEAD_REF")
