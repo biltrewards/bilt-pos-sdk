@@ -4,6 +4,11 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      scan_only:
+        description: Run only the Socket dependency gate, no publish (any ref allowed)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -17,7 +22,7 @@ jobs:
 
     steps:
       - name: Only publish from a release tag
-        if: github.event_name == 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'workflow_dispatch' && !inputs.scan_only && !startsWith(github.ref, 'refs/tags/v')
         env:
           REF: ${{ github.ref }}
         run: |
@@ -60,13 +65,14 @@ jobs:
       # trips a Block-level alert.
       - name: Scan dependencies with Socket
         env:
-          SOCKET_API_KEY: ${{ secrets.SOCKET_API_KEY_CI }}
+          SOCKET_SECURITY_API_KEY: ${{ secrets.SOCKET_API_KEY_CI }}
         run: |
           npm install --global socket@1.18.1
           socket manifest gradle "$GITHUB_WORKSPACE"
           socket scan create "$GITHUB_WORKSPACE/gradle.socket.facts.json" --report --repo biltrewards/bilt-pos-sdk --commit-hash "$GITHUB_SHA"
 
       - name: Publish to Maven Central
+        if: github.event_name != 'workflow_dispatch' || !inputs.scan_only
         run: ./gradlew publishAndReleaseToMavenCentral
         env:
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
