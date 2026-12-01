@@ -34,7 +34,7 @@ A few principles explain most of the behavior:
 - **Terminal operations are lazy.** Methods returning a `SessionResult` or `SettlementFlow` send nothing until you call `.execute()` (asynchronous, handlers deliver the outcome), `.executeSync()`, `.get()`, or `.getOrNull()` (blocking). Register handlers first, then execute — a chain without a terminal method never reaches the terminal. See [lazy execution](#lazy-execution).
 - **Cart-building is local + auto-display.** The basket surface lives on `session.basket()`: `addItem` / `removeItem` / `updateItemQuantity` update the local basket and return the updated `Basket` immediately — pure local compute, safe to call from a UI thread. With `autoDisplay=true` (the default) each mutation also enqueues an **asynchronous, conflated** `DisplayRequest` push: pushes run on the session's operation lane (ordered against settlement — a `settle()` executed after ring-up queues behind the pending push and waits at most one roundtrip), and a fast ring-up conflates to the newest snapshot, so the customer display skips straight to the current state instead of replaying every tap. Automatic display failures — cart pushes and the final settlement display refresh — are best-effort: logged, never interrupting the checkout, and reported through the builder's `onBackgroundError` handler when one is registered. The terminal may independently evaluate offers while items are scanned, but those offers are **only committed during `settle()`**.
 - **`settle()` supports separate and net movement,** with explicit callbacks for committed refund/charge movements and blocking callbacks after each loyalty/stored-value charge step so the register can update its own model and recompute tax, then return the total that feeds the next step. `SettlementType.REFUND_THEN_CHARGE` is the backward-compatible default. `SettlementType.NET` sends only the signed basket difference: a charge, a refund, or no monetary movement. Loyalty runs only for identified members and can be disabled; stored value runs only when a gift card is registered; card runs whenever a positive balance remains.
-- **Errors and aborts roll back cleanly.** If a charge-side step fails or `abort()` is called mid-sequence, everything already committed by that charge sequence (rebates, points, stored value) is reversed in the opposite order — basket intact, `settle()` retryable. Refund allocation failures are not recovered in-run; committed refund allocation movements stand, and the register retries `settle()` with the same committed allocation prefix. An abort is a register maneuver, not an abandonment; `end()` closes a recovered session, while `forceEnd(reason)` is the explicit last resort when recovery cannot be completed.
+- **Errors and aborts roll back cleanly.** If a charge-side step fails or `abort()` is called mid-sequence, everything already committed by that charge sequence (rebates, points, stored value) is reversed in the opposite order — basket intact, `settle()` retryable. Committed refund allocation movements are never unwound; the register directs a failed refund allocation from `onError` like a charge-side step. An abort is a register maneuver, not an abandonment; `end()` closes a recovered session, `abandonRecovery()` hands a half-done operation to the register ([When money is left half-done](#when-money-is-left-half-done)), and `forceEnd(reason)` is the explicit last resort.
 
 ### ServiceIDs for crash recovery
 
@@ -169,7 +169,7 @@ Treat charge-side movement callbacks as provisional until settlement succeeds. `
 | `onPartialCardApproval` | Keep the partial charge and send another card request for the shortfall, up to `SettlementFlow.MAX_AUTOMATIC_CARD_REQUESTS` (3) card requests per settlement, the one that came back partial included. When the last one is partial too, the card step fails as `DECLINED` to `onError`. Cashback sales never get a follow-up. |
 | `onMovement` and per-movement callbacks (`onCardChargeReversed` included) | No-op. |
 | `onSuccess` | No-op (the result is still available via `.get()`). |
-| `onError` | For charge-side failures, `SettlementRecovery.abort()` — roll back and fail the settlement. Refund allocation failures notify `onError`, but the returned recovery decision is ignored. |
+| `onError` | `SettlementRecovery.abort()`. For charge-side failures, roll back and fail the settlement; for a failed refund allocation, stop with the committed allocations recorded, so `settle()` with the same allocations resumes. |
 | `onAbandoned` | No-op (the record is still available from `SessionException.getAbandonedSettlement()`). |
 
 **Abort / error recovery.** `abort()` returns a lazy `SessionResult<Void>` like every terminal operation — `abort().execute()` returns immediately, `abort().executeSync()` blocks for the roundtrip — and is deliberately **unordered**: it exists to interrupt the operation occupying the session's operation lane, so it overtakes whatever is in flight instead of queueing behind the very thing it cancels (`updateInputDisplay` shares this lane for the same reason). It is operation-scoped: it interrupts the in-flight operation and the session continues. If it fires mid-settlement (e.g. after rebates committed but before card charge), the session reverses the committed charge-side movements — rebate refunds, redemption refunds, stored-value loads, and tender reversals — and leaves the basket intact so `settle()` can retry (the thrown error carries the `ABORTED` code); each reversal that goes through is reported as a reversal notice through `onMovement` (and `onCardChargeReversed` for a card payment). If a reversal fails, `voidTransaction()` finishes the unwind. Refund allocations that have already committed are reported in `SettlementResult` movements and are not automatically re-charged as compensation. Aborted prompts (input, PIN, identification) deliver their aborted/cancelled outcome; with nothing in flight `abort()` is a no-op. `abort()` is safe to call from any thread. An operation that completes on the terminal despite a racing abort always delivers its outcome — a prompt was genuinely answered, money may have genuinely moved, and the register must know.
@@ -184,7 +184,15 @@ For a charge-side error with a known outcome, `onError` receives a `SettlementFa
 
 If the terminal reports `IN_PROGRESS`, the SDK makes up to five TransactionStatus checks, waiting a jittered 800–1200 ms between checks, before reporting an unresolved failure. A register-directed `retry()` then starts another bounded status check; it does not resend the original money-moving request.
 
-Refund allocation failures are terminal for that settlement run. The `onError` handler is still called so the register can display/log the failure, but its returned `SettlementRecovery` is ignored. Retry with the same committed allocation prefix so already-committed refund allocation movements are preserved and not resent.
+A failed refund allocation reaches `onError` too, with its refund step (`CARD_REFUND`, `STORED_VALUE_REFUND`, …), the allocation's amount as `getAmountDue()`, the refunds committed so far as `getCommittedMovements()`, and the allocations already resolved and still to send as `getCommittedRefunds()` and `getRemainingRefunds()`. A committed refund cannot be re-charged, so no answer unwinds the allocations before it:
+
+- `abort()` (the default) — stop. The committed allocations stay recorded and nothing is resent: `basket().clear()`, another `settle()` and `end()` are refused until `settle()` runs again with the same allocation prefix, which sends only the rest, or until `abandonRecovery()` hands them to the register. This is how refund allocation failures always behaved.
+- `retry()` — resend the failed allocation, with a new `ServiceID`.
+- `skip()` — leave out an `AWARD` allocation and continue. A money allocation cannot be skipped: the refund would no longer match the return lines.
+- `external(ExternalPayment)` — the register refunds the allocation itself, for example in cash. The settlement records an `EXTERNAL_REFUND` movement for exactly the allocation's amount and continues.
+- `abandon()` — stop and hand the settlement to `onAbandoned`: the `AbandonedSettlementRecord`'s committed movements are the refunds already committed, `getRemainingRefunds()` lists the allocations not sent, and `getOutstandingAmount()` is what they were still to refund. The session keeps no guard for them.
+
+Refund allocations have no TransactionStatus recovery, so when the outcome is unknown (`isIndeterminate()`: the request may have reached the terminal and no answer came back), `retry()` and `external()` are refused: either could refund twice. Abort or abandon, and check the refund with `getTransactionStatus(failure.getServiceId())`.
 
 **A failed award never reverses a completed charge:** the checkout completes with the failure reported in `SettlementResult.getWarnings()`, and the terminal retries the award via Store-and-Forward.
 
@@ -200,7 +208,7 @@ Refund allocation failures are terminal for that settlement run. The `onError` h
 - A failed settlement does not consume the basket. The register may correct it and retry. If refund allocations committed, the retry must retain the same allocation prefix; if rollback is incomplete, the retry first finishes it. An abandoned settlement also leaves the basket immediately reusable, but transfers all duplicate-prevention and reconciliation responsibility to the register.
 - `refund()` and parameterless `voidTransaction()` refer to the most recent successful settlement in this session. Persist `SettlementResult.toOriginalSaleRecord()` when an older settlement may need to be referenced later.
 - `voidTransaction(OriginalSaleRecord)` is independent of the current basket and can target an older settlement anywhere inside the open session. A record containing any movement of the most recent settlement is refused; use parameterless `voidTransaction()` so its refund/void guards remain authoritative. A partially failed prior-sale void must still be retried on the same session instance so its in-memory progress is retained.
-- A successful `end()` permanently seals the session and is refused while money or required recovery is unresolved. `forceEnd(reason)` may explicitly abandon recovery and seals the local session even if the terminal rejects its end signal.
+- A successful `end()` permanently seals the session and is refused while money or required recovery is unresolved. `abandonRecovery()` hands the unresolved recovery to the register and keeps the session open; `forceEnd(reason)` abandons it without a record and seals the local session even if the terminal rejects its end signal.
 
 ---
 
@@ -232,10 +240,12 @@ session.end().execute();          // or in a handler-style chain, or .get()
 - Refused while settlement or void money movement is in flight.
 - Refused while a failed settlement's rollback is incomplete — finish the unwind with `voidTransaction()` first.
 - Refused while refund allocations from a failed settlement have committed — retry `settle()` with the same refund allocations first.
+- Refused while a void or a full refund stopped part-way — retry it first.
+- Every one of these guards lifts when the register takes the operation over with `abandonRecovery()` or an `ABANDON` decision (see [When money is left half-done](#when-money-is-left-half-done)).
 - If the end signal itself fails, the session remains open and `end()` can be retried.
 - A concurrent `abort()` never cancels an in-flight `end()` — like an in-flight void, the end exchange always settles (cancelling cleanup would only strand terminal-side session data).
 
-When recovery cannot be completed, use the explicit forced path only after recording the incident and its transaction references for reconciliation:
+When the register would rather finish a half-done operation itself, `abandonRecovery()` hands it over and keeps the session open. When even that is not possible, use the explicit forced path only after recording the incident and its transaction references for reconciliation:
 
 ```java
 session.forceEnd("operator escalated incomplete refund recovery").get();
@@ -686,7 +696,7 @@ session.voidTransaction()
 
 If `beforeStep` throws, that leg fails without being sent and goes to `onError`; without a handler the flow aborts. `ReversedMovement.getServiceId()` and `VoidResult.getServiceId()` report the ids afterwards.
 
-`RETRY` re-sends the failed step, `SKIP` leaves the movement standing and continues, `ABORT` stops the flow (already-reversed steps always stand — there is no compensating re-commit; a later `voidTransaction()` resumes at the first movement still standing). While a same-session void has this resume progress, `basket().clear()`, another `settle()`, and `end()` are refused. Without a handler the default policy applies: money-leg failures abort; loyalty failures are skipped when a money leg anchors the void, and abort when the loyalty movements are the substance of the void.
+`RETRY` re-sends the failed step, `SKIP` leaves the movement standing and continues, `ABORT` stops the flow (already-reversed steps always stand — there is no compensating re-commit; a later `voidTransaction()` resumes at the first movement still standing). While a same-session void has this resume progress, `basket().clear()`, another `settle()`, and `end()` are refused. `ABANDON` stops the flow and hands it to the register instead: see [When money is left half-done](#when-money-is-left-half-done). The error `onError` receives, and the one a stopped void or refund fails with, carries both halves of the progress: `getReversedMovements()` for what already moved back and `getStandingMovements()` for what still stands, the failed step included. Without a handler the default policy applies: money-leg failures abort; loyalty failures are skipped when a money leg anchors the void, and abort when the loyalty movements are the substance of the void.
 
 ---
 
@@ -870,6 +880,88 @@ session.settle(SettlementOptions.builder()
 
 ---
 
+## When money is left half-done
+
+A money operation can stop part-way: some movements went through and others did not. The SDK has no database, so the rule is that **the register decides** what happens next and **the register stores** where things were left. The SDK supplies the information and the machinery, and holds a guard while it keeps the progress in memory: `end()`, `basket().clear()` and another `settle()` are refused until the operation is finished, so a register that stores nothing cannot lose it. A register that does store the progress can take the operation over at any point, and the guard lifts.
+
+| Case | What stopped | What the error says | Finish in this session | Take it over |
+|---|---|---|---|---|
+| A. A failed settlement's rollback | `abort()` (or the default) could not reverse every committed movement | `getStandingMovements()`: the movements whose reversal failed; `getReversedMovements()`: the ones it did reverse | `voidTransaction()` retries the standing reversals | `abandonRecovery()`: a `SETTLEMENT_ROLLBACK` record |
+| B. Refund allocations | an allocation failed after earlier ones committed | `onError`'s `SettlementFailure`: `getCommittedRefunds()`, `getRemainingRefunds()`, `getCommittedMovements()` | `retry()`, `skip()` (award only) or `external()` in `onError`; or `settle()` again with the same allocations | `abandon()` in `onError` (an `AbandonedSettlementRecord` with `getRemainingRefunds()`), or later `abandonRecovery()`: a `SETTLEMENT_REFUNDS` record |
+| C. A void | a leg failed after others reversed (`voidTransaction()` or `voidTransaction(OriginalSaleRecord)`) | `getReversedMovements()`, `getStandingMovements()` | `voidTransaction()` again resumes at the first leg still standing | `ReversalDecision.ABANDON` in `onError`, or later `abandonRecovery()`: a `VOID` or `PRIOR_SALE_VOID` record |
+| D. A full refund of several card payments | a card refund failed after others completed | `getReversedMovements()`: the card payments refunded; `getStandingMovements()`: the ones not refunded, then the award | `refund()` again sends only the card payments still standing | `ReversalDecision.ABANDON` in `onError`, or later `abandonRecovery()`: a `REFUND` record |
+
+Without a handler, and with `RETRY` or `ABORT`, every case behaves as before: the progress stays in the session and the retry resumes. Taking over is always honoured.
+
+### Taking over
+
+`ReversalDecision.ABANDON` stops a void or refund at the failed step. Nothing more is sent, the flow fails with `ABANDONED`, and `ReversalFlow.onAbandoned` (and `SessionException.getAbandonedRecovery()` for blocking calls) receives an `AbandonedRecovery`. `onError` is not called again for it.
+
+```java
+session.voidTransaction()
+    .onError((step, error) -> {
+        journal.recordProgress(error.getReversedMovements(), error.getStandingMovements());
+        return operatorWantsToFinishLater() ? ReversalDecision.ABANDON : ReversalDecision.RETRY;
+    })
+    .onAbandoned(record -> journal.takeOver(record))
+    .execute();
+```
+
+`session.abandonRecovery()` takes over whatever the session still holds, at any time outside a money movement: an incomplete rollback, committed refund allocations, or a void or refund stopped by an earlier `ABORT`. It sends nothing to the terminal and returns one `AbandonedRecovery` per operation, an empty list when there is none.
+
+```java
+for (AbandonedRecovery record : session.abandonRecovery().get()) {
+    journal.takeOver(record);
+}
+session.basket().clear();   // the guards lifted
+session.end().get();
+```
+
+Once a void or refund of the session's most recent payment is taken over, the session no longer reverses that payment itself: a parameterless `voidTransaction()` or `refund()` of it is refused, because without its progress it would reverse the reversed legs a second time. The register finishes from the record instead, in this session or another one. In this session, a `voidTransaction(OriginalSaleRecord)` that names a movement a record listed as reversed or refunded is refused too; a new session cannot tell, so void only the standing movements.
+
+### What the register stores
+
+An `AbandonedRecovery` has:
+
+- `getOperation()`: `SETTLEMENT_ROLLBACK`, `SETTLEMENT_REFUNDS`, `VOID`, `PRIOR_SALE_VOID` or `REFUND`.
+- `getReversedMovements()`: what already moved back, across every attempt (`ReversedMovement`: step, original POI transaction ID, the reversal's `ServiceID`).
+- `getStandingMovements()`: what still stands (`StandingMovement`: step, POI transaction ID and timestamp, amount, tender). These are the movements the register has to finish.
+- `getOriginalSale()`: the `OriginalSaleRecord` a void or linked refund was reversing.
+- `getCommittedRefunds()` and `getRemainingRefunds()`: a settlement's committed refund movements and the `RefundAllocation`s it had not sent.
+- `getError()`: the failure that stopped it, when it was abandoned from `onError`; `getAbandonedAt()`.
+
+Store the record before acting on it: once handed over, the SDK cannot tell a finished movement from a duplicate.
+
+### Finishing later
+
+- **A rollback or a void:** build an `OriginalSaleRecord` from the standing movements only, and void it. Card payments go in with `addCardPayment(CardPaymentRecord)`, the stored value leg, redemption, rebate and award in their own fields, as in [Reversing a prior sale](#reversing-a-prior-sale-originalsalerecord). A record that lists only what still stands reverses only that.
+
+```java
+OriginalSaleRecord.Builder rest = OriginalSaleRecord.builder().memberId(memberId);
+for (StandingMovement standing : record.getStandingMovements()) {
+    switch (standing.getStep()) {
+        case CARD:
+            rest.addCardPayment(CardPaymentRecord.builder()
+                    .poiTransactionId(standing.getPoiTransactionId())
+                    .poiTransactionTimestamp(standing.getPoiTransactionTimestamp())
+                    .amount(standing.getAmount())
+                    .build());
+            break;
+        case AWARD:
+            rest.awardPoiTransactionId(standing.getPoiTransactionId())
+                    .awardPoiTransactionTimestamp(standing.getPoiTransactionTimestamp());
+            break;
+        // STORED_VALUE, REDEMPTION, REBATE, STORED_VALUE_LOAD: the matching fields
+    }
+}
+session.voidTransaction(rest.build()).get();
+```
+
+- **A refund of several card payments:** ring the returned items into a basket and settle it with one `RefundAllocation.card(amount, poiTransactionId, timestamp)` per standing card payment, and a `RefundAllocation.award(...)` when the award still stands.
+- **Refund allocations:** settle the same return lines again with `getRemainingRefunds()` as the allocations, leaving out the ones `getCommittedRefunds()` lists.
+
+---
+
 ## Stored value card operations
 
 Beyond split-tender payment, the session covers the full gift card lifecycle (see the wire-level guides: [activate](./gift-card-activate.md), [load](./gift-card-load.md), [deactivate](./gift-card-deactivate.md), [balance](./gift-card-balance-inquiry.md)):
@@ -973,6 +1065,7 @@ Not the full API — just the methods you'll reach for most. Everything returnin
 | --- | --- |
 | Start a session | `TerminalShopperSession.builder()...start().get()` |
 | End the session (terminal discards its data) | `session.end()` |
+| Take a half-done operation over | `session.abandonRecovery()`, or `ReversalDecision.ABANDON` |
 | Abandon an unrecoverable session | `session.forceEnd(reason)` |
 | Prompt customer to identify | `session.identifyMember()` |
 | POS-driven member lookup (no prompt) | `session.identifyMember(Member.idResolver().lookup(LookupType.PHONE, "..."))` |

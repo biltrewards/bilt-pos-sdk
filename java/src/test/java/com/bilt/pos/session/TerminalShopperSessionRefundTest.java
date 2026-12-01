@@ -8,6 +8,7 @@ import com.bilt.pos.nexo.model.SaleToPOIRequest;
 import com.bilt.pos.nexo.model.StoredValueData;
 import com.bilt.pos.session.basket.BasketItem;
 import com.bilt.pos.session.settlement.RefundAllocation;
+import com.bilt.pos.session.settlement.SettlementFailure;
 import com.bilt.pos.session.settlement.SettlementMovement;
 import com.bilt.pos.session.settlement.SettlementOptions;
 import com.bilt.pos.session.settlement.SettlementRecovery;
@@ -804,12 +805,12 @@ class TerminalShopperSessionRefundTest {
   }
 
   @Test
-  void refundAllocationFailureNotifiesOnErrorWithoutInRunRecovery() throws Exception {
+  void aMoneyRefundAllocationCannotBeSkipped() throws Exception {
     TerminalShopperSession session = session();
     session
         .basket()
         .addItem(BasketItem.returnItem("RET-1", "Returned item", 1, new BigDecimal("40.00")));
-    List<SessionError> errors = new ArrayList<>();
+    List<SettlementFailure> failures = new ArrayList<>();
 
     server.enqueue(new MockResponse().setBody(PAYMENT_DECLINED));
 
@@ -826,16 +827,21 @@ class TerminalShopperSessionRefundTest {
                             .build())
                     .onError(
                         error -> {
-                          errors.add(error.getError());
+                          failures.add(error);
                           return SettlementRecovery.skip();
                         })
                     .get());
 
-    assertEquals(SessionErrorCode.DECLINED, e.getError().getCode());
-    assertEquals(1, errors.size());
-    assertEquals(SessionErrorCode.DECLINED, errors.get(0).getCode());
+    assertEquals(SessionErrorCode.INVALID_STATE, e.getError().getCode());
+    assertTrue(e.getError().getMessage().contains("cannot be skipped"));
+    assertEquals(SessionErrorCode.DECLINED, failures.get(0).getCode());
+    assertEquals(SettlementStep.CARD_REFUND, failures.get(0).getStep());
+    assertEquals(
+        SessionErrorCode.INVALID_STATE,
+        failures.get(failures.size() - 1).getCode(),
+        "the refused answer is reported, as on the charge side");
     List<SaleToPOIRequest> requests = drainRequests();
-    assertEquals(1, requests.size(), "onError must not trigger an in-run retry");
+    assertEquals(1, requests.size(), "a refused skip sends nothing more");
     assertEquals(
         "Refund", requests.get(0).getPaymentRequest().getPaymentData().getPaymentType().toValue());
   }

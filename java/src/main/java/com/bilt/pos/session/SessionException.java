@@ -24,16 +24,30 @@ public final class SessionException extends RuntimeException {
 
   private final transient SessionError error;
   private final transient AbandonedSettlementRecord abandonedSettlement;
+  private final transient AbandonedRecovery abandonedRecovery;
 
   public SessionException(SessionError error) {
-    this(error, null);
+    this(error, null, null);
   }
 
   /** Creates a settlement-abandonment failure carrying its manual-takeover record. */
   public SessionException(SessionError error, AbandonedSettlementRecord abandonedSettlement) {
+    this(error, abandonedSettlement, null);
+  }
+
+  /** Creates a void or refund abandonment failure carrying its takeover record. */
+  public SessionException(SessionError error, AbandonedRecovery abandonedRecovery) {
+    this(error, null, abandonedRecovery);
+  }
+
+  private SessionException(
+      SessionError error,
+      AbandonedSettlementRecord abandonedSettlement,
+      AbandonedRecovery abandonedRecovery) {
     super(error.toString(), error.getCause());
     this.error = error;
     this.abandonedSettlement = abandonedSettlement;
+    this.abandonedRecovery = abandonedRecovery;
   }
 
   /** The error that caused the operation to fail. */
@@ -44,5 +58,13 @@ public final class SessionException extends RuntimeException {
   /** Manual-takeover record, or {@code null} when this is not an abandonment. */
   public AbandonedSettlementRecord getAbandonedSettlement() {
     return abandonedSettlement;
+  }
+
+  /**
+   * Takeover record of a void or refund the register abandoned with {@link
+   * ReversalDecision#ABANDON}, or {@code null} when this is not such an abandonment.
+   */
+  public AbandonedRecovery getAbandonedRecovery() {
+    return abandonedRecovery;
   }
 }

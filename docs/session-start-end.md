@@ -105,7 +105,7 @@ Send the End signal when the checkout is over — completed, voided, or abandone
 
 3. On `Success`, the session is over. Nothing may be sent for it afterwards — a new checkout requires a new Start with a new session ID. On `Failure`, the session is still open: the End may be retried.
 
-The SDK's normal `TerminalShopperSession.end()` follows those semantics and refuses to discard in-memory progress for an incomplete rollback, committed refund allocation, or partial void. When that recovery cannot be completed, `TerminalShopperSession.forceEnd(reason)` is an explicit local escape hatch: it logs what is being abandoned, sends End best-effort, and permanently seals the Java session even when the terminal reports failure. The register must persist the incident before forcing termination because a new session cannot resume from the abandoned in-memory progress. `TerminalShopperSession.close()` never forces termination.
+The SDK's normal `TerminalShopperSession.end()` follows those semantics and refuses to discard in-memory progress for an incomplete rollback, committed refund allocation, or partial void. The register can take that recovery over with `TerminalShopperSession.abandonRecovery()`, which returns a record of what moved and what still stands and keeps the session open. When even that is not possible, `TerminalShopperSession.forceEnd(reason)` is an explicit local escape hatch: it logs what is being abandoned, sends End best-effort, and permanently seals the Java session even when the terminal reports failure. The register must persist the incident before forcing termination because a new session cannot resume from the abandoned in-memory progress. `TerminalShopperSession.close()` never forces termination.
 
 ---
 

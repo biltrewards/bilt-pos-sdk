@@ -24,6 +24,7 @@ import com.bilt.pos.session.ReversedMovement;
 import com.bilt.pos.session.SessionError;
 import com.bilt.pos.session.SessionErrorCode;
 import com.bilt.pos.session.SessionException;
+import com.bilt.pos.session.StandingMovement;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -82,18 +83,30 @@ public final class Wire {
       Exception cause,
       List<ReversedMovement> reversedMovements) {
     return new SessionError(
-        base.getCode(), message, base.getNexoErrorCondition(), cause, reversedMovements);
+        base.getCode(),
+        message,
+        base.getNexoErrorCondition(),
+        cause,
+        reversedMovements,
+        base.getStandingMovements());
   }
 
   /** The same error with structured progress from its current void attempt. */
   public static SessionError withReversedMovements(
       SessionError base, List<ReversedMovement> movements) {
+    return withProgress(base, movements, base.getStandingMovements());
+  }
+
+  /** The same error with replacement structured progress: what moved back, what still stands. */
+  public static SessionError withProgress(
+      SessionError base, List<ReversedMovement> reversed, List<StandingMovement> standing) {
     return new SessionError(
         base.getCode(),
         base.getMessage(),
         base.getNexoErrorCondition(),
         base.getCause(),
-        movements);
+        reversed,
+        standing);
   }
 
   /** The POI transaction reference of a response, or {@code null}. */

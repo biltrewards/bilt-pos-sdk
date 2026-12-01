@@ -63,14 +63,18 @@ import com.bilt.pos.session.internal.SaleItemMapper;
 import com.bilt.pos.session.internal.SessionSignalCodec;
 import com.bilt.pos.session.internal.StoredValueManager;
 import com.bilt.pos.session.internal.Wire;
+import com.bilt.pos.session.settlement.AbandonedSettlementRecord;
 import com.bilt.pos.session.settlement.CardPaymentRecord;
 import com.bilt.pos.session.settlement.CommittedStep;
+import com.bilt.pos.session.settlement.ExternalPayment;
 import com.bilt.pos.session.settlement.OriginalSaleRecord;
 import com.bilt.pos.session.settlement.RefundAllocation;
 import com.bilt.pos.session.settlement.RefundAllocationType;
 import com.bilt.pos.session.settlement.SettlementContext;
+import com.bilt.pos.session.settlement.SettlementFailure;
 import com.bilt.pos.session.settlement.SettlementMovement;
 import com.bilt.pos.session.settlement.SettlementOptions;
+import com.bilt.pos.session.settlement.SettlementRecovery;
 import com.bilt.pos.session.settlement.SettlementResult;
 import com.bilt.pos.session.settlement.SettlementStep;
 import com.bilt.pos.session.settlement.SettlementType;
@@ -155,7 +159,7 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
   // A failed settlement may leave movements standing when its rollback
   // itself fails. The concrete recovery state is retained directly rather
   // than encoded in a broad session lifecycle state.
-  private volatile List<PaymentOrchestrator.StandingMovement> standingMovements = List.of();
+  private volatile List<PaymentOrchestrator.StandingRollback> standingMovements = List.of();
   // set while a drain has claimed the list and is reversing on the wire:
   // an empty standingMovements alone is ambiguous between "nothing
   // standing" and "claimed by an in-flight drain", and sealing the session
@@ -166,6 +170,8 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
   // may continue only with the same allocation prefix.
   private volatile List<RefundAllocation> committedRefundAllocations = List.of();
   private volatile List<SettlementMovement> committedRefundMovements = List.of();
+  // whether a committed refund allocation already carried the return itemization to the terminal
+  private volatile boolean committedRefundSaleItemsSent;
   // Prior-sale voids do not use this session's latest settlement record or
   // guards, but they still need resume state when one movement reversed and
   // a later one failed. The target record prevents applying that progress
@@ -173,6 +179,23 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
   private volatile OriginalSaleRecord priorSaleVoidTarget;
   private volatile Set<ReversalMovement.Key> priorSaleVoidReversedMovements =
       ConcurrentHashMap.newKeySet();
+  // What the void attempts of the most recent payment, and of the prior sale being voided, have
+  // reversed so far, as the register sees it: a void error names only its own attempt's progress,
+  // and an abandon hands over every attempt's.
+  private volatile List<ReversedMovement> lastPaymentVoidReversed = List.of();
+  private volatile List<ReversedMovement> priorSaleVoidReversed = List.of();
+  // The refund allocations of the settlement whose committed prefix is recorded above, so an
+  // abandon can hand over the ones still to send.
+  private volatile List<RefundAllocation> pendingRefundAllocations = List.of();
+  // Raised when the register took over a half-done void or refund of the most recent payment
+  // (ReversalDecision.ABANDON, abandonRecovery()). The session dropped the progress that keeps a
+  // retry from reversing a movement twice, so it no longer reverses that payment itself.
+  private volatile boolean lastPaymentAbandoned;
+  // What the failed settlement's rollback, and the drains retrying it, did reverse, for the record
+  // abandonRecovery() hands over with the movements still standing.
+  private volatile List<ReversedMovement> rollbackReversed = List.of();
+  // The movements handed to the register as already reversed; a void naming one is refused.
+  private final Set<ReversalMovement.Key> handedOverReversals = ConcurrentHashMap.newKeySet();
 
   // the session's Terminal facade, created lazily by terminal(); it has
   // its own executor and exchange, so the session's lifecycle never
@@ -901,6 +924,10 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
                   e));
         }
       }
+      if (!hasCommittedRefundAllocations()) {
+        // only skips are recorded: nothing moved, so nothing binds this run
+        clearCommittedRefundAllocations();
+      }
       List<SettlementMovement> refundMovements =
           new ArrayList<>(committedRefundMovementsSnapshot());
       List<CommittedStep> committedRefundSteps = committedRefundSteps(refundMovements);
@@ -909,19 +936,40 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
       validateCommittedRefundRetry(refunds);
       List<RefundAllocation> pendingAllocations =
           refunds.subList(committedRefundCount, refunds.size());
+      pendingRefundAllocations = List.copyOf(refunds);
       refundMovements.addAll(
           executeRefundAllocations(
               flow,
+              request,
               fullBasket,
               pendingAllocations,
               committedRefundSteps,
-              hasItemizedRefundAllocation(refunds.subList(0, committedRefundCount)),
+              committedRefundSaleItemsSent,
               netSettlement && refundAmount.signum() > 0));
       request.priorSteps = committedRefundSteps;
       request.priorMovements = List.copyOf(refundMovements);
       boolean chargeSideWork =
           request.basket.getGrandTotal().signum() > 0 || !options.getFulfillments().isEmpty();
-      SettlementResult purchaseResult = chargeSideWork ? paymentOrchestrator.run(request) : null;
+      SettlementResult purchaseResult;
+      try {
+        purchaseResult = chargeSideWork ? paymentOrchestrator.run(request) : null;
+      } catch (SessionException e) {
+        if (!rollbackIncomplete()) {
+          throw e;
+        }
+        rollbackReversed = e.getError().getReversedMovements();
+        if (!e.getError().getStandingMovements().isEmpty()) {
+          throw e;
+        }
+        // an invalid recovery or an unresolved request leaves the committed
+        // movements standing without an unwind: say which, as an abort does
+        throw new SessionException(
+            Wire.withProgress(
+                e.getError(),
+                e.getError().getReversedMovements(),
+                PaymentOrchestrator.standingMovements(standingMovements)),
+            e.getAbandonedSettlement());
+      }
       SettlementResult result =
           combineSettlementResult(fullBasket, purchaseResult, refundMovements, netSettlement);
       showFinalSettlement(result.getFinalBasket());
@@ -934,6 +982,8 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
         lastSettlementIncludesRefunds = returnTotal.signum() > 0;
         lastPaymentVoidIncomplete = false;
         lastPaymentRefundIncomplete = false;
+        lastPaymentAbandoned = false;
+        lastPaymentVoidReversed = List.of();
         clearCommittedRefundAllocations();
         // this settlement replaced the void target, so the guard on
         // the previous one and all of its resume progress lift.
@@ -964,6 +1014,7 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
 
   private List<SettlementMovement> executeRefundAllocations(
       SettlementFlow flow,
+      PaymentOrchestrator.Request request,
       Basket basket,
       List<RefundAllocation> allocations,
       List<CommittedStep> committedSteps,
@@ -972,6 +1023,7 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
     List<SettlementMovement> movements = new ArrayList<>();
     Function<SettlementContext, String> beforeStep = flow.beforeStepHandler();
     Consumer<SettlementMovement> onMovement = flow.movementHandler();
+    Function<SettlementFailure, SettlementRecovery> onError = flow.errorHandler();
     List<SaleItem> refundSaleItems =
         refundSaleItemsAlreadySent
             ? List.of()
@@ -979,48 +1031,234 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
                 ? SaleItemMapper.toNetRefundSaleItems(basket)
                 : SaleItemMapper.toRefundSaleItems(basket.returnPortion());
     boolean refundSaleItemsSent = refundSaleItemsAlreadySent;
-    for (RefundAllocation allocation : allocations) {
-      if (abortRequested) {
-        throw new SessionException(
-            new SessionError(SessionErrorCode.ABORTED, "the settlement was aborted"));
-      }
+    for (int index = 0; index < allocations.size(); index++) {
+      RefundAllocation allocation = allocations.get(index);
       SettlementStep step = refundStep(allocation.getType());
       MessageCategoryType category = refundCategory(allocation.getType());
-      String serviceId = category == null ? null : factory.mintServiceId(category);
-      TransactionIdentificationType saleTransaction =
-          SettlementContext.resolveSaleTransactionId(
-              step, basket, allocation.getAmount(), committedSteps, serviceId, beforeStep);
-      // Refund allocation failures deliberately bypass the
-      // charge-side onError recovery loop: successful refunds cannot
-      // be re-charged as compensation, so a failed run is resumed by
-      // retrying settle() with the same committed allocation prefix.
-      List<SaleItem> saleItems = null;
-      if (!refundSaleItemsSent
-          && carriesRefundSaleItems(allocation.getType())
-          && !refundSaleItems.isEmpty()) {
-        // Allocations are tender-level, not line-level. Carry the
-        // complete return itemization once, on the first refund
-        // PaymentRequest, so split refunds do not duplicate receipt
-        // lines across tender legs.
-        saleItems = refundSaleItems;
-        refundSaleItemsSent = true;
+      // Allocations are tender-level, not line-level. Carry the
+      // complete return itemization once, on the first refund
+      // PaymentRequest, so split refunds do not duplicate receipt
+      // lines across tender legs.
+      List<SaleItem> saleItems =
+          !refundSaleItemsSent
+                  && carriesRefundSaleItems(allocation.getType())
+                  && !refundSaleItems.isEmpty()
+              ? refundSaleItems
+              : null;
+      SettlementMovement movement = null;
+      boolean resolved = false;
+      while (!resolved) {
+        if (abortRequested) {
+          throw new SessionException(
+              new SessionError(SessionErrorCode.ABORTED, "the settlement was aborted"));
+        }
+        String serviceId = category == null ? null : factory.mintServiceId(category);
+        TransactionIdentificationType saleTransaction =
+            SettlementContext.resolveSaleTransactionId(
+                step, basket, allocation.getAmount(), committedSteps, serviceId, beforeStep);
+        try {
+          movement =
+              executeRefundAllocation(allocation, step, saleTransaction, serviceId, saleItems);
+          resolved = true;
+        } catch (SessionException e) {
+          // A committed refund cannot be re-charged as compensation, so
+          // no answer unwinds the allocations before this one: abort (and
+          // the default without a handler) stops with them recorded, and a
+          // later settle() with the same allocation prefix resumes.
+          if (onError == null
+              || abortRequested
+              || e.getError().getCode() == SessionErrorCode.ABORTED) {
+            throw e;
+          }
+          SettlementFailure failure =
+              refundFailure(
+                  step,
+                  category,
+                  serviceId,
+                  allocation,
+                  e,
+                  allocations.subList(index, allocations.size()));
+          SettlementRecovery recovery = onError.apply(failure);
+          SettlementRecovery.Action action =
+              recovery == null ? SettlementRecovery.Action.ABORT : recovery.getAction();
+          switch (action) {
+            case RETRY:
+              requireDefinitive(failure, "retry", e);
+              continue;
+            case SKIP:
+              if (allocation.countsTowardRefundTotal()) {
+                throw invalidRefundRecovery(
+                    step,
+                    e,
+                    "a money refund allocation cannot be skipped; the refund would no "
+                        + "longer match the return lines");
+              }
+              resolved = true;
+              continue;
+            case EXTERNAL:
+              requireDefinitive(failure, "external", e);
+              movement =
+                  externalRefundMovement(
+                      allocation, recovery.getExternalPayment(), saleTransaction, step, e);
+              resolved = true;
+              continue;
+            case ABANDON:
+              throw abandonRefundAllocations(
+                  request, basket, failure, allocations.subList(index, allocations.size()));
+            case ABORT:
+            default:
+              throw e;
+          }
+        }
       }
-      SettlementMovement movement =
-          executeRefundAllocation(allocation, step, saleTransaction, serviceId, saleItems);
+      // an external replacement sent nothing to the terminal, so the itemization is still owed
+      boolean carriedSaleItems =
+          saleItems != null
+              && movement != null
+              && movement.getStep() != SettlementStep.EXTERNAL_REFUND;
+      refundSaleItemsSent |= carriedSaleItems;
+      if (movement == null) {
+        // skipped by decision: nothing moved, but the allocation is part
+        // of the resolved prefix a retried settle() must not send again
+        recordSkippedRefundAllocation(allocation);
+        continue;
+      }
       movements.add(movement);
       committedSteps.add(
           new CommittedStep(
-              step,
-              saleTransaction.getTransactionID(),
+              movement.getStep(),
+              movement.getSaleTransactionId(),
               movement.getPoiTransactionId(),
               movement.getPoiTransactionTimestamp(),
               true));
-      recordCommittedRefundAllocation(allocation, movement);
+      recordCommittedRefundAllocation(allocation, movement, carriedSaleItems);
       if (onMovement != null) {
         onMovement.accept(movement);
       }
     }
     return movements;
+  }
+
+  /** What {@code onError} sees when a refund allocation fails. */
+  private SettlementFailure refundFailure(
+      SettlementStep step,
+      MessageCategoryType category,
+      String serviceId,
+      RefundAllocation allocation,
+      SessionException failure,
+      List<RefundAllocation> remaining) {
+    SessionErrorCode code = failure.getError().getCode();
+    // refund allocations have no TransactionStatus recovery: a request that
+    // may have reached the terminal without an answer stays unknown. A
+    // terminal answer carries its ErrorCondition, and is definitive.
+    boolean indeterminate =
+        serviceId != null
+            && failure.getError().getNexoErrorCondition() == null
+            && (code == SessionErrorCode.NETWORK
+                || code == SessionErrorCode.TIMEOUT
+                || code == SessionErrorCode.TERMINAL_ERROR);
+    return SettlementFailure.builder()
+        .step(step)
+        .error(failure.getError())
+        .amountDue(allocation.getAmount())
+        .committedMovements(committedRefundMovementsSnapshot())
+        .outcomeCertainty(
+            indeterminate
+                ? SettlementFailure.OutcomeCertainty.INDETERMINATE
+                : SettlementFailure.OutcomeCertainty.DEFINITIVE)
+        .messageCategory(category == null ? null : category.toValue())
+        .serviceId(serviceId)
+        .committedRefunds(committedRefundAllocations)
+        .remainingRefunds(remaining)
+        .build();
+  }
+
+  /** A retry or an external refund would refund twice if the failed request did go through. */
+  private static void requireDefinitive(
+      SettlementFailure failure, String action, SessionException cause) {
+    if (failure.isIndeterminate()) {
+      throw invalidRefundRecovery(
+          failure.getStep(),
+          cause,
+          action
+              + " cannot proceed while the outcome of refund request "
+              + failure.getServiceId()
+              + " is unknown; abort, or abandon it to the register");
+    }
+  }
+
+  /** An answer the refund allocation cannot carry out, with the failure it answered as cause. */
+  private static SessionException invalidRefundRecovery(
+      SettlementStep step, SessionException cause, String reason) {
+    return new SessionException(
+        new SessionError(
+            SessionErrorCode.INVALID_STATE,
+            "invalid recovery for " + step + ": " + reason,
+            null,
+            cause));
+  }
+
+  /** The register refunds a failed allocation itself, for exactly the allocation's amount. */
+  private static SettlementMovement externalRefundMovement(
+      RefundAllocation allocation,
+      ExternalPayment payment,
+      TransactionIdentificationType saleTransaction,
+      SettlementStep step,
+      SessionException cause) {
+    if (!allocation.countsTowardRefundTotal()) {
+      throw invalidRefundRecovery(
+          step, cause, "an award refund allocation has no amount to refund externally");
+    }
+    if (payment.getAmount().compareTo(allocation.getAmount()) != 0) {
+      throw invalidRefundRecovery(
+          step,
+          cause,
+          "the external refund of "
+              + payment.getAmount()
+              + " must equal the allocation's "
+              + allocation.getAmount());
+    }
+    return SettlementMovement.builder()
+        .step(SettlementStep.EXTERNAL_REFUND)
+        .target(allocation.getTarget())
+        .amount(payment.getAmount())
+        .saleTransactionId(saleTransaction.getTransactionID())
+        .externalTenderType(payment.getTenderType())
+        .externalReference(payment.getReference())
+        .build();
+  }
+
+  /**
+   * Hands a settlement whose refund allocation failed to the register: the committed refunds stand,
+   * the remaining ones were not sent, and the session lets go of them.
+   */
+  private SessionException abandonRefundAllocations(
+      PaymentOrchestrator.Request request,
+      Basket basket,
+      SettlementFailure failure,
+      List<RefundAllocation> remaining) {
+    AbandonedSettlementRecord record =
+        AbandonedSettlementRecord.builder()
+            .settlementId(request.settlementId)
+            .abandonedAt(Instant.now())
+            .basket(basket)
+            .options(request.options)
+            .memberId(request.member == null ? null : request.member.getMemberId())
+            .failure(failure)
+            .outstandingAmount(monetaryAllocationTotal(remaining))
+            .committedMovements(committedRefundMovementsSnapshot())
+            .remainingRefunds(remaining)
+            .build();
+    lock.lock();
+    try {
+      clearCommittedRefundAllocations();
+    } finally {
+      lock.unlock();
+    }
+    return new SessionException(
+        new SessionError(
+            SessionErrorCode.ABANDONED, "settlement recovery was abandoned to the register"),
+        record);
   }
 
   private SettlementMovement executeRefundAllocation(
@@ -1046,7 +1284,7 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
                   null,
                   null,
                   () -> {},
-                  () -> {},
+                  award -> {},
                   serviceId);
           return refundMovement(
               step,
@@ -1151,15 +1389,6 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
         throw new IllegalArgumentException(
             "unsupported refund allocation type " + allocation.getType());
     }
-  }
-
-  private static boolean hasItemizedRefundAllocation(List<RefundAllocation> allocations) {
-    for (RefundAllocation allocation : allocations) {
-      if (carriesRefundSaleItems(allocation.getType())) {
-        return true;
-      }
-    }
-    return false;
   }
 
   private static boolean carriesRefundSaleItems(RefundAllocationType type) {
@@ -1330,14 +1559,19 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
     return List.copyOf(committedRefundMovements);
   }
 
+  /**
+   * Whether a refund allocation of a failed settlement moved money or loyalty; a skip alone does
+   * not.
+   */
   private boolean hasCommittedRefundAllocations() {
-    return !committedRefundAllocations.isEmpty();
+    return !committedRefundMovements.isEmpty();
   }
 
   private void recordCommittedRefundAllocation(
-      RefundAllocation allocation, SettlementMovement movement) {
+      RefundAllocation allocation, SettlementMovement movement, boolean carriedSaleItems) {
     lock.lock();
     try {
+      committedRefundSaleItemsSent |= carriedSaleItems;
       List<RefundAllocation> allocations = new ArrayList<>(committedRefundAllocations);
       allocations.add(allocation);
       committedRefundAllocations = List.copyOf(allocations);
@@ -1350,9 +1584,23 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
     }
   }
 
+  /** A skipped allocation: nothing moved, but a retry must not send it again. */
+  private void recordSkippedRefundAllocation(RefundAllocation allocation) {
+    lock.lock();
+    try {
+      List<RefundAllocation> allocations = new ArrayList<>(committedRefundAllocations);
+      allocations.add(allocation);
+      committedRefundAllocations = List.copyOf(allocations);
+    } finally {
+      lock.unlock();
+    }
+  }
+
   private void clearCommittedRefundAllocations() {
     committedRefundAllocations = List.of();
     committedRefundMovements = List.of();
+    committedRefundSaleItemsSent = false;
+    pendingRefundAllocations = List.of();
   }
 
   private static List<CommittedStep> committedRefundSteps(List<SettlementMovement> movements) {
@@ -1461,30 +1709,11 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
     operations.begin(name);
     requireRefundable(name);
     if (linked) {
+      requireNotAbandoned(name + "()");
       guards.requireNoReversedMoneyLeg();
     }
     OriginalSaleRecord paid = linked ? lastSettlementRecord : NO_SETTLEMENT;
-    // a linked refund returns the card payments; a gift-card-only sale has none, and its
-    // refund returns the stored value payment, as it always did
-    List<ReversalMovement> targets = new ArrayList<>();
-    for (CardPaymentRecord payment : paid.getCardPayments()) {
-      targets.add(
-          new ReversalMovement(
-              ReversalStep.CARD,
-              payment.getPoiTransactionId(),
-              payment.getPoiTransactionTimestamp(),
-              payment.getAmount(),
-              TenderType.CARD));
-    }
-    if (targets.isEmpty() && paid.getStoredValuePoiTransactionId() != null) {
-      targets.add(
-          new ReversalMovement(
-              ReversalStep.CARD,
-              paid.getStoredValuePoiTransactionId(),
-              paid.getStoredValuePoiTransactionTimestamp(),
-              null,
-              TenderType.STORED_VALUE));
-    }
+    List<ReversalMovement> targets = refundTargets(paid);
     if (linked && targets.isEmpty()) {
       throw invalidState(
           "a linked refund requires a completed payment in this "
@@ -1529,6 +1758,11 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
     try {
       result =
           refundOriginals(flow, amount, linked, refundServiceId, paid, awardReversed, originals);
+    } catch (ReversalManager.Abandoned e) {
+      // a full refund's error restates what earlier attempts refunded; an earlier attempt's
+      // award reversal is the guards' to tell
+      throw abandonLastPayment(
+          RecoveryOperation.REFUND, e.failure(), paid, linked ? refundReversals() : List.of());
     } catch (RuntimeException e) {
       if (linked && amount == null && refundIncomplete(targets, paid)) {
         lastPaymentRefundIncomplete = true;
@@ -1539,6 +1773,33 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
       lastPaymentRefundIncomplete = false;
     }
     return result;
+  }
+
+  /**
+   * What a linked refund of {@code paid} returns: its card payments; a gift-card-only sale has
+   * none, and its refund returns the stored value payment, as it always did.
+   */
+  private static List<ReversalMovement> refundTargets(OriginalSaleRecord paid) {
+    List<ReversalMovement> targets = new ArrayList<>();
+    for (CardPaymentRecord payment : paid.getCardPayments()) {
+      targets.add(
+          new ReversalMovement(
+              ReversalStep.CARD,
+              payment.getPoiTransactionId(),
+              payment.getPoiTransactionTimestamp(),
+              payment.getAmount(),
+              TenderType.CARD));
+    }
+    if (targets.isEmpty() && paid.getStoredValuePoiTransactionId() != null) {
+      targets.add(
+          new ReversalMovement(
+              ReversalStep.CARD,
+              paid.getStoredValuePoiTransactionId(),
+              paid.getStoredValuePoiTransactionTimestamp(),
+              null,
+              TenderType.STORED_VALUE));
+    }
+    return targets;
   }
 
   /**
@@ -1584,7 +1845,7 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
               }
             }
             : refund -> {},
-        linked ? () -> guards.markAwardReversed(paid.getAwardPoiTransactionId()) : () -> {},
+        linked ? guards::markAwardReversed : award -> {},
         refundServiceId);
   }
 
@@ -1634,6 +1895,7 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
       boolean resumeRollback = rollbackIncomplete();
       List<ReversalMovement> movements = List.of();
       if (!resumeRollback) {
+        requireNotAbandoned("voidTransaction()");
         if (hasCommittedRefundAllocations()) {
           throw invalidState(
               "voidTransaction cannot reverse committed refund "
@@ -1673,12 +1935,16 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
               currentSaleTransaction(),
               flow.decider(),
               flow.beforeStepHandler(),
-              guards.reversedMovements());
+              guards.reversedMovements(),
+              reversed -> lastPaymentVoidReversed = merged(lastPaymentVoidReversed, reversed));
       if (!resumeRollback) {
         guards.completeVoid();
         lastPaymentVoidIncomplete = false;
+        lastPaymentVoidReversed = List.of();
       }
       return result;
+    } catch (ReversalManager.Abandoned e) {
+      throw abandonLastPayment(RecoveryOperation.VOID, e.failure(), paid, lastPaymentVoidReversed);
     } catch (RuntimeException e) {
       if (sameSessionVoidStarted && !guards.reversedMovements().equals(reversedBefore)) {
         lastPaymentVoidIncomplete = true;
@@ -1686,6 +1952,142 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
       throw e;
     } finally {
       endVoid();
+    }
+  }
+
+  /** {@code earlier} followed by {@code later}, each movement once. */
+  private static List<ReversedMovement> merged(
+      List<ReversedMovement> earlier, List<ReversedMovement> later) {
+    List<ReversedMovement> merged = new ArrayList<>(earlier);
+    for (ReversedMovement movement : later) {
+      if (!merged.contains(movement)) {
+        merged.add(movement);
+      }
+    }
+    return List.copyOf(merged);
+  }
+
+  private static List<ReversedMovement> merged(
+      List<ReversedMovement> earlier, ReversedMovement movement) {
+    return merged(earlier, List.of(movement));
+  }
+
+  /** Refuses a parameterless reversal of a payment the register took over. */
+  private void requireNotAbandoned(String operationName) {
+    if (lastPaymentAbandoned) {
+      throw invalidState(
+          "a half-done reversal of the most recent payment was abandoned to the register, so "
+              + operationName
+              + " cannot reverse it again from this session; finish it from the "
+              + "AbandonedRecovery record with voidTransaction(OriginalSaleRecord), or settle() "
+              + "with return lines and RefundAllocation.card(amount, poiTransactionId, timestamp)");
+    }
+  }
+
+  /**
+   * Hands a void or refund of the most recent payment the register abandoned over to it: the record
+   * lists every attempt's reversed movements and what still stands, and the session drops that
+   * progress, lifts its guards and stops treating the payment as its own to reverse.
+   */
+  private SessionException abandonLastPayment(
+      RecoveryOperation operation,
+      SessionException failure,
+      OriginalSaleRecord paid,
+      List<ReversedMovement> earlier) {
+    SessionError error = failure.getError();
+    AbandonedRecovery record =
+        AbandonedRecovery.builder()
+            .operation(operation)
+            .abandonedAt(Instant.now())
+            .error(error)
+            .originalSale(paid == NO_SETTLEMENT ? null : paid)
+            .reversedMovements(merged(earlier, error.getReversedMovements()))
+            .standingMovements(error.getStandingMovements())
+            .build();
+    if (paid != NO_SETTLEMENT) {
+      lock.lock();
+      try {
+        forgetLastPayment();
+      } finally {
+        lock.unlock();
+      }
+    }
+    return handOver(record);
+  }
+
+  /** What full refunds of the most recent payment returned: its card payments, then the award. */
+  private List<ReversedMovement> refundReversals() {
+    List<ReversedMovement> reversed = new ArrayList<>(guards.refundedInFull());
+    if (guards.awardReversal() != null) {
+      reversed.add(guards.awardReversal());
+    }
+    return List.copyOf(reversed);
+  }
+
+  /**
+   * Refuses a void naming a movement this session handed to the register as already reversed: the
+   * SDK no longer holds the progress that would skip it, so it would be reversed a second time.
+   */
+  private void requireNotHandedOver(List<ReversalMovement> movements) {
+    for (ReversalMovement movement : movements) {
+      if (handedOverReversals.contains(movement.key())) {
+        throw invalidState(
+            "the original sale record names "
+                + movement.getStep()
+                + " "
+                + movement.getPoiTransactionId()
+                + ", which was already reversed or refunded before its recovery was abandoned "
+                + "to the register; void only the AbandonedRecovery record's standing movements");
+      }
+    }
+  }
+
+  /** The most recent payment's reversal belongs to the register now; caller holds the lock. */
+  private void forgetLastPayment() {
+    lastPaymentVoidIncomplete = false;
+    lastPaymentRefundIncomplete = false;
+    lastPaymentVoidReversed = List.of();
+    guards.reset();
+    lastSettlementRecord = NO_SETTLEMENT;
+    lastSettlementIncludesRefunds = false;
+    lastPaymentAbandoned = true;
+  }
+
+  /** The failure that hands {@code record} to the register; remembers what it reversed. */
+  private SessionException handOver(AbandonedRecovery record) {
+    remember(record);
+    return new SessionException(
+        new SessionError(
+            SessionErrorCode.ABANDONED,
+            "the " + describe(record.getOperation()) + " was abandoned to the register",
+            null,
+            null,
+            record.getReversedMovements(),
+            record.getStandingMovements()),
+        record);
+  }
+
+  private void remember(AbandonedRecovery record) {
+    for (ReversedMovement reversed : record.getReversedMovements()) {
+      handedOverReversals.add(
+          ReversalMovement.key(reversed.getStep(), reversed.getPoiTransactionId()));
+    }
+  }
+
+  private static String describe(RecoveryOperation operation) {
+    switch (operation) {
+      case SETTLEMENT_ROLLBACK:
+        return "failed settlement's rollback";
+      case SETTLEMENT_REFUNDS:
+        return "failed settlement's refund allocations";
+      case VOID:
+        return "void of the most recent payment";
+      case PRIOR_SALE_VOID:
+        return "prior-sale void";
+      case REFUND:
+        return "refund";
+      default:
+        throw new AssertionError("unknown recovery operation " + operation);
     }
   }
 
@@ -1705,15 +2107,33 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
                 + "so its refund and void guards remain consistent");
       }
       List<ReversalMovement> movements = voidTarget(originalSale);
+      requireNotHandedOver(movements);
       Set<ReversalMovement.Key> reversedMovements = priorSaleVoidProgress(originalSale);
-      VoidResult result =
-          reversalManager.voidMovements(
-              movements,
-              originalSale.getMemberId(),
-              currentSaleTransaction(),
-              flow.decider(),
-              flow.beforeStepHandler(),
-              reversedMovements);
+      VoidResult result;
+      try {
+        result =
+            reversalManager.voidMovements(
+                movements,
+                originalSale.getMemberId(),
+                currentSaleTransaction(),
+                flow.decider(),
+                flow.beforeStepHandler(),
+                reversedMovements,
+                reversed -> priorSaleVoidReversed = merged(priorSaleVoidReversed, reversed));
+      } catch (ReversalManager.Abandoned e) {
+        List<ReversedMovement> earlier = priorSaleVoidReversed;
+        clearPriorSaleVoidProgress(originalSale);
+        SessionError error = e.failure().getError();
+        throw handOver(
+            AbandonedRecovery.builder()
+                .operation(RecoveryOperation.PRIOR_SALE_VOID)
+                .abandonedAt(Instant.now())
+                .error(error)
+                .originalSale(originalSale)
+                .reversedMovements(merged(earlier, error.getReversedMovements()))
+                .standingMovements(error.getStandingMovements())
+                .build());
+      }
       clearPriorSaleVoidProgress(originalSale);
       return result;
     } finally {
@@ -1792,6 +2212,7 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
       }
       priorSaleVoidTarget = originalSale;
       priorSaleVoidReversedMovements = ConcurrentHashMap.newKeySet();
+      priorSaleVoidReversed = List.of();
       return priorSaleVoidReversedMovements;
     } finally {
       lock.unlock();
@@ -1804,6 +2225,7 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
       if (Objects.equals(priorSaleVoidTarget, originalSale)) {
         priorSaleVoidTarget = null;
         priorSaleVoidReversedMovements = ConcurrentHashMap.newKeySet();
+        priorSaleVoidReversed = List.of();
       }
     } finally {
       lock.unlock();
@@ -1815,7 +2237,7 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
    * a failed attempt can be retried from the first movement still standing.
    */
   private void drainStandingMovements() {
-    List<PaymentOrchestrator.StandingMovement> remaining;
+    List<PaymentOrchestrator.StandingRollback> remaining;
     lock.lock();
     try {
       // take ownership atomically: concurrent drains (abort() vs a
@@ -1837,10 +2259,23 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
     } finally {
       lock.unlock();
     }
+    List<ReversedMovement> reversed = new ArrayList<>();
     try {
-      for (Iterator<PaymentOrchestrator.StandingMovement> it = remaining.iterator();
+      for (Iterator<PaymentOrchestrator.StandingRollback> it = remaining.iterator();
           it.hasNext(); ) {
-        it.next().reverse();
+        ReversedMovement movement;
+        try {
+          movement = it.next().reverse();
+        } catch (SessionException e) {
+          // what this drain reversed, and what still stands, the failed movement first
+          throw new SessionException(
+              Wire.withProgress(
+                  e.getError(), reversed, PaymentOrchestrator.standingMovements(remaining)));
+        }
+        if (movement != null) {
+          reversed.add(movement);
+          rollbackReversed = merged(rollbackReversed, List.of(movement));
+        }
         it.remove();
       }
     } finally {
@@ -1959,6 +2394,128 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
   @Override
   public SessionResult<Void> end() {
     return endSession(false, null);
+  }
+
+  @Override
+  public SessionResult<List<AbandonedRecovery>> abandonRecovery() {
+    return operation(
+        "abandonRecovery",
+        () -> {
+          lock.lock();
+          try {
+            requireOpen("abandonRecovery()");
+            if (moneyMovementInFlight() || drainInFlight) {
+              throw invalidState(
+                  "abandonRecovery() is not allowed while money movement is in flight");
+            }
+            return takeOverRecovery();
+          } finally {
+            lock.unlock();
+          }
+        });
+  }
+
+  /**
+   * Every half-done money operation the session still holds, as records for the register, in the
+   * order the guards report them; the session drops each one's progress. Caller holds the lock.
+   */
+  private List<AbandonedRecovery> takeOverRecovery() {
+    Instant now = Instant.now();
+    List<AbandonedRecovery> records = new ArrayList<>();
+    if (!standingMovements.isEmpty()) {
+      records.add(
+          AbandonedRecovery.builder()
+              .operation(RecoveryOperation.SETTLEMENT_ROLLBACK)
+              .abandonedAt(now)
+              .reversedMovements(rollbackReversed)
+              .standingMovements(PaymentOrchestrator.standingMovements(standingMovements))
+              .build());
+      standingMovements = List.of();
+      rollbackReversed = List.of();
+    }
+    if (hasCommittedRefundAllocations()) {
+      List<RefundAllocation> pending = pendingRefundAllocations;
+      int committed = committedRefundAllocations.size();
+      records.add(
+          AbandonedRecovery.builder()
+              .operation(RecoveryOperation.SETTLEMENT_REFUNDS)
+              .abandonedAt(now)
+              .committedRefunds(committedRefundMovements)
+              .remainingRefunds(
+                  pending.size() > committed
+                      ? pending.subList(committed, pending.size())
+                      : List.of())
+              .build());
+      clearCommittedRefundAllocations();
+    }
+    OriginalSaleRecord paid = lastSettlementRecord;
+    boolean lastPaymentHeld = lastPaymentVoidIncomplete || lastPaymentRefundIncomplete;
+    if (lastPaymentVoidIncomplete) {
+      records.add(
+          AbandonedRecovery.builder()
+              .operation(RecoveryOperation.VOID)
+              .abandonedAt(now)
+              .originalSale(paid)
+              .reversedMovements(lastPaymentVoidReversed)
+              .standingMovements(standing(voidTarget(paid), guards.reversedMovements()))
+              .build());
+    }
+    if (lastPaymentRefundIncomplete) {
+      // newest first, the order a full refund sends them in
+      List<ReversalMovement> targets = refundTargets(paid);
+      List<ReversalMovement> standing = new ArrayList<>();
+      for (int i = targets.size() - 1; i >= 0; i--) {
+        if (!guards.refundedInFull(targets.get(i).getPoiTransactionId())) {
+          standing.add(targets.get(i));
+        }
+      }
+      if (paid.getAwardPoiTransactionId() != null && !guards.awardReversed()) {
+        standing.add(
+            new ReversalMovement(
+                ReversalStep.AWARD,
+                paid.getAwardPoiTransactionId(),
+                paid.getAwardPoiTransactionTimestamp()));
+      }
+      records.add(
+          AbandonedRecovery.builder()
+              .operation(RecoveryOperation.REFUND)
+              .abandonedAt(now)
+              .originalSale(paid)
+              .reversedMovements(refundReversals())
+              .standingMovements(standing(standing, Set.of()))
+              .build());
+    }
+    if (lastPaymentHeld) {
+      forgetLastPayment();
+    }
+    if (priorSaleVoidTarget != null && !priorSaleVoidReversedMovements.isEmpty()) {
+      records.add(
+          AbandonedRecovery.builder()
+              .operation(RecoveryOperation.PRIOR_SALE_VOID)
+              .abandonedAt(now)
+              .originalSale(priorSaleVoidTarget)
+              .reversedMovements(priorSaleVoidReversed)
+              .standingMovements(
+                  standing(voidTarget(priorSaleVoidTarget), priorSaleVoidReversedMovements))
+              .build());
+      priorSaleVoidTarget = null;
+      priorSaleVoidReversedMovements = ConcurrentHashMap.newKeySet();
+      priorSaleVoidReversed = List.of();
+    }
+    records.forEach(this::remember);
+    return List.copyOf(records);
+  }
+
+  /** {@code movements} not yet in {@code reversed}, as the register sees what still stands. */
+  private static List<StandingMovement> standing(
+      List<ReversalMovement> movements, Set<ReversalMovement.Key> reversed) {
+    List<StandingMovement> standing = new ArrayList<>();
+    for (ReversalMovement movement : movements) {
+      if (!reversed.contains(movement.key())) {
+        standing.add(movement.standing());
+      }
+    }
+    return standing;
   }
 
   @Override
@@ -2217,34 +2774,41 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
         });
   }
 
+  private static final String TAKE_OVER = ", or hand it to the register with abandonRecovery()";
+
   private void requireRecoveryCompleteForEnd() {
     if (rollbackIncomplete()) {
       throw invalidState(
           "a failed payment's rollback is incomplete; "
               + "finish the unwind with voidTransaction() before ending "
-              + "the session");
+              + "the session"
+              + TAKE_OVER);
     }
     if (lastPaymentVoidIncomplete) {
       throw invalidState(
           "a void of the most recent payment is partially "
-              + "complete; retry voidTransaction() before ending the session");
+              + "complete; retry voidTransaction() before ending the session"
+              + TAKE_OVER);
     }
     if (lastPaymentRefundIncomplete) {
       throw invalidState(
           "a refund of the most recent payment's card payments is partially "
-              + "complete; retry refund() before ending the session");
+              + "complete; retry refund() before ending the session"
+              + TAKE_OVER);
     }
     if (!priorSaleVoidReversedMovements.isEmpty()) {
       throw invalidState(
           "a prior-sale void is partially complete; retry "
               + "voidTransaction(OriginalSaleRecord) with the same original "
-              + "sale record before ending the session");
+              + "sale record before ending the session"
+              + TAKE_OVER);
     }
     if (hasCommittedRefundAllocations()) {
       throw invalidState(
           "refund allocations from a failed settlement are "
               + "committed; retry settle() with the same refund allocations "
-              + "before ending the session");
+              + "before ending the session"
+              + TAKE_OVER);
     }
   }
 

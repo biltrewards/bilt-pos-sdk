@@ -12,6 +12,7 @@
 package com.bilt.pos.session.internal;
 
 import com.bilt.pos.session.ReversalStep;
+import com.bilt.pos.session.StandingMovement;
 import com.bilt.pos.session.TenderType;
 import com.bilt.pos.session.settlement.StoredValueLoadRecord;
 import java.math.BigDecimal;
@@ -113,6 +114,11 @@ public final class ReversalMovement {
 
   public TenderType getTender() {
     return tender;
+  }
+
+  /** This movement as one still standing, for the register's recovery record. */
+  public StandingMovement standing() {
+    return new StandingMovement(step, poiTransactionId, poiTransactionTimestamp, amount, tender);
   }
 
   public Key key() {

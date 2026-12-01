@@ -103,7 +103,8 @@ loadScripts(document, 'script');</script>
 
  <p>Already-reversed steps always stand — there is no compensating re-commit. A step left standing
  by <a href="#SKIP"><code>SKIP</code></a> or <a href="#ABORT"><code>ABORT</code></a> is retried by the next <code>voidTransaction()</code> on the same
- session, which resumes at the first step still standing.</div>
+ session, which resumes at the first step still standing. <a href="#ABANDON"><code>ABANDON</code></a> instead hands the
+ half-done reversal to the register, which then finishes it on its own.</div>
 </section>
 <section class="summary">
 <ul class="summary-list">
@@ -124,16 +125,20 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Enum Constant</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color"><code><a href="#ABORT" class="member-name-link">ABORT</a></code></div>
+<div class="col-first even-row-color"><code><a href="#ABANDON" class="member-name-link">ABANDON</a></code></div>
 <div class="col-last even-row-color">
+<div class="block">Stop the flow and hand it over to the register.</div>
+</div>
+<div class="col-first odd-row-color"><code><a href="#ABORT" class="member-name-link">ABORT</a></code></div>
+<div class="col-last odd-row-color">
 <div class="block">Stop the flow.</div>
 </div>
-<div class="col-first odd-row-color"><code><a href="#RETRY" class="member-name-link">RETRY</a></code></div>
-<div class="col-last odd-row-color">
+<div class="col-first even-row-color"><code><a href="#RETRY" class="member-name-link">RETRY</a></code></div>
+<div class="col-last even-row-color">
 <div class="block">Re-send the failed step's request and continue from its outcome.</div>
 </div>
-<div class="col-first even-row-color"><code><a href="#SKIP" class="member-name-link">SKIP</a></code></div>
-<div class="col-last even-row-color">
+<div class="col-first odd-row-color"><code><a href="#SKIP" class="member-name-link">SKIP</a></code></div>
+<div class="col-last odd-row-color">
 <div class="block">Leave this movement standing (the terminal may retry loyalty movements via store-and-forward)
  and continue with the remaining steps.</div>
 </div>
@@ -208,6 +213,23 @@ the order they are declared.</div>
 <div class="block">Stop the flow. The failure is thrown, already-reversed steps stand, so the operation can be
  retried. The resulting error's <a href="SessionError.html#getReversedMovements()"><code>SessionError.getReversedMovements()</code></a> identifies the
  progress that must be persisted before resuming in another session.</div>
+</section>
+</li>
+<li>
+<section class="detail" id="ABANDON">
+<h3>ABANDON</h3>
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="ReversalDecision.html" title="enum class in com.bilt.pos.session">ReversalDecision</a></span>&nbsp;<span class="element-name">ABANDON</span></div>
+<div class="block">Stop the flow and hand it over to the register. Always honoured, for any step. Nothing more is
+ sent; already-reversed steps stand. The flow fails with <a href="SessionErrorCode.html#ABANDONED"><code>SessionErrorCode.ABANDONED</code></a>, and
+ <a href="ReversalFlow.html#onAbandoned(java.util.function.Consumer)"><code>ReversalFlow.onAbandoned(java.util.function.Consumer&lt;com.bilt.pos.session.AbandonedRecovery&gt;)</code></a> (and <a href="SessionException.html#getAbandonedRecovery()"><code>SessionException.getAbandonedRecovery()</code></a>) receives
+ an <a href="AbandonedRecovery.html" title="class in com.bilt.pos.session"><code>AbandonedRecovery</code></a> listing what was reversed and what still stands. The session drops
+ its progress for the operation and lifts the guards it placed, so <code>end()</code>, <code>
+ basket().clear()</code> and <code>settle()</code> work again. It also stops treating the sale as its own
+ to reverse: a later parameterless <code>voidTransaction()</code> or <code>refund()</code> of it is
+ refused, because without the progress it would reverse the reversed legs a second time. Finish
+ the reversal from the record, with <code>voidTransaction(OriginalSaleRecord)</code> or a <code>
+ settle()</code> with return lines and <code>RefundAllocation.card(amount, poiTransactionId,
+ timestamp)</code> allocations.</div>
 </section>
 </li>
 </ul>

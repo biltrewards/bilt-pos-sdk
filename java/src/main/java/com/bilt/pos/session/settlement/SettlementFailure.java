@@ -35,6 +35,8 @@ public final class SettlementFailure {
   private final OutcomeCertainty outcomeCertainty;
   private final String messageCategory;
   private final String serviceId;
+  private final List<RefundAllocation> committedRefunds;
+  private final List<RefundAllocation> remainingRefunds;
 
   private SettlementFailure(Builder builder) {
     this.step = builder.step;
@@ -47,6 +49,12 @@ public final class SettlementFailure {
     this.outcomeCertainty = Objects.requireNonNull(builder.outcomeCertainty, "outcomeCertainty");
     this.messageCategory = builder.messageCategory;
     this.serviceId = builder.serviceId;
+    this.committedRefunds =
+        Collections.unmodifiableList(
+            new ArrayList<>(Objects.requireNonNull(builder.committedRefunds, "committedRefunds")));
+    this.remainingRefunds =
+        Collections.unmodifiableList(
+            new ArrayList<>(Objects.requireNonNull(builder.remainingRefunds, "remainingRefunds")));
   }
 
   public static Builder builder() {
@@ -98,6 +106,23 @@ public final class SettlementFailure {
     return serviceId;
   }
 
+  /**
+   * For a failed refund allocation, the allocations of this settlement already committed, in order,
+   * including those replaced by an external refund. They are not sent again. Empty for a
+   * charge-side failure.
+   */
+  public List<RefundAllocation> getCommittedRefunds() {
+    return committedRefunds;
+  }
+
+  /**
+   * For a failed refund allocation, the allocations not sent yet, in order: the failed one first.
+   * Empty for a charge-side failure.
+   */
+  public List<RefundAllocation> getRemainingRefunds() {
+    return remainingRefunds;
+  }
+
   // Convenience delegates keep simple handlers as compact as SessionError handlers.
   public SessionErrorCode getCode() {
     return error.getCode();
@@ -125,6 +150,8 @@ public final class SettlementFailure {
     private OutcomeCertainty outcomeCertainty;
     private String messageCategory;
     private String serviceId;
+    private List<RefundAllocation> committedRefunds = List.of();
+    private List<RefundAllocation> remainingRefunds = List.of();
 
     private Builder() {}
 
@@ -160,6 +187,16 @@ public final class SettlementFailure {
 
     public Builder serviceId(String serviceId) {
       this.serviceId = serviceId;
+      return this;
+    }
+
+    public Builder committedRefunds(List<RefundAllocation> committedRefunds) {
+      this.committedRefunds = committedRefunds;
+      return this;
+    }
+
+    public Builder remainingRefunds(List<RefundAllocation> remainingRefunds) {
+      this.remainingRefunds = remainingRefunds;
       return this;
     }
 

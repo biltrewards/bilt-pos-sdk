@@ -425,18 +425,22 @@ public interface TerminalShopperSession extends ShopperSession {
    * <p>Refused while money is in flight, while a failed payment's rollback is incomplete, while a
    * same-session or prior-sale void is partially complete, or while refund allocations from a
    * failed settlement have committed — finish the unwind with {@link #voidTransaction()} or retry
-   * {@code settle()} first, or the terminal/register state would be abandoned with money movements
-   * still unresolved. If the end signal fails, the session remains open so the call can be retried.
-   * A concurrent {@link #abort()} never cancels an in-flight end — the exchange always settles.
+   * {@code settle()} first, or hand the half-done operations to the register with {@link
+   * #abandonRecovery()}; otherwise the terminal/register state would be abandoned with money
+   * movements still unresolved. If the end signal fails, the session remains open so the call can
+   * be retried. A concurrent {@link #abort()} never cancels an in-flight end — the exchange always
+   * settles.
    */
   @Override
   SessionResult<Void> end();
 
   /**
-   * Irrevocably abandons this session and its in-memory recovery progress. Use only when an
-   * incomplete settlement rollback, refund allocation, or void cannot be recovered and the register
-   * has recorded the incident for reconciliation. Start a new session afterwards; forced
-   * termination never makes this instance reusable.
+   * Irrevocably abandons this session and its in-memory recovery progress. The last resort: to take
+   * a half-done operation over and keep the session, use {@link #abandonRecovery()}, which hands
+   * the register a record of it. Use this only when an incomplete settlement rollback, refund
+   * allocation, or void cannot be recovered and the register has recorded the incident for
+   * reconciliation. Start a new session afterwards; forced termination never makes this instance
+   * reusable.
    *
    * <p>Unlike {@link #end()}, this operation bypasses unresolved-recovery guards. It still refuses
    * to run while a settlement, void, or recovery drain is actively moving money. The supplied
@@ -453,6 +457,26 @@ public interface TerminalShopperSession extends ShopperSession {
    * @throws IllegalArgumentException if {@code reason} is blank
    */
   SessionResult<Void> forceEnd(String reason);
+
+  /**
+   * Hands every half-done money operation this session still holds over to the register, and lifts
+   * the guards that hold for them, so {@link #end()}, {@code basket().clear()} and {@code settle()}
+   * work again. Nothing is sent to the terminal. Returns one {@link AbandonedRecovery} per
+   * operation (empty when the session holds none): a failed settlement's incomplete rollback, the
+   * refund allocations a failed settlement committed, and a void or full refund that stopped
+   * part-way — for example after its {@code onError} returned {@link ReversalDecision#ABORT}.
+   *
+   * <p>The register stores the records and finishes each operation itself, in this session or a
+   * later one: the standing movements of a rollback or void go into an {@code OriginalSaleRecord}
+   * for {@link #voidTransaction(OriginalSaleRecord)}, a refund's standing card payments into {@code
+   * RefundAllocation.card(amount, poiTransactionId, timestamp)} allocations, and a settlement's
+   * remaining refund allocations into a later {@code settle()}. Once a void or refund of the most
+   * recent payment is taken over, the parameterless {@link #voidTransaction()} and {@link
+   * #refund()} refuse that payment: the progress that kept them from reversing a movement twice is
+   * gone. Refused while money is in flight. Unlike {@link #forceEnd(String)}, the session stays
+   * open.
+   */
+  SessionResult<List<AbandonedRecovery>> abandonRecovery();
 
   // ─── Transaction Status ───
 

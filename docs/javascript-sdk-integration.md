@@ -400,7 +400,7 @@ export function pay(session: TerminalShopperSession): Promise<SettlementResult> 
 
 ### Recovery decisions
 
-A charge-side failure (`SettlementFailure`) names the `step`, the `error`, the `amountDue`, the `committedMovements` so far and the `outcomeCertainty`. When the terminal outcome is `INDETERMINATE` (a transaction status check could not establish it), `SKIP` and `EXTERNAL` are refused: the step must be retried or the settlement aborted. `ABORT` unwinds everything the charge sequence committed, in reverse order, and leaves the basket intact so `settle()` can run again; `ABANDON` stops without unwinding and hands the register an `AbandonedSettlementRecord` for reconciliation. A refund-allocation failure also arrives here, as a notification whose answer is ignored.
+A charge-side failure (`SettlementFailure`) names the `step`, the `error`, the `amountDue`, the `committedMovements` so far and the `outcomeCertainty`. When the terminal outcome is `INDETERMINATE` (a transaction status check could not establish it), `SKIP` and `EXTERNAL` are refused: the step must be retried or the settlement aborted. `ABORT` unwinds everything the charge sequence committed, in reverse order, and leaves the basket intact so `settle()` can run again; `ABANDON` stops without unwinding and hands the register an `AbandonedSettlementRecord` for reconciliation. A refund-allocation failure also arrives here, and its answer is honoured: `RETRY` resends the allocation, `SKIP` leaves out an award allocation, `EXTERNAL` refunds it through the register, `ABORT` stops with the committed refunds kept for a retried `settle()`, and `ABANDON` hands the settlement over. Committed refunds are never unwound.
 
 ```ts
 async function decideRecovery(

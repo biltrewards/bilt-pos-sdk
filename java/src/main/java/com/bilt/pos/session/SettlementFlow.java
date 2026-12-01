@@ -67,9 +67,12 @@ import java.util.function.Function;
  * Its {@link SettlementRecovery} retries only the failed step, skips an optional step, records an
  * external final tender, aborts and unwinds, or abandons the partial flow to the register. Earlier
  * successful steps remain committed unless the register returns {@link SettlementRecovery#abort()}.
- * Refund allocation failures are different: they are not retried in the same run, and committed
- * refund allocations are not unwound. Retry by calling {@code settle()} again with the same
- * committed allocation prefix. The default charge-side policy (no handler) is {@code abort()}.
+ * Refund allocation failures reach {@code onError} too, but committed refund allocations are never
+ * unwound: a refund cannot be re-charged. There {@code retry()} resends the failed allocation,
+ * {@code skip()} leaves out an award allocation, {@code external()} refunds it through the
+ * register, {@code abort()} stops with the committed allocations recorded so that {@code settle()}
+ * with the same allocation prefix resumes, and {@code abandon()} hands them to the register. The
+ * default policy (no handler) is {@code abort()}, for both sides.
  *
  * <p>Movement callbacks are immediate observations, not the authoritative final ledger. An abort
  * may reverse charge-side movements, and retrying, skipping, or replacing a partially committed
@@ -310,10 +313,30 @@ public final class SettlementFlow extends SessionFlow<SettlementResult> {
    * without invoking this handler. The returned {@link SettlementRecovery} retries recovery, skips
    * the failed step, records an external tender, aborts with unwind, or abandons recovery to the
    * register. For an indeterminate failure delivered here, retry checks TransactionStatus again;
-   * skip and external replacement are invalid until the original request is resolved. For refund
-   * allocation failures, the handler is a terminal failure notification: the returned recovery
-   * decision is ignored, committed refund allocations stay recorded, and the register retries with
-   * the same committed allocation prefix. Default charge-side policy: {@code abort()}.
+   * skip and external replacement are invalid until the original request is resolved.
+   *
+   * <p>A failed refund allocation is delivered with its refund step, the refunds committed so far
+   * as {@link SettlementFailure#getCommittedMovements()}, and the allocations resolved and still to
+   * send as {@link SettlementFailure#getCommittedRefunds()} and {@link
+   * SettlementFailure#getRemainingRefunds()}. Committed refunds are never unwound. The answer:
+   *
+   * <ul>
+   *   <li>{@code retry()} resends the failed allocation with a new {@code ServiceID};
+   *   <li>{@code skip()} leaves out an award allocation; a money allocation cannot be skipped, or
+   *       the refund would no longer match the return lines;
+   *   <li>{@code external()} refunds the allocation through the register: an {@code
+   *       EXTERNAL_REFUND} movement for exactly the allocation's amount;
+   *   <li>{@code abort()} stops, with the committed allocations recorded: {@code end()}, {@code
+   *       basket().clear()} and another settlement are refused until {@code settle()} is retried
+   *       with the same allocation prefix, or {@code abandonRecovery()} takes them over;
+   *   <li>{@code abandon()} stops and hands the settlement to {@link #onAbandoned}: the committed
+   *       refunds stand, {@link AbandonedSettlementRecord#getRemainingRefunds()} lists those not
+   *       sent, and the session keeps no guard.
+   * </ul>
+   *
+   * <p>A refund allocation request has no TransactionStatus recovery, so when its outcome is
+   * unknown ({@link SettlementFailure#isIndeterminate()}) {@code retry()} and {@code external()}
+   * are refused: either could refund twice. Default policy, for both sides: {@code abort()}.
    */
   public SettlementFlow onError(Function<SettlementFailure, SettlementRecovery> handler) {
     return register(() -> this.errorHandler = requireHandler(handler));

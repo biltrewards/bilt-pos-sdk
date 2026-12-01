@@ -124,6 +124,16 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color">
 <div class="block">Creates an error with structured progress from a stopped reversal.</div>
 </div>
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(com.bilt.pos.session.SessionErrorCode,java.lang.String,java.lang.String,java.lang.Exception,java.util.List,java.util.List)" class="member-name-link">SessionError</a><wbr>(<a href="SessionErrorCode.html" title="enum class in com.bilt.pos.session">SessionErrorCode</a>&nbsp;code,
+ <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;message,
+ <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nexoErrorCondition,
+ <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/Exception.html" title="class or interface in java.lang" class="external-link">Exception</a>&nbsp;cause,
+ <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ReversedMovement.html" title="class in com.bilt.pos.session">ReversedMovement</a>&gt;&nbsp;reversedMovements,
+ <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="StandingMovement.html" title="class in com.bilt.pos.session">StandingMovement</a>&gt;&nbsp;standingMovements)</code></div>
+<div class="col-last odd-row-color">
+<div class="block">Creates an error with the structured progress of a stopped reversal or rollback: what already
+ moved back, and what still stands.</div>
+</div>
 </div>
 </section>
 </li>
@@ -162,11 +172,19 @@ loadScripts(document, 'script');</script>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="ReversedMovement.html" title="class in com.bilt.pos.session">ReversedMovement</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getReversedMovements()" class="member-name-link">getReversedMovements</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Immutable movements that completed before this void failure.</div>
+<div class="block">Immutable movements that completed before this void or refund failure.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="StandingMovement.html" title="class in com.bilt.pos.session">StandingMovement</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getStandingMovements()" class="member-name-link">getStandingMovements</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Immutable movements the failed operation was meant to move back and that still stand: the legs
+ a void has not reversed (the failing one, skipped ones and those not reached), the card
+ payments and award a refund has not returned, or the movements whose rollback failed after a
+ settlement aborted.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -212,6 +230,20 @@ loadScripts(document, 'script');</script>
  should use one of the shorter constructors.</div>
 </section>
 </li>
+<li>
+<section class="detail" id="&lt;init&gt;(com.bilt.pos.session.SessionErrorCode,java.lang.String,java.lang.String,java.lang.Exception,java.util.List,java.util.List)">
+<h3>SessionError</h3>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">SessionError</span><wbr><span class="parameters">(<a href="SessionErrorCode.html" title="enum class in com.bilt.pos.session">SessionErrorCode</a>&nbsp;code,
+ <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;message,
+ <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nexoErrorCondition,
+ <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/Exception.html" title="class or interface in java.lang" class="external-link">Exception</a>&nbsp;cause,
+ <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ReversedMovement.html" title="class in com.bilt.pos.session">ReversedMovement</a>&gt;&nbsp;reversedMovements,
+ <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="StandingMovement.html" title="class in com.bilt.pos.session">StandingMovement</a>&gt;&nbsp;standingMovements)</span></div>
+<div class="block">Creates an error with the structured progress of a stopped reversal or rollback: what already
+ moved back, and what still stands. Ordinary operation failures should use one of the shorter
+ constructors.</div>
+</section>
+</li>
 </ul>
 </section>
 </li>
@@ -253,9 +285,21 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="getReversedMovements()">
 <h3>getReversedMovements</h3>
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ReversedMovement.html" title="class in com.bilt.pos.session">ReversedMovement</a>&gt;</span>&nbsp;<span class="element-name">getReversedMovements</span>()</div>
-<div class="block">Immutable movements that completed before this void failure. Available both to the failing
- step's <a href="ReversalFlow.html#onError(java.util.function.BiFunction)"><code>ReversalFlow.onError(java.util.function.BiFunction&lt;com.bilt.pos.session.ReversalStep, com.bilt.pos.session.SessionError, com.bilt.pos.session.ReversalDecision&gt;)</code></a> handler and on the final error when that handler aborts.
- Empty for ordinary failures and when the failed void made no progress.</div>
+<div class="block">Immutable movements that completed before this void or refund failure. Available both to the
+ failing step's <a href="ReversalFlow.html#onError(java.util.function.BiFunction)"><code>ReversalFlow.onError(java.util.function.BiFunction&lt;com.bilt.pos.session.ReversalStep, com.bilt.pos.session.SessionError, com.bilt.pos.session.ReversalDecision&gt;)</code></a> handler and on the final error when that handler
+ aborts. After a settlement abort whose rollback failed part-way, the movements the rollback did
+ reverse. Empty for ordinary failures and when the failed operation made no progress.</div>
+</section>
+</li>
+<li>
+<section class="detail" id="getStandingMovements()">
+<h3>getStandingMovements</h3>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="StandingMovement.html" title="class in com.bilt.pos.session">StandingMovement</a>&gt;</span>&nbsp;<span class="element-name">getStandingMovements</span>()</div>
+<div class="block">Immutable movements the failed operation was meant to move back and that still stand: the legs
+ a void has not reversed (the failing one, skipped ones and those not reached), the card
+ payments and award a refund has not returned, or the movements whose rollback failed after a
+ settlement aborted. Available to <a href="ReversalFlow.html#onError(java.util.function.BiFunction)"><code>ReversalFlow.onError(java.util.function.BiFunction&lt;com.bilt.pos.session.ReversalStep, com.bilt.pos.session.SessionError, com.bilt.pos.session.ReversalDecision&gt;)</code></a> and on the final error, so the
+ register can persist where the operation was left. Empty for ordinary failures.</div>
 </section>
 </li>
 <li>

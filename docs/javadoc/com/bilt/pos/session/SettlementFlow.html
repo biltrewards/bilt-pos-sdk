@@ -128,9 +128,12 @@ loadScripts(document, 'script');</script>
  Its <a href="settlement/SettlementRecovery.html" title="class in com.bilt.pos.session.settlement"><code>SettlementRecovery</code></a> retries only the failed step, skips an optional step, records an
  external final tender, aborts and unwinds, or abandons the partial flow to the register. Earlier
  successful steps remain committed unless the register returns <a href="settlement/SettlementRecovery.html#abort()"><code>SettlementRecovery.abort()</code></a>.
- Refund allocation failures are different: they are not retried in the same run, and committed
- refund allocations are not unwound. Retry by calling <code>settle()</code> again with the same
- committed allocation prefix. The default charge-side policy (no handler) is <code>abort()</code>.
+ Refund allocation failures reach <code>onError</code> too, but committed refund allocations are never
+ unwound: a refund cannot be re-charged. There <code>retry()</code> resends the failed allocation,
+ <code>skip()</code> leaves out an award allocation, <code>external()</code> refunds it through the
+ register, <code>abort()</code> stops with the committed allocations recorded so that <code>settle()</code>
+ with the same allocation prefix resumes, and <code>abandon()</code> hands them to the register. The
+ default policy (no handler) is <code>abort()</code>, for both sides.
 
  <p>Movement callbacks are immediate observations, not the authoritative final ledger. An abort
  may reverse charge-side movements, and retrying, skipping, or replacing a partially committed
@@ -552,10 +555,29 @@ loadScripts(document, 'script');</script>
  without invoking this handler. The returned <a href="settlement/SettlementRecovery.html" title="class in com.bilt.pos.session.settlement"><code>SettlementRecovery</code></a> retries recovery, skips
  the failed step, records an external tender, aborts with unwind, or abandons recovery to the
  register. For an indeterminate failure delivered here, retry checks TransactionStatus again;
- skip and external replacement are invalid until the original request is resolved. For refund
- allocation failures, the handler is a terminal failure notification: the returned recovery
- decision is ignored, committed refund allocations stay recorded, and the register retries with
- the same committed allocation prefix. Default charge-side policy: <code>abort()</code>.</div>
+ skip and external replacement are invalid until the original request is resolved.
+
+ <p>A failed refund allocation is delivered with its refund step, the refunds committed so far
+ as <a href="settlement/SettlementFailure.html#getCommittedMovements()"><code>SettlementFailure.getCommittedMovements()</code></a>, and the allocations resolved and still to
+ send as <a href="settlement/SettlementFailure.html#getCommittedRefunds()"><code>SettlementFailure.getCommittedRefunds()</code></a> and <a href="settlement/SettlementFailure.html#getRemainingRefunds()"><code>SettlementFailure.getRemainingRefunds()</code></a>. Committed refunds are never unwound. The answer:
+
+ <ul>
+   <li><code>retry()</code> resends the failed allocation with a new <code>ServiceID</code>;
+   <li><code>skip()</code> leaves out an award allocation; a money allocation cannot be skipped, or
+       the refund would no longer match the return lines;
+   <li><code>external()</code> refunds the allocation through the register: an <code>
+       EXTERNAL_REFUND</code> movement for exactly the allocation's amount;
+   <li><code>abort()</code> stops, with the committed allocations recorded: <code>end()</code>, <code>
+       basket().clear()</code> and another settlement are refused until <code>settle()</code> is retried
+       with the same allocation prefix, or <code>abandonRecovery()</code> takes them over;
+   <li><code>abandon()</code> stops and hands the settlement to <a href="#onAbandoned(java.util.function.Consumer)"><code>onAbandoned(java.util.function.Consumer&lt;com.bilt.pos.session.settlement.AbandonedSettlementRecord&gt;)</code></a>: the committed
+       refunds stand, <a href="settlement/AbandonedSettlementRecord.html#getRemainingRefunds()"><code>AbandonedSettlementRecord.getRemainingRefunds()</code></a> lists those not
+       sent, and the session keeps no guard.
+ </ul>
+
+ <p>A refund allocation request has no TransactionStatus recovery, so when its outcome is
+ unknown (<a href="settlement/SettlementFailure.html#isIndeterminate()"><code>SettlementFailure.isIndeterminate()</code></a>) <code>retry()</code> and <code>external()</code>
+ are refused: either could refund twice. Default policy, for both sides: <code>abort()</code>.</div>
 </section>
 </li>
 <li>

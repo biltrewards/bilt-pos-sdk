@@ -15,7 +15,8 @@ package com.bilt.pos.session;
  *
  * <p>Already-reversed steps always stand — there is no compensating re-commit. A step left standing
  * by {@link #SKIP} or {@link #ABORT} is retried by the next {@code voidTransaction()} on the same
- * session, which resumes at the first step still standing.
+ * session, which resumes at the first step still standing. {@link #ABANDON} instead hands the
+ * half-done reversal to the register, which then finishes it on its own.
  */
 public enum ReversalDecision {
 
@@ -37,5 +38,20 @@ public enum ReversalDecision {
    * retried. The resulting error's {@link SessionError#getReversedMovements()} identifies the
    * progress that must be persisted before resuming in another session.
    */
-  ABORT
+  ABORT,
+
+  /**
+   * Stop the flow and hand it over to the register. Always honoured, for any step. Nothing more is
+   * sent; already-reversed steps stand. The flow fails with {@link SessionErrorCode#ABANDONED}, and
+   * {@link ReversalFlow#onAbandoned} (and {@link SessionException#getAbandonedRecovery()}) receives
+   * an {@link AbandonedRecovery} listing what was reversed and what still stands. The session drops
+   * its progress for the operation and lifts the guards it placed, so {@code end()}, {@code
+   * basket().clear()} and {@code settle()} work again. It also stops treating the sale as its own
+   * to reverse: a later parameterless {@code voidTransaction()} or {@code refund()} of it is
+   * refused, because without the progress it would reverse the reversed legs a second time. Finish
+   * the reversal from the record, with {@code voidTransaction(OriginalSaleRecord)} or a {@code
+   * settle()} with return lines and {@code RefundAllocation.card(amount, poiTransactionId,
+   * timestamp)} allocations.
+   */
+  ABANDON
 }

@@ -39,6 +39,7 @@ import com.bilt.pos.session.ReversedMovement;
 import com.bilt.pos.session.SessionError;
 import com.bilt.pos.session.SessionErrorCode;
 import com.bilt.pos.session.SessionException;
+import com.bilt.pos.session.StandingMovement;
 import com.bilt.pos.session.TenderAmount;
 import com.bilt.pos.session.TenderMovement;
 import com.bilt.pos.session.TenderType;
@@ -82,6 +83,26 @@ public final class ReversalManager {
   /** Resolves a failed step into a {@link ReversalDecision}. */
   public interface StepDecider {
     ReversalDecision decide(ReversalStep step, SessionError error);
+  }
+
+  /**
+   * The register answered a failed step with {@link ReversalDecision#ABANDON}: the flow stopped and
+   * nothing more was sent. {@link #failure} is the failure that stopped it, with the flow's
+   * structured progress; the session turns it into the takeover record.
+   */
+  public static final class Abandoned extends RuntimeException {
+    private static final long serialVersionUID = 1L;
+    private final transient SessionException failure;
+
+    Abandoned(SessionException failure) {
+      super(failure);
+      this.failure = failure;
+    }
+
+    /** The failure that stopped the flow, carrying its reversed and standing movements. */
+    public SessionException failure() {
+      return failure;
+    }
   }
 
   /** Points reversed and remaining balance from a loyalty reversal. */
@@ -128,8 +149,8 @@ public final class ReversalManager {
    * @param onRefunded invoked the moment the tender refund completes, before the award reversal —
    *     the caller's void guard must rise as soon as money moves, even if a later step aborts the
    *     flow — and only then: a tender skipped by decision leaves the sale voidable
-   * @param onAwardReversed invoked when the award reversal completes, so the caller records it as
-   *     reversal progress — a later void must not re-credit it
+   * @param onAwardReversed told the award reversal the moment it completes, so the caller records
+   *     it as reversal progress — a later void must not re-credit it
    * @param refundServiceId the {@code ServiceID} the first tender attempt is sent with, already
    *     minted by {@link NexoMessageFactory#mintServiceId}, or {@code null}; every other attempt
    *     mints its own and tells {@code beforeStep}
@@ -146,7 +167,7 @@ public final class ReversalManager {
       StepDecider decider,
       Consumer<ReversalContext> beforeStep,
       Runnable onRefunded,
-      Runnable onAwardReversed,
+      Consumer<ReversedMovement> onAwardReversed,
       String refundServiceId) {
     return refund(
         amount,
@@ -202,22 +223,27 @@ public final class ReversalManager {
       StepDecider decider,
       Consumer<ReversalContext> beforeStep,
       Consumer<ReversedMovement> onRefunded,
-      Runnable onAwardReversed,
+      Consumer<ReversedMovement> onAwardReversed,
       String refundServiceId) {
     // the tender refund anchors the flow, so the award is best-effort
     StepDecider effective = decider != null ? decider : defaultPolicy(true);
-    SessionException[] lastFailure = new SessionException[1];
-    String[] presetServiceId = {refundServiceId};
     List<PaymentResponse> refunded = new ArrayList<>();
     List<String> refundedOriginals = new ArrayList<>();
     // the tender refunds that completed, as structured progress for an abort error
     List<ReversedMovement> refundedMovements = new ArrayList<>(priorRefunds);
-    // the register's onError sees the card refunds already completed, as a void's does, so it can
-    // persist them before it aborts
+    // what this attempt has not returned yet: the tenders still to refund, then the award
+    List<ReversalMovement> standing = new ArrayList<>(originals);
+    if (awardPoiTxnId != null) {
+      standing.add(new ReversalMovement(ReversalStep.AWARD, awardPoiTxnId, awardPoiTimestamp));
+    }
+    // the register's onError sees the card refunds already completed and what still stands, as a
+    // void's does, so it can persist them before it aborts or abandons
     StepDecider progressAware =
         (step, error) ->
             effective.decide(
-                step, Wire.withReversedMovements(error, List.copyOf(refundedMovements)));
+                step, Wire.withProgress(error, List.copyOf(refundedMovements), standing(standing)));
+    SessionException[] lastFailure = new SessionException[1];
+    String[] presetServiceId = {refundServiceId};
     List<TenderMovement> cardRefunds = new ArrayList<>();
     List<TenderAmount> byTender = new ArrayList<>();
     // the first refund's receipts, parsed once for its entry and the single-value fields
@@ -256,19 +282,21 @@ public final class ReversalManager {
                         + e.getError());
               },
               e ->
-                  refundedOriginals.isEmpty()
-                      ? withProgress(e, refundedMovements)
-                      : new SessionException(
-                          Wire.annotated(
-                              e.getError(),
-                              "the tender refund of "
-                                  + String.join(" and ", refundedOriginals)
-                                  + " completed but "
-                                  + originalPoiTxnId
-                                  + " was not refunded: "
-                                  + e.getError().getMessage(),
-                              e,
-                              List.copyOf(refundedMovements))));
+                  withStandingMovements(
+                      refundedOriginals.isEmpty()
+                          ? withProgress(e, refundedMovements)
+                          : new SessionException(
+                              Wire.annotated(
+                                  e.getError(),
+                                  "the tender refund of "
+                                      + String.join(" and ", refundedOriginals)
+                                      + " completed but "
+                                      + originalPoiTxnId
+                                      + " was not refunded: "
+                                      + e.getError().getMessage(),
+                                  e,
+                                  List.copyOf(refundedMovements))),
+                      standing(standing)));
       if (body != null) {
         BigDecimal legAmount = refundedAmount(body, original.amount);
         Receipt customerReceipt = ReceiptMapper.customerReceipt(body.getPaymentReceipt());
@@ -277,6 +305,7 @@ public final class ReversalManager {
           firstReceipts = new Receipt[] {customerReceipt, merchantReceipt};
         }
         refunded.add(body);
+        standing.remove(original);
         refundedOriginals.add(String.valueOf(originalPoiTxnId));
         ReversedMovement refund =
             originalPoiTxnId != null && sentServiceId[0] != null
@@ -306,41 +335,49 @@ public final class ReversalManager {
 
     LoyaltyReversal loyalty = NO_REVERSAL;
     boolean awardReversed = false;
+    String[] awardServiceId = new String[1];
     if (awardPoiTxnId != null) {
       LoyaltyResponse awardLeg =
           runStep(
               ReversalStep.AWARD,
               progressAware,
               decider == null,
-              () ->
-                  loyaltyRefund(
-                      LoyaltyTransactionTypeEnum.AWARD_REFUND,
-                      awardPoiTxnId,
-                      awardPoiTimestamp,
-                      memberId,
-                      saleTransaction,
-                      mintServiceId(ReversalStep.AWARD, MessageCategoryType.LOYALTY, beforeStep)),
+              () -> {
+                awardServiceId[0] =
+                    mintServiceId(ReversalStep.AWARD, MessageCategoryType.LOYALTY, beforeStep);
+                return loyaltyRefund(
+                    LoyaltyTransactionTypeEnum.AWARD_REFUND,
+                    awardPoiTxnId,
+                    awardPoiTimestamp,
+                    memberId,
+                    saleTransaction,
+                    awardServiceId[0]);
+              },
               e -> {
                 lastFailure[0] = e;
                 LOGGER.warning(
                     "AwardRefund failed (terminal may retry via " + "SAF): " + e.getError());
               },
               e ->
-                  refunded.isEmpty()
-                      ? withProgress(e, refundedMovements)
-                      : new SessionException(
-                          Wire.annotated(
-                              e.getError(),
-                              "the tender refund completed but the award "
-                                  + awardPoiTxnId
-                                  + " was not reversed: "
-                                  + e.getError().getMessage(),
-                              e,
-                              List.copyOf(refundedMovements))));
+                  withStandingMovements(
+                      refunded.isEmpty()
+                          ? withProgress(e, refundedMovements)
+                          : new SessionException(
+                              Wire.annotated(
+                                  e.getError(),
+                                  "the tender refund completed but the award "
+                                      + awardPoiTxnId
+                                      + " was not reversed: "
+                                      + e.getError().getMessage(),
+                                  e,
+                                  List.copyOf(refundedMovements))),
+                      standing(standing)));
       if (awardLeg != null) {
         loyalty = parseReversal(awardLeg);
         awardReversed = true;
-        onAwardReversed.run();
+        standing.removeIf(movement -> movement.getStep() == ReversalStep.AWARD);
+        onAwardReversed.accept(
+            new ReversedMovement(ReversalStep.AWARD, awardPoiTxnId, awardServiceId[0]));
       }
     }
 
@@ -348,7 +385,8 @@ public final class ReversalManager {
       if (!awardReversed) {
         // every step was skipped: nothing moved, so the refund
         // must not report success
-        throw withProgress(lastFailure[0], refundedMovements);
+        throw withStandingMovements(
+            withProgress(lastFailure[0], refundedMovements), standing(standing));
       }
       // the tender refund was skipped by decision; only the award moved
       return RefundResult.builder()
@@ -371,6 +409,20 @@ public final class ReversalManager {
         .pointsReversed(loyalty.pointsReversed)
         .remainingPointBalance(loyalty.remainingBalance)
         .build();
+  }
+
+  /** {@code failure} carrying {@code standing} as the movements still standing. */
+  private static SessionException withStandingMovements(
+      SessionException failure, List<StandingMovement> standing) {
+    SessionError error = failure.getError();
+    return new SessionException(
+        Wire.withProgress(error, error.getReversedMovements(), standing),
+        failure.getAbandonedSettlement());
+  }
+
+  /** The movements as the register sees what still stands. */
+  private static List<StandingMovement> standing(List<ReversalMovement> movements) {
+    return movements.stream().map(ReversalMovement::standing).collect(Collectors.toList());
   }
 
   /** {@code failure} carrying the tender refunds completed so far, when there are any. */
@@ -509,6 +561,9 @@ public final class ReversalManager {
    * <p>{@code movements} must be the sale's WHOLE void target, not the filtered remainder: the
    * default policy judges "money-anchored" against it, so a retry that already reversed the money
    * leg is still the reversal of a money-anchored sale and its loyalty legs stay best-effort.
+   *
+   * <p>{@code onReversed} is told each movement the moment it reverses, so the caller keeps every
+   * attempt's progress even when a handler's exception, rather than a step failure, stops the void.
    */
   public VoidResult voidMovements(
       List<ReversalMovement> movements,
@@ -516,7 +571,8 @@ public final class ReversalManager {
       TransactionIdentificationType saleTransaction,
       StepDecider decider,
       Consumer<ReversalContext> beforeStep,
-      Set<ReversalMovement.Key> reversedMovements) {
+      Set<ReversalMovement.Key> reversedMovements,
+      Consumer<ReversedMovement> onReversed) {
     StepDecider effective =
         decider != null
             ? decider
@@ -530,16 +586,19 @@ public final class ReversalManager {
     if (remaining.isEmpty()) {
       return VoidResult.builder().success(true).build();
     }
+    List<ReversedMovement> reversed = new ArrayList<>();
+    StepDecider progressAware =
+        (step, error) ->
+            effective.decide(
+                step,
+                Wire.withProgress(
+                    error, List.copyOf(reversed), standing(remaining, reversedMovements)));
     List<MoneyLeg> money = new ArrayList<>();
     Map<ReversalStep, LoyaltyResponse> loyalty = new EnumMap<>(ReversalStep.class);
     List<StoredValueOperationResult> storedValueLoads = new ArrayList<>();
-    List<ReversedMovement> reversed = new ArrayList<>();
     List<ReversalMovement> skippedMoneyLegs = new ArrayList<>();
     SessionException[] lastFailure = new SessionException[1];
     SessionException[] moneyFailure = new SessionException[1];
-    StepDecider progressAware =
-        (step, error) ->
-            effective.decide(step, Wire.withReversedMovements(error, List.copyOf(reversed)));
 
     for (ReversalMovement movement : remaining) {
       String sentServiceId =
@@ -578,11 +637,15 @@ public final class ReversalManager {
                         + ": "
                         + e.getError());
               },
-              e -> abortError(reversed, movement, e));
+              e ->
+                  withStandingMovements(
+                      abortError(reversed, movement, e), standing(remaining, reversedMovements)));
       if (sentServiceId != null) {
-        reversed.add(
-            new ReversedMovement(movement.getStep(), movement.poiTransactionId, sentServiceId));
+        ReversedMovement done =
+            new ReversedMovement(movement.getStep(), movement.poiTransactionId, sentServiceId);
+        reversed.add(done);
         reversedMovements.add(movement.key());
+        onReversed.accept(done);
       }
     }
     if (!skippedMoneyLegs.isEmpty()) {
@@ -590,14 +653,16 @@ public final class ReversalManager {
       // standing money leg has no store-and-forward retry, and a
       // completed void would strand the charge, so the void stays
       // incomplete and retryable
-      throw standingMoneyError(skippedMoneyLegs, reversed, moneyFailure[0]);
+      throw withStandingMovements(
+          standingMoneyError(skippedMoneyLegs, reversed, moneyFailure[0]),
+          standing(remaining, reversedMovements));
     }
     if (reversed.isEmpty()) {
       if (!priorProgress) {
         // every movement was skipped and nothing of the sale has
         // ever been reversed: the void changed nothing, so it must
         // not report success
-        throw lastFailure[0];
+        throw withStandingMovements(lastFailure[0], standing(remaining, reversedMovements));
       }
       // this attempt only skipped loyalty legs of a partly-reversed
       // sale — the movements reversed by the prior attempt stand,
@@ -606,6 +671,15 @@ public final class ReversalManager {
       return VoidResult.builder().success(true).build();
     }
     return buildVoidResult(money, loyalty, storedValueLoads, reversed);
+  }
+
+  /** {@code movements} not yet in {@code reversedMovements}, as the register sees them. */
+  private static List<StandingMovement> standing(
+      List<ReversalMovement> movements, Set<ReversalMovement.Key> reversedMovements) {
+    return standing(
+        movements.stream()
+            .filter(movement -> !reversedMovements.contains(movement.key()))
+            .collect(Collectors.toList()));
   }
 
   /**
@@ -814,8 +888,9 @@ public final class ReversalManager {
   /**
    * Runs one reversal step under the decider: {@code RETRY} re-sends, {@code SKIP} invokes {@code
    * onSkip} and returns {@code null}, {@code ABORT} (or a {@code null} decision) throws via {@code
-   * onAbort}. Under the default policy ({@code defaulted}) a leg that failed before it was sent
-   * aborts instead of skipping: the terminal never saw it, so store-and-forward cannot finish it.
+   * onAbort}, and {@code ABANDON} throws {@link Abandoned} around that same failure. Under the
+   * default policy ({@code defaulted}) a leg that failed before it was sent aborts instead of
+   * skipping: the terminal never saw it, so store-and-forward cannot finish it.
    */
   private static <T> T runStep(
       ReversalStep step,
@@ -842,6 +917,9 @@ public final class ReversalManager {
       if (decision == ReversalDecision.SKIP && (sent || !defaulted)) {
         onSkip.accept(failure);
         return null;
+      }
+      if (decision == ReversalDecision.ABANDON) {
+        throw new Abandoned(onAbort.apply(failure));
       }
       throw onAbort.apply(failure);
     }

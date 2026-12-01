@@ -23,11 +23,12 @@ import java.util.function.Function;
  * <p>Registering handlers sends nothing; the reversal steps run when {@link #execute()}
  * (asynchronously, on the session's operation thread) or {@link #executeSync()}, {@link #get()}, or
  * {@link #getOrNull()} (blocking) is invoked. When a step fails, the {@code onError} handler
- * decides how to proceed — {@link ReversalDecision#RETRY}, {@link ReversalDecision#SKIP}, or {@link
- * ReversalDecision#ABORT}. Without a handler the default policy applies: a failed money step (the
- * card or stored value leg) aborts; a failed loyalty movement riding along with a money step is
- * skipped (the terminal can retry it via store-and-forward); a failed loyalty movement that is the
- * substance of the reversal aborts.
+ * decides how to proceed — {@link ReversalDecision#RETRY}, {@link ReversalDecision#SKIP}, {@link
+ * ReversalDecision#ABORT}, or {@link ReversalDecision#ABANDON} to hand the reversal over to the
+ * register ({@link #onAbandoned}). Without a handler the default policy applies: a failed money
+ * step (the card or stored value leg) aborts; a failed loyalty movement riding along with a money
+ * step is skipped (the terminal can retry it via store-and-forward); a failed loyalty movement that
+ * is the substance of the reversal aborts.
  *
  * <pre>{@code
  * session.voidTransaction()
@@ -52,6 +53,7 @@ public final class ReversalFlow<T> extends SessionFlow<T> {
 
   private Consumer<ReversalContext> beforeStepHandler;
   private BiFunction<ReversalStep, SessionError, ReversalDecision> errorHandler;
+  private Consumer<AbandonedRecovery> abandonedHandler;
   private boolean failureResolved;
 
   ReversalFlow(Function<ReversalFlow<T>, T> executor) {
@@ -105,8 +107,10 @@ public final class ReversalFlow<T> extends SessionFlow<T> {
    * ignored, there is nothing left to resolve.
    *
    * <p>For a whole-sale void, {@link SessionError#getReversedMovements()} is the structured prefix
-   * that completed before the failed step. Persist it before returning {@link
-   * ReversalDecision#ABORT} when a later session will resume the void.
+   * that completed before the failed step, and {@link SessionError#getStandingMovements()} what is
+   * still standing, the failed step included. Persist them before returning {@link
+   * ReversalDecision#ABORT} when a later session will resume the void, or return {@link
+   * ReversalDecision#ABANDON} to take the reversal over now.
    *
    * <p>Because of that {@code null}-step delivery, a handler that {@code switch}es on the step must
    * guard for {@code null} first — an exception thrown from the handler would mask the very failure
@@ -115,6 +119,15 @@ public final class ReversalFlow<T> extends SessionFlow<T> {
    */
   public ReversalFlow<T> onError(BiFunction<ReversalStep, SessionError, ReversalDecision> handler) {
     return register(() -> this.errorHandler = requireHandler(handler));
+  }
+
+  /**
+   * Called when {@link ReversalDecision#ABANDON} hands the reversal over to the register, with the
+   * record of what was reversed and what still stands. The flow then fails with {@link
+   * SessionErrorCode#ABANDONED}; {@code onError} is not called again for it.
+   */
+  public ReversalFlow<T> onAbandoned(Consumer<AbandonedRecovery> handler) {
+    return register(() -> this.abandonedHandler = requireHandler(handler));
   }
 
   /**
@@ -135,6 +148,12 @@ public final class ReversalFlow<T> extends SessionFlow<T> {
 
   @Override
   void deliverFailure(SessionException failure) {
+    if (failure.getAbandonedRecovery() != null) {
+      if (abandonedHandler != null) {
+        awaitHandlerRun(() -> abandonedHandler.accept(failure.getAbandonedRecovery()));
+      }
+      return;
+    }
     // a failure the handler has not resolved with an ABORT — one
     // before the first step (a state rejection, a missing reference),
     // or the terminal failure of a reversal whose every step was
@@ -187,11 +206,13 @@ public final class ReversalFlow<T> extends SessionFlow<T> {
         awaitHandlerCall(
             () -> {
               ReversalDecision decision = errorHandler.apply(step, error);
-              // only an ABORT (explicit, or defaulted from null) resolves
-              // the failure about to be thrown; a SKIP/RETRY answer leaves
-              // a later terminal failure — e.g. every step skipped — still
-              // owed to the handler
-              if (decision == null || decision == ReversalDecision.ABORT) {
+              // only an ABORT (explicit, or defaulted from null) or an
+              // ABANDON resolves the failure about to be thrown; a
+              // SKIP/RETRY answer leaves a later terminal failure — e.g.
+              // every step skipped — still owed to the handler
+              if (decision == null
+                  || decision == ReversalDecision.ABORT
+                  || decision == ReversalDecision.ABANDON) {
                 failureResolved = true;
               }
               return decision;

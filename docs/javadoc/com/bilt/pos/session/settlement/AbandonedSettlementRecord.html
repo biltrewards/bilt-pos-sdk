@@ -94,7 +94,12 @@ loadScripts(document, 'script');</script>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Immutable manual-takeover record produced when the register abandons recovery. The SDK performs
  no status check or unwind and places no further guard on the basket; every committed movement in
- this record becomes the register's reconciliation responsibility.</div>
+ this record becomes the register's reconciliation responsibility.
+
+ <p>When the register abandons a failed refund allocation, the committed movements are the refunds
+ already committed (they stand: a refund cannot be undone), <a href="#getRemainingRefunds()"><code>getRemainingRefunds()</code></a> the
+ allocations not sent, and <a href="#getOutstandingAmount()"><code>getOutstandingAmount()</code></a> what those were still to refund. No
+ charge-side step has run.</div>
 </section>
 <section class="summary">
 <ul class="summary-list">
@@ -152,9 +157,15 @@ loadScripts(document, 'script');</script>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getOutstandingAmount()" class="member-name-link">getOutstandingAmount</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getSettlementId()" class="member-name-link">getSettlementId</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="RefundAllocation.html" title="class in com.bilt.pos.session.settlement">RefundAllocation</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getRemainingRefunds()" class="member-name-link">getRemainingRefunds</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">The refund allocations not sent when a failed refund allocation was abandoned, in order: the
+ failed one first.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getSettlementId()" class="member-name-link">getSettlementId</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -225,6 +236,15 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="getCommittedMovements()">
 <h3>getCommittedMovements</h3>
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="SettlementMovement.html" title="class in com.bilt.pos.session.settlement">SettlementMovement</a>&gt;</span>&nbsp;<span class="element-name">getCommittedMovements</span>()</div>
+</section>
+</li>
+<li>
+<section class="detail" id="getRemainingRefunds()">
+<h3>getRemainingRefunds</h3>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="RefundAllocation.html" title="class in com.bilt.pos.session.settlement">RefundAllocation</a>&gt;</span>&nbsp;<span class="element-name">getRemainingRefunds</span>()</div>
+<div class="block">The refund allocations not sent when a failed refund allocation was abandoned, in order: the
+ failed one first. Empty when a charge-side step was abandoned, since every allocation had
+ committed by then.</div>
 </section>
 </li>
 </ul>

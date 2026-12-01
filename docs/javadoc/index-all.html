@@ -58,6 +58,10 @@ loadScripts(document, 'script');</script>
 <div class="block">Stop without further status recovery, retry, or unwind and transfer responsibility for all
  committed movements to the register.</div>
 </dd>
+<dt><a href="com/bilt/pos/session/ReversalDecision.html#ABANDON" class="member-name-link">ABANDON</a> - Enum constant in enum class com.bilt.pos.session.<a href="com/bilt/pos/session/ReversalDecision.html" title="enum class in com.bilt.pos.session">ReversalDecision</a></dt>
+<dd>
+<div class="block">Stop the flow and hand it over to the register.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementRecovery.Action.html#ABANDON" class="member-name-link">ABANDON</a> - Enum constant in enum class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementRecovery.Action.html" title="enum class in com.bilt.pos.session.settlement">SettlementRecovery.Action</a></dt>
 <dd>
 <div class="block">Stop recovery and transfer the partial settlement to the register.</div>
@@ -66,8 +70,19 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Settlement recovery was explicitly transferred to the register.</div>
 </dd>
+<dt><a href="com/bilt/pos/session/AbandonedRecovery.Builder.html#abandonedAt(java.time.Instant)" class="member-name-link">abandonedAt(Instant)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/AbandonedRecovery.Builder.html" title="class in com.bilt.pos.session">AbandonedRecovery.Builder</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/AbandonedSettlementRecord.Builder.html#abandonedAt(java.time.Instant)" class="member-name-link">abandonedAt(Instant)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/AbandonedSettlementRecord.Builder.html" title="class in com.bilt.pos.session.settlement">AbandonedSettlementRecord.Builder</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/AbandonedRecovery.html" class="type-name-link" title="class in com.bilt.pos.session">AbandonedRecovery</a> - Class in <a href="com/bilt/pos/session/package-summary.html">com.bilt.pos.session</a></dt>
+<dd>
+<div class="block">Immutable record of a half-done money operation the register took over: what already moved, and
+ what still stands.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/AbandonedRecovery.Builder.html" class="type-name-link" title="class in com.bilt.pos.session">AbandonedRecovery.Builder</a> - Class in <a href="com/bilt/pos/session/package-summary.html">com.bilt.pos.session</a></dt>
+<dd>
+<div class="block">Builder for <a href="com/bilt/pos/session/AbandonedRecovery.html" title="class in com.bilt.pos.session"><code>AbandonedRecovery</code></a>.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/settlement/AbandonedSettlementRecord.html" class="type-name-link" title="class in com.bilt.pos.session.settlement">AbandonedSettlementRecord</a> - Class in <a href="com/bilt/pos/session/settlement/package-summary.html">com.bilt.pos.session.settlement</a></dt>
 <dd>
 <div class="block">Immutable manual-takeover record produced when the register abandons recovery.</div>
@@ -75,6 +90,12 @@ loadScripts(document, 'script');</script>
 <dt><a href="com/bilt/pos/session/settlement/AbandonedSettlementRecord.Builder.html" class="type-name-link" title="class in com.bilt.pos.session.settlement">AbandonedSettlementRecord.Builder</a> - Class in <a href="com/bilt/pos/session/settlement/package-summary.html">com.bilt.pos.session.settlement</a></dt>
 <dd>
 <div class="block">Builder for <a href="com/bilt/pos/session/settlement/AbandonedSettlementRecord.html" title="class in com.bilt.pos.session.settlement"><code>AbandonedSettlementRecord</code></a>.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/TerminalShopperSession.html#abandonRecovery()" class="member-name-link">abandonRecovery()</a> - Method in interface com.bilt.pos.session.<a href="com/bilt/pos/session/TerminalShopperSession.html" title="interface in com.bilt.pos.session">TerminalShopperSession</a></dt>
+<dd>
+<div class="block">Hands every half-done money operation this session still holds over to the register, and lifts
+ the guards that hold for them, so <a href="com/bilt/pos/session/TerminalShopperSession.html#end()"><code>TerminalShopperSession.end()</code></a>, <code>basket().clear()</code> and <code>settle()</code>
+ work again.</div>
 </dd>
 <dt><a href="com/bilt/pos/session/settlement/PartialApprovalDecision.html#abort()" class="member-name-link">abort()</a> - Static method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PartialApprovalDecision.html" title="class in com.bilt.pos.session.settlement">PartialApprovalDecision</a></dt>
 <dd>
@@ -640,6 +661,8 @@ loadScripts(document, 'script');</script>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/platform/PlatformResponse.Builder.html#build()" class="member-name-link">build()</a> - Method in class com.bilt.pos.platform.<a href="com/bilt/pos/platform/PlatformResponse.Builder.html" title="class in com.bilt.pos.platform">PlatformResponse.Builder</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/AbandonedRecovery.Builder.html#build()" class="member-name-link">build()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/AbandonedRecovery.Builder.html" title="class in com.bilt.pos.session">AbandonedRecovery.Builder</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/basket/Basket.Builder.html#build()" class="member-name-link">build()</a> - Method in class com.bilt.pos.session.basket.<a href="com/bilt/pos/session/basket/Basket.Builder.html" title="class in com.bilt.pos.session.basket">Basket.Builder</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/basket/BasketItem.Builder.html#build()" class="member-name-link">build()</a> - Method in class com.bilt.pos.session.basket.<a href="com/bilt/pos/session/basket/BasketItem.Builder.html" title="class in com.bilt.pos.session.basket">BasketItem.Builder</a></dt>
@@ -729,6 +752,8 @@ loadScripts(document, 'script');</script>
 <dt><a href="com/bilt/pos/platform/PlatformRequest.html#builder()" class="member-name-link">builder()</a> - Static method in class com.bilt.pos.platform.<a href="com/bilt/pos/platform/PlatformRequest.html" title="class in com.bilt.pos.platform">PlatformRequest</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/platform/PlatformResponse.html#builder()" class="member-name-link">builder()</a> - Static method in class com.bilt.pos.platform.<a href="com/bilt/pos/platform/PlatformResponse.html" title="class in com.bilt.pos.platform">PlatformResponse</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/AbandonedRecovery.html#builder()" class="member-name-link">builder()</a> - Static method in class com.bilt.pos.session.<a href="com/bilt/pos/session/AbandonedRecovery.html" title="class in com.bilt.pos.session">AbandonedRecovery</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/basket/Basket.html#builder()" class="member-name-link">builder()</a> - Static method in class com.bilt.pos.session.basket.<a href="com/bilt/pos/session/basket/Basket.html" title="class in com.bilt.pos.session.basket">Basket</a></dt>
 <dd>
@@ -1124,6 +1149,10 @@ loadScripts(document, 'script');</script>
 <dt><a href="com/bilt/pos/session/settlement/AbandonedSettlementRecord.Builder.html#committedMovements(java.util.List)" class="member-name-link">committedMovements(List&lt;SettlementMovement&gt;)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/AbandonedSettlementRecord.Builder.html" title="class in com.bilt.pos.session.settlement">AbandonedSettlementRecord.Builder</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementFailure.Builder.html#committedMovements(java.util.List)" class="member-name-link">committedMovements(List&lt;SettlementMovement&gt;)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementFailure.Builder.html" title="class in com.bilt.pos.session.settlement">SettlementFailure.Builder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/SettlementFailure.Builder.html#committedRefunds(java.util.List)" class="member-name-link">committedRefunds(List&lt;RefundAllocation&gt;)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementFailure.Builder.html" title="class in com.bilt.pos.session.settlement">SettlementFailure.Builder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/AbandonedRecovery.Builder.html#committedRefunds(java.util.List)" class="member-name-link">committedRefunds(List&lt;SettlementMovement&gt;)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/AbandonedRecovery.Builder.html" title="class in com.bilt.pos.session">AbandonedRecovery.Builder</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/CommittedStep.html" class="type-name-link" title="class in com.bilt.pos.session.settlement">CommittedStep</a> - Class in <a href="com/bilt/pos/session/settlement/package-summary.html">com.bilt.pos.session.settlement</a></dt>
 <dd>
@@ -1743,6 +1772,8 @@ loadScripts(document, 'script');</script>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/StoredValueLoadRecord.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/StoredValueLoadRecord.html" title="class in com.bilt.pos.session.settlement">StoredValueLoadRecord</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/StandingMovement.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/StandingMovement.html" title="class in com.bilt.pos.session">StandingMovement</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/storedvalue/StoredValueCard.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in class com.bilt.pos.session.storedvalue.<a href="com/bilt/pos/session/storedvalue/StoredValueCard.html" title="class in com.bilt.pos.session.storedvalue">StoredValueCard</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/TenderAmount.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/TenderAmount.html" title="class in com.bilt.pos.session">TenderAmount</a></dt>
@@ -1752,6 +1783,8 @@ loadScripts(document, 'script');</script>
 <dt><a href="com/bilt/pos/widget/MediaSpec.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in class com.bilt.pos.widget.<a href="com/bilt/pos/widget/MediaSpec.html" title="class in com.bilt.pos.widget">MediaSpec</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/widget/Rendering.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in class com.bilt.pos.widget.<a href="com/bilt/pos/widget/Rendering.html" title="class in com.bilt.pos.widget">Rendering</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/AbandonedRecovery.Builder.html#error(com.bilt.pos.session.SessionError)" class="member-name-link">error(SessionError)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/AbandonedRecovery.Builder.html" title="class in com.bilt.pos.session">AbandonedRecovery.Builder</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementFailure.Builder.html#error(com.bilt.pos.session.SessionError)" class="member-name-link">error(SessionError)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementFailure.Builder.html" title="class in com.bilt.pos.session.settlement">SettlementFailure.Builder</a></dt>
 <dd>&nbsp;</dd>
@@ -2059,8 +2092,16 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">A <code>GET</code> of the given path.</div>
 </dd>
+<dt><a href="com/bilt/pos/session/AbandonedRecovery.html#getAbandonedAt()" class="member-name-link">getAbandonedAt()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/AbandonedRecovery.html" title="class in com.bilt.pos.session">AbandonedRecovery</a></dt>
+<dd>
+<div class="block">When the SDK handed the operation over.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/settlement/AbandonedSettlementRecord.html#getAbandonedAt()" class="member-name-link">getAbandonedAt()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/AbandonedSettlementRecord.html" title="class in com.bilt.pos.session.settlement">AbandonedSettlementRecord</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/SessionException.html#getAbandonedRecovery()" class="member-name-link">getAbandonedRecovery()</a> - Method in exception class com.bilt.pos.session.<a href="com/bilt/pos/session/SessionException.html" title="class in com.bilt.pos.session">SessionException</a></dt>
+<dd>
+<div class="block">Takeover record of a void or refund the register abandoned with <a href="com/bilt/pos/session/ReversalDecision.html#ABANDON"><code>ReversalDecision.ABANDON</code></a>, or <code>null</code> when this is not such an abandonment.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/SessionException.html#getAbandonedSettlement()" class="member-name-link">getAbandonedSettlement()</a> - Method in exception class com.bilt.pos.session.<a href="com/bilt/pos/session/SessionException.html" title="class in com.bilt.pos.session">SessionException</a></dt>
 <dd>
 <div class="block">Manual-takeover record, or <code>null</code> when this is not an abandonment.</div>
@@ -2190,6 +2231,10 @@ loadScripts(document, 'script');</script>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/StoredValueLoadRecord.html#getAmount()" class="member-name-link">getAmount()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/StoredValueLoadRecord.html" title="class in com.bilt.pos.session.settlement">StoredValueLoadRecord</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/StandingMovement.html#getAmount()" class="member-name-link">getAmount()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/StandingMovement.html" title="class in com.bilt.pos.session">StandingMovement</a></dt>
+<dd>
+<div class="block">What the movement moved, or <code>null</code> when unknown (loyalty movements carry none).</div>
+</dd>
 <dt><a href="com/bilt/pos/session/storedvalue/StoredValueOperationResult.html#getAmount()" class="member-name-link">getAmount()</a> - Method in class com.bilt.pos.session.storedvalue.<a href="com/bilt/pos/session/storedvalue/StoredValueOperationResult.html" title="class in com.bilt.pos.session.storedvalue">StoredValueOperationResult</a></dt>
 <dd>
 <div class="block">Amount moved by the operation; <code>null</code> when not echoed.</div>
@@ -2416,6 +2461,16 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Immutable ledger snapshot taken before the register's recovery decision.</div>
 </dd>
+<dt><a href="com/bilt/pos/session/AbandonedRecovery.html#getCommittedRefunds()" class="member-name-link">getCommittedRefunds()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/AbandonedRecovery.html" title="class in com.bilt.pos.session">AbandonedRecovery</a></dt>
+<dd>
+<div class="block">The refund allocations a <a href="com/bilt/pos/session/RecoveryOperation.html#SETTLEMENT_REFUNDS"><code>RecoveryOperation.SETTLEMENT_REFUNDS</code></a> settlement committed, as
+ movements; they stand.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/SettlementFailure.html#getCommittedRefunds()" class="member-name-link">getCommittedRefunds()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementFailure.html" title="class in com.bilt.pos.session.settlement">SettlementFailure</a></dt>
+<dd>
+<div class="block">For a failed refund allocation, the allocations of this settlement already committed, in order,
+ including those replaced by an external refund.</div>
+</dd>
 <dt><a href="com/bilt/pos/display/InputPayload.html#getConfirmation()" class="member-name-link">getConfirmation()</a> - Method in class com.bilt.pos.display.<a href="com/bilt/pos/display/InputPayload.html" title="class in com.bilt.pos.display">InputPayload</a></dt>
 <dd>
 <div class="block">Gets the value of the confirmation property.</div>
@@ -2603,6 +2658,11 @@ loadScripts(document, 'script');</script>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/nexo/security/SaleToPOISecuredMessage.html#getEnvelopedData()" class="member-name-link">getEnvelopedData()</a> - Method in class com.bilt.pos.nexo.security.<a href="com/bilt/pos/nexo/security/SaleToPOISecuredMessage.html" title="class in com.bilt.pos.nexo.security">SaleToPOISecuredMessage</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/AbandonedRecovery.html#getError()" class="member-name-link">getError()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/AbandonedRecovery.html" title="class in com.bilt.pos.session">AbandonedRecovery</a></dt>
+<dd>
+<div class="block">The failure that stopped the operation when the register abandoned it from <code>onError</code>;
+ <code>null</code> when <a href="com/bilt/pos/session/TerminalShopperSession.html#abandonRecovery()"><code>TerminalShopperSession.abandonRecovery()</code></a> took it over afterwards.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/SessionException.html#getError()" class="member-name-link">getError()</a> - Method in exception class com.bilt.pos.session.<a href="com/bilt/pos/session/SessionException.html" title="class in com.bilt.pos.session">SessionException</a></dt>
 <dd>
 <div class="block">The error that caused the operation to fail.</div>
@@ -3049,6 +3109,10 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Gets the value of the offlineDeletedTimeStamp property.</div>
 </dd>
+<dt><a href="com/bilt/pos/session/AbandonedRecovery.html#getOperation()" class="member-name-link">getOperation()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/AbandonedRecovery.html" title="class in com.bilt.pos.session">AbandonedRecovery</a></dt>
+<dd>
+<div class="block">The operation that was left half-done.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/settlement/AbandonedSettlementRecord.html#getOptions()" class="member-name-link">getOptions()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/AbandonedSettlementRecord.html" title="class in com.bilt.pos.session.settlement">AbandonedSettlementRecord</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/display/LineItemType.html#getOriginalAmount()" class="member-name-link">getOriginalAmount()</a> - Method in class com.bilt.pos.display.<a href="com/bilt/pos/display/LineItemType.html" title="class in com.bilt.pos.display">LineItemType</a></dt>
@@ -3067,6 +3131,12 @@ loadScripts(document, 'script');</script>
 </dd>
 <dt><a href="com/bilt/pos/session/settlement/RefundAllocation.html#getOriginalPoiTransactionTimestamp()" class="member-name-link">getOriginalPoiTransactionTimestamp()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/RefundAllocation.html" title="class in com.bilt.pos.session.settlement">RefundAllocation</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/AbandonedRecovery.html#getOriginalSale()" class="member-name-link">getOriginalSale()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/AbandonedRecovery.html" title="class in com.bilt.pos.session">AbandonedRecovery</a></dt>
+<dd>
+<div class="block">The sale a <a href="com/bilt/pos/session/RecoveryOperation.html#VOID"><code>RecoveryOperation.VOID</code></a>, <a href="com/bilt/pos/session/RecoveryOperation.html#PRIOR_SALE_VOID"><code>RecoveryOperation.PRIOR_SALE_VOID</code></a> or linked
+ <a href="com/bilt/pos/session/RecoveryOperation.html#REFUND"><code>RecoveryOperation.REFUND</code></a> was reversing; <code>null</code> for the other operations and for
+ an unlinked refund.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/TransactionStatusOptions.html#getOriginalSaleId()" class="member-name-link">getOriginalSaleId()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/TransactionStatusOptions.html" title="class in com.bilt.pos.session">TransactionStatusOptions</a></dt>
 <dd>
 <div class="block"><code>SaleID</code> the original request was sent with, or <code>null</code> for this session's <code>
@@ -3235,6 +3305,10 @@ loadScripts(document, 'script');</script>
 </dd>
 <dt><a href="com/bilt/pos/session/settlement/StoredValueLoadRecord.html#getPoiTransactionId()" class="member-name-link">getPoiTransactionId()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/StoredValueLoadRecord.html" title="class in com.bilt.pos.session.settlement">StoredValueLoadRecord</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/StandingMovement.html#getPoiTransactionId()" class="member-name-link">getPoiTransactionId()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/StandingMovement.html" title="class in com.bilt.pos.session">StandingMovement</a></dt>
+<dd>
+<div class="block">The movement's POI transaction ID, or <code>null</code> when the terminal reported none.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/storedvalue/StoredValueOperationResult.html#getPoiTransactionId()" class="member-name-link">getPoiTransactionId()</a> - Method in class com.bilt.pos.session.storedvalue.<a href="com/bilt/pos/session/storedvalue/StoredValueOperationResult.html" title="class in com.bilt.pos.session.storedvalue">StoredValueOperationResult</a></dt>
 <dd>
 <div class="block">Terminal reference — needed for <code>storedValueReverse(...)</code>.</div>
@@ -3269,6 +3343,10 @@ loadScripts(document, 'script');</script>
 </dd>
 <dt><a href="com/bilt/pos/session/settlement/StoredValueLoadRecord.html#getPoiTransactionTimestamp()" class="member-name-link">getPoiTransactionTimestamp()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/StoredValueLoadRecord.html" title="class in com.bilt.pos.session.settlement">StoredValueLoadRecord</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/StandingMovement.html#getPoiTransactionTimestamp()" class="member-name-link">getPoiTransactionTimestamp()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/StandingMovement.html" title="class in com.bilt.pos.session">StandingMovement</a></dt>
+<dd>
+<div class="block">The movement's POI transaction timestamp, or <code>null</code> when unknown.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/storedvalue/StoredValueOperationResult.html#getPoiTransactionTimestamp()" class="member-name-link">getPoiTransactionTimestamp()</a> - Method in class com.bilt.pos.session.storedvalue.<a href="com/bilt/pos/session/storedvalue/StoredValueOperationResult.html" title="class in com.bilt.pos.session.storedvalue">StoredValueOperationResult</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/TenderMovement.html#getPoiTransactionTimestamp()" class="member-name-link">getPoiTransactionTimestamp()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/TenderMovement.html" title="class in com.bilt.pos.session">TenderMovement</a></dt>
@@ -3453,6 +3531,20 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Member's balance after the reversal; <code>0</code> when not reported.</div>
 </dd>
+<dt><a href="com/bilt/pos/session/AbandonedRecovery.html#getRemainingRefunds()" class="member-name-link">getRemainingRefunds()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/AbandonedRecovery.html" title="class in com.bilt.pos.session">AbandonedRecovery</a></dt>
+<dd>
+<div class="block">The refund allocations a <a href="com/bilt/pos/session/RecoveryOperation.html#SETTLEMENT_REFUNDS"><code>RecoveryOperation.SETTLEMENT_REFUNDS</code></a> settlement had not sent
+ yet, in order: the one that failed first.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/AbandonedSettlementRecord.html#getRemainingRefunds()" class="member-name-link">getRemainingRefunds()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/AbandonedSettlementRecord.html" title="class in com.bilt.pos.session.settlement">AbandonedSettlementRecord</a></dt>
+<dd>
+<div class="block">The refund allocations not sent when a failed refund allocation was abandoned, in order: the
+ failed one first.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/SettlementFailure.html#getRemainingRefunds()" class="member-name-link">getRemainingRefunds()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementFailure.html" title="class in com.bilt.pos.session.settlement">SettlementFailure</a></dt>
+<dd>
+<div class="block">For a failed refund allocation, the allocations not sent yet, in order: the failed one first.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/settlement/PartialCardApproval.html#getRequested()" class="member-name-link">getRequested()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PartialCardApproval.html" title="class in com.bilt.pos.session.settlement">PartialCardApproval</a></dt>
 <dd>
 <div class="block">Amount this card payment requested.</div>
@@ -3474,9 +3566,14 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">The movement this notice reverses; <code>null</code> unless <a href="com/bilt/pos/session/settlement/SettlementMovement.html#isReversal()"><code>SettlementMovement.isReversal()</code></a>.</div>
 </dd>
+<dt><a href="com/bilt/pos/session/AbandonedRecovery.html#getReversedMovements()" class="member-name-link">getReversedMovements()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/AbandonedRecovery.html" title="class in com.bilt.pos.session">AbandonedRecovery</a></dt>
+<dd>
+<div class="block">Movements already moved back: a void's reversed legs and a refund's refunded card payments,
+ across every attempt, and the movements a failed rollback did reverse.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/SessionError.html#getReversedMovements()" class="member-name-link">getReversedMovements()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/SessionError.html" title="class in com.bilt.pos.session">SessionError</a></dt>
 <dd>
-<div class="block">Immutable movements that completed before this void failure.</div>
+<div class="block">Immutable movements that completed before this void or refund failure.</div>
 </dd>
 <dt><a href="com/bilt/pos/session/identity/Reward.html#getRewardRef()" class="member-name-link">getRewardRef()</a> - Method in class com.bilt.pos.session.identity.<a href="com/bilt/pos/session/identity/Reward.html" title="class in com.bilt.pos.session.identity">Reward</a></dt>
 <dd>
@@ -3617,6 +3714,17 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Gets the value of the standby property.</div>
 </dd>
+<dt><a href="com/bilt/pos/session/AbandonedRecovery.html#getStandingMovements()" class="member-name-link">getStandingMovements()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/AbandonedRecovery.html" title="class in com.bilt.pos.session">AbandonedRecovery</a></dt>
+<dd>
+<div class="block">Movements still standing that the operation was meant to move back.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/SessionError.html#getStandingMovements()" class="member-name-link">getStandingMovements()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/SessionError.html" title="class in com.bilt.pos.session">SessionError</a></dt>
+<dd>
+<div class="block">Immutable movements the failed operation was meant to move back and that still stand: the legs
+ a void has not reversed (the failing one, skipped ones and those not reached), the card
+ payments and award a refund has not returned, or the movements whose rollback failed after a
+ settlement aborted.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/identity/IdentifyResult.html#getStatus()" class="member-name-link">getStatus()</a> - Method in class com.bilt.pos.session.identity.<a href="com/bilt/pos/session/identity/IdentifyResult.html" title="class in com.bilt.pos.session.identity">IdentifyResult</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/identity/VasService.html#getStatusWord()" class="member-name-link">getStatusWord()</a> - Method in class com.bilt.pos.session.identity.<a href="com/bilt/pos/session/identity/VasService.html" title="class in com.bilt.pos.session.identity">VasService</a></dt>
@@ -3644,6 +3752,10 @@ loadScripts(document, 'script');</script>
 </dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementMovement.html#getStep()" class="member-name-link">getStep()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementMovement.html" title="class in com.bilt.pos.session.settlement">SettlementMovement</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/StandingMovement.html#getStep()" class="member-name-link">getStep()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/StandingMovement.html" title="class in com.bilt.pos.session">StandingMovement</a></dt>
+<dd>
+<div class="block">The kind of movement that still stands.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementContext.html#getStepAmount()" class="member-name-link">getStepAmount()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementContext.html" title="class in com.bilt.pos.session.settlement">SettlementContext</a></dt>
 <dd>
 <div class="block">What this step's request is about to charge.</div>
@@ -3799,6 +3911,11 @@ loadScripts(document, 'script');</script>
 <dt><a href="com/bilt/pos/session/basket/Basket.html#getTaxTotal()" class="member-name-link">getTaxTotal()</a> - Method in class com.bilt.pos.session.basket.<a href="com/bilt/pos/session/basket/Basket.html" title="class in com.bilt.pos.session.basket">Basket</a></dt>
 <dd>
 <div class="block">Total tax across the basket.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/StandingMovement.html#getTender()" class="member-name-link">getTender()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/StandingMovement.html" title="class in com.bilt.pos.session">StandingMovement</a></dt>
+<dd>
+<div class="block">The tender a money movement returns to, or <code>null</code> for loyalty movements and stored value
+ load reversals.</div>
 </dd>
 <dt><a href="com/bilt/pos/session/TenderAmount.html#getTender()" class="member-name-link">getTender()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/TenderAmount.html" title="class in com.bilt.pos.session">TenderAmount</a></dt>
 <dd>&nbsp;</dd>
@@ -4116,6 +4233,8 @@ loadScripts(document, 'script');</script>
 <dt><a href="com/bilt/pos/session/settlement/StoredValueLoad.html#hashCode()" class="member-name-link">hashCode()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/StoredValueLoad.html" title="class in com.bilt.pos.session.settlement">StoredValueLoad</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/StoredValueLoadRecord.html#hashCode()" class="member-name-link">hashCode()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/StoredValueLoadRecord.html" title="class in com.bilt.pos.session.settlement">StoredValueLoadRecord</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/StandingMovement.html#hashCode()" class="member-name-link">hashCode()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/StandingMovement.html" title="class in com.bilt.pos.session">StandingMovement</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/storedvalue/StoredValueCard.html#hashCode()" class="member-name-link">hashCode()</a> - Method in class com.bilt.pos.session.storedvalue.<a href="com/bilt/pos/session/storedvalue/StoredValueCard.html" title="class in com.bilt.pos.session.storedvalue">StoredValueCard</a></dt>
 <dd>&nbsp;</dd>
@@ -4897,6 +5016,11 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Configures an <a href="com/bilt/pos/platform/OkHttpPlatformClient.html" title="class in com.bilt.pos.platform"><code>OkHttpPlatformClient</code></a>.</div>
 </dd>
+<dt><a href="com/bilt/pos/session/ReversalFlow.html#onAbandoned(java.util.function.Consumer)" class="member-name-link">onAbandoned(Consumer&lt;AbandonedRecovery&gt;)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/ReversalFlow.html" title="class in com.bilt.pos.session">ReversalFlow</a></dt>
+<dd>
+<div class="block">Called when <a href="com/bilt/pos/session/ReversalDecision.html#ABANDON"><code>ReversalDecision.ABANDON</code></a> hands the reversal over to the register, with the
+ record of what was reversed and what still stands.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/SettlementFlow.html#onAbandoned(java.util.function.Consumer)" class="member-name-link">onAbandoned(Consumer&lt;AbandonedSettlementRecord&gt;)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/SettlementFlow.html" title="class in com.bilt.pos.session">SettlementFlow</a></dt>
 <dd>
 <div class="block">Called when <a href="com/bilt/pos/session/settlement/SettlementRecovery.html#abandon()"><code>SettlementRecovery.abandon()</code></a> transfers recovery ownership.</div>
@@ -5077,6 +5201,8 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Registers a handler invoked with the result when the operation succeeds.</div>
 </dd>
+<dt><a href="com/bilt/pos/session/AbandonedRecovery.Builder.html#operation(com.bilt.pos.session.RecoveryOperation)" class="member-name-link">operation(RecoveryOperation)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/AbandonedRecovery.Builder.html" title="class in com.bilt.pos.session">AbandonedRecovery.Builder</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/widget/WidgetHost.html#operationExecutor()" class="member-name-link">operationExecutor()</a> - Method in interface com.bilt.pos.widget.<a href="com/bilt/pos/widget/WidgetHost.html" title="interface in com.bilt.pos.widget">WidgetHost</a></dt>
 <dd>
 <div class="block">The session's operation lane: the single thread its operations, and every observer callback,
@@ -5093,6 +5219,8 @@ loadScripts(document, 'script');</script>
 <dt><a href="com/bilt/pos/session/TenderMovement.Builder.html#originalPoiTransactionId(java.lang.String)" class="member-name-link">originalPoiTransactionId(String)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/TenderMovement.Builder.html" title="class in com.bilt.pos.session">TenderMovement.Builder</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/RefundAllocation.Builder.html#originalPoiTransactionTimestamp(java.time.Instant)" class="member-name-link">originalPoiTransactionTimestamp(Instant)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/RefundAllocation.Builder.html" title="class in com.bilt.pos.session.settlement">RefundAllocation.Builder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/AbandonedRecovery.Builder.html#originalSale(com.bilt.pos.session.settlement.OriginalSaleRecord)" class="member-name-link">originalSale(OriginalSaleRecord)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/AbandonedRecovery.Builder.html" title="class in com.bilt.pos.session">AbandonedRecovery.Builder</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/TransactionStatusOptions.Builder.html#originalSaleId(java.lang.String)" class="member-name-link">originalSaleId(String)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/TransactionStatusOptions.Builder.html" title="class in com.bilt.pos.session">TransactionStatusOptions.Builder</a></dt>
 <dd>
@@ -5452,6 +5580,10 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Content encoding of the payload.</div>
 </dd>
+<dt><a href="com/bilt/pos/session/RecoveryOperation.html#PRIOR_SALE_VOID" class="member-name-link">PRIOR_SALE_VOID</a> - Enum constant in enum class com.bilt.pos.session.<a href="com/bilt/pos/session/RecoveryOperation.html" title="enum class in com.bilt.pos.session">RecoveryOperation</a></dt>
+<dd>
+<div class="block">A void of a prior sale (<code>voidTransaction(OriginalSaleRecord)</code>) that stopped part-way.</div>
+</dd>
 <dt><a href="com/bilt/pos/nexo/client/BiltTerminalEnvironment.html#PRODUCTION" class="member-name-link">PRODUCTION</a> - Enum constant in enum class com.bilt.pos.nexo.client.<a href="com/bilt/pos/nexo/client/BiltTerminalEnvironment.html" title="enum class in com.bilt.pos.nexo.client">BiltTerminalEnvironment</a></dt>
 <dd>
 <div class="block">Production terminals: <code>{Model}-{Serial}.live.pos.bilt.com</code>.</div>
@@ -5615,6 +5747,10 @@ loadScripts(document, 'script');</script>
 </dd>
 <dt><a href="com/bilt/pos/session/ReconciliationResult.html#%3Cinit%3E(java.lang.String,java.util.List)" class="member-name-link">ReconciliationResult(String, List&lt;TransactionTotals&gt;)</a> - Constructor for class com.bilt.pos.session.<a href="com/bilt/pos/session/ReconciliationResult.html" title="class in com.bilt.pos.session">ReconciliationResult</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/RecoveryOperation.html" class="type-name-link" title="enum class in com.bilt.pos.session">RecoveryOperation</a> - Enum Class in <a href="com/bilt/pos/session/package-summary.html">com.bilt.pos.session</a></dt>
+<dd>
+<div class="block">The half-done money operation an <a href="com/bilt/pos/session/AbandonedRecovery.html" title="class in com.bilt.pos.session"><code>AbandonedRecovery</code></a> hands over to the register.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/payment/RedeemedRebate.html" class="type-name-link" title="class in com.bilt.pos.session.payment">RedeemedRebate</a> - Class in <a href="com/bilt/pos/session/payment/package-summary.html">com.bilt.pos.session.payment</a></dt>
 <dd>
 <div class="block">A single rebate the terminal committed during the rebate step.</div>
@@ -5654,6 +5790,10 @@ loadScripts(document, 'script');</script>
 <dt><a href="com/bilt/pos/session/TerminalShopperSession.html#refund(java.math.BigDecimal)" class="member-name-link">refund(BigDecimal)</a> - Method in interface com.bilt.pos.session.<a href="com/bilt/pos/session/TerminalShopperSession.html" title="interface in com.bilt.pos.session">TerminalShopperSession</a></dt>
 <dd>
 <div class="block">Partial linked refund of this session's completed payment.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/RecoveryOperation.html#REFUND" class="member-name-link">REFUND</a> - Enum constant in enum class com.bilt.pos.session.<a href="com/bilt/pos/session/RecoveryOperation.html" title="enum class in com.bilt.pos.session">RecoveryOperation</a></dt>
+<dd>
+<div class="block">A refund of the session's most recent payment that stopped part-way.</div>
 </dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementType.html#REFUND_THEN_CHARGE" class="member-name-link">REFUND_THEN_CHARGE</a> - Enum constant in enum class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementType.html" title="enum class in com.bilt.pos.session.settlement">SettlementType</a></dt>
 <dd>
@@ -5718,6 +5858,12 @@ loadScripts(document, 'script');</script>
 <dt><a href="com/bilt/pos/session/RefundResult.Builder.html#remainingPointBalance(int)" class="member-name-link">remainingPointBalance(int)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/RefundResult.Builder.html" title="class in com.bilt.pos.session">RefundResult.Builder</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/VoidResult.Builder.html#remainingPointBalance(int)" class="member-name-link">remainingPointBalance(int)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/VoidResult.Builder.html" title="class in com.bilt.pos.session">VoidResult.Builder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/AbandonedRecovery.Builder.html#remainingRefunds(java.util.List)" class="member-name-link">remainingRefunds(List&lt;RefundAllocation&gt;)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/AbandonedRecovery.Builder.html" title="class in com.bilt.pos.session">AbandonedRecovery.Builder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/AbandonedSettlementRecord.Builder.html#remainingRefunds(java.util.List)" class="member-name-link">remainingRefunds(List&lt;RefundAllocation&gt;)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/AbandonedSettlementRecord.Builder.html" title="class in com.bilt.pos.session.settlement">AbandonedSettlementRecord.Builder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/SettlementFailure.Builder.html#remainingRefunds(java.util.List)" class="member-name-link">remainingRefunds(List&lt;RefundAllocation&gt;)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementFailure.Builder.html" title="class in com.bilt.pos.session.settlement">SettlementFailure.Builder</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/SessionContext.html#removeAttribute(java.lang.String)" class="member-name-link">removeAttribute(String)</a> - Method in interface com.bilt.pos.session.<a href="com/bilt/pos/session/SessionContext.html" title="interface in com.bilt.pos.session">SessionContext</a></dt>
 <dd>
@@ -5994,6 +6140,8 @@ loadScripts(document, 'script');</script>
 </dd>
 <dt><a href="com/bilt/pos/session/ReversedMovement.html#%3Cinit%3E(com.bilt.pos.session.ReversalStep,java.lang.String,java.lang.String)" class="member-name-link">ReversedMovement(ReversalStep, String, String)</a> - Constructor for class com.bilt.pos.session.<a href="com/bilt/pos/session/ReversedMovement.html" title="class in com.bilt.pos.session">ReversedMovement</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/AbandonedRecovery.Builder.html#reversedMovements(java.util.List)" class="member-name-link">reversedMovements(List&lt;ReversedMovement&gt;)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/AbandonedRecovery.Builder.html" title="class in com.bilt.pos.session">AbandonedRecovery.Builder</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/identity/Reward.html" class="type-name-link" title="class in com.bilt.pos.session.identity">Reward</a> - Class in <a href="com/bilt/pos/session/identity/package-summary.html">com.bilt.pos.session.identity</a></dt>
 <dd>
 <div class="block">A reward or coupon available to an identified member.</div>
@@ -6214,6 +6362,11 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Creates an error with structured progress from a stopped reversal.</div>
 </dd>
+<dt><a href="com/bilt/pos/session/SessionError.html#%3Cinit%3E(com.bilt.pos.session.SessionErrorCode,java.lang.String,java.lang.String,java.lang.Exception,java.util.List,java.util.List)" class="member-name-link">SessionError(SessionErrorCode, String, String, Exception, List&lt;ReversedMovement&gt;, List&lt;StandingMovement&gt;)</a> - Constructor for class com.bilt.pos.session.<a href="com/bilt/pos/session/SessionError.html" title="class in com.bilt.pos.session">SessionError</a></dt>
+<dd>
+<div class="block">Creates an error with the structured progress of a stopped reversal or rollback: what already
+ moved back, and what still stands.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/SessionErrorCode.html" class="type-name-link" title="enum class in com.bilt.pos.session">SessionErrorCode</a> - Enum Class in <a href="com/bilt/pos/session/package-summary.html">com.bilt.pos.session</a></dt>
 <dd>
 <div class="block">High-level error category for a failed session operation.</div>
@@ -6224,6 +6377,10 @@ loadScripts(document, 'script');</script>
 </dd>
 <dt><a href="com/bilt/pos/session/SessionException.html#%3Cinit%3E(com.bilt.pos.session.SessionError)" class="member-name-link">SessionException(SessionError)</a> - Constructor for exception class com.bilt.pos.session.<a href="com/bilt/pos/session/SessionException.html" title="class in com.bilt.pos.session">SessionException</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/SessionException.html#%3Cinit%3E(com.bilt.pos.session.SessionError,com.bilt.pos.session.AbandonedRecovery)" class="member-name-link">SessionException(SessionError, AbandonedRecovery)</a> - Constructor for exception class com.bilt.pos.session.<a href="com/bilt/pos/session/SessionException.html" title="class in com.bilt.pos.session">SessionException</a></dt>
+<dd>
+<div class="block">Creates a void or refund abandonment failure carrying its takeover record.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/SessionException.html#%3Cinit%3E(com.bilt.pos.session.SessionError,com.bilt.pos.session.settlement.AbandonedSettlementRecord)" class="member-name-link">SessionException(SessionError, AbandonedSettlementRecord)</a> - Constructor for exception class com.bilt.pos.session.<a href="com/bilt/pos/session/SessionException.html" title="class in com.bilt.pos.session">SessionException</a></dt>
 <dd>
 <div class="block">Creates a settlement-abandonment failure carrying its manual-takeover record.</div>
@@ -6661,6 +6818,14 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Starts the settlement orchestration chain.</div>
 </dd>
+<dt><a href="com/bilt/pos/session/RecoveryOperation.html#SETTLEMENT_REFUNDS" class="member-name-link">SETTLEMENT_REFUNDS</a> - Enum constant in enum class com.bilt.pos.session.<a href="com/bilt/pos/session/RecoveryOperation.html" title="enum class in com.bilt.pos.session">RecoveryOperation</a></dt>
+<dd>
+<div class="block">A settlement with return lines that stopped after some of its refund allocations committed.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/RecoveryOperation.html#SETTLEMENT_ROLLBACK" class="member-name-link">SETTLEMENT_ROLLBACK</a> - Enum constant in enum class com.bilt.pos.session.<a href="com/bilt/pos/session/RecoveryOperation.html" title="enum class in com.bilt.pos.session">RecoveryOperation</a></dt>
+<dd>
+<div class="block">A failed settlement whose abort could not reverse every committed movement.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementContext.html" class="type-name-link" title="class in com.bilt.pos.session.settlement">SettlementContext</a> - Class in <a href="com/bilt/pos/session/settlement/package-summary.html">com.bilt.pos.session.settlement</a></dt>
 <dd>
 <div class="block">Context handed to the <code>beforeStep</code> handler before each payment step.</div>
@@ -6962,6 +7127,16 @@ loadScripts(document, 'script');</script>
 <div class="block">Java class for StandbyType complex type</div>
 </dd>
 <dt><a href="com/bilt/pos/display/StandbyType.html#%3Cinit%3E()" class="member-name-link">StandbyType()</a> - Constructor for class com.bilt.pos.display.<a href="com/bilt/pos/display/StandbyType.html" title="class in com.bilt.pos.display">StandbyType</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/StandingMovement.html" class="type-name-link" title="class in com.bilt.pos.session">StandingMovement</a> - Class in <a href="com/bilt/pos/session/package-summary.html">com.bilt.pos.session</a></dt>
+<dd>
+<div class="block">A movement that a stopped reversal was meant to move back and that still stands: the leg a void
+ has not reversed yet, the card payment a full refund has not refunded yet, or a charge whose
+ rollback failed after a settlement aborted.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/StandingMovement.html#%3Cinit%3E(com.bilt.pos.session.ReversalStep,java.lang.String,java.time.Instant,java.math.BigDecimal,com.bilt.pos.session.TenderType)" class="member-name-link">StandingMovement(ReversalStep, String, Instant, BigDecimal, TenderType)</a> - Constructor for class com.bilt.pos.session.<a href="com/bilt/pos/session/StandingMovement.html" title="class in com.bilt.pos.session">StandingMovement</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/AbandonedRecovery.Builder.html#standingMovements(java.util.List)" class="member-name-link">standingMovements(List&lt;StandingMovement&gt;)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/AbandonedRecovery.Builder.html" title="class in com.bilt.pos.session">AbandonedRecovery.Builder</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/ShopperSession.Builder.html#start()" class="member-name-link">start()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/ShopperSession.Builder.html" title="class in com.bilt.pos.session">ShopperSession.Builder</a></dt>
 <dd>
@@ -7465,6 +7640,8 @@ loadScripts(document, 'script');</script>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/platform/PlatformResponse.html#toString()" class="member-name-link">toString()</a> - Method in class com.bilt.pos.platform.<a href="com/bilt/pos/platform/PlatformResponse.html" title="class in com.bilt.pos.platform">PlatformResponse</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/AbandonedRecovery.html#toString()" class="member-name-link">toString()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/AbandonedRecovery.html" title="class in com.bilt.pos.session">AbandonedRecovery</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/basket/BasketChange.LineChange.html#toString()" class="member-name-link">toString()</a> - Method in class com.bilt.pos.session.basket.<a href="com/bilt/pos/session/basket/BasketChange.LineChange.html" title="class in com.bilt.pos.session.basket">BasketChange.LineChange</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/basket/BasketChange.html#toString()" class="member-name-link">toString()</a> - Method in class com.bilt.pos.session.basket.<a href="com/bilt/pos/session/basket/BasketChange.html" title="class in com.bilt.pos.session.basket">BasketChange</a></dt>
@@ -7490,6 +7667,8 @@ loadScripts(document, 'script');</script>
 <dt><a href="com/bilt/pos/session/settlement/SettlementLoyalty.html#toString()" class="member-name-link">toString()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementLoyalty.html" title="class in com.bilt.pos.session.settlement">SettlementLoyalty</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementTarget.html#toString()" class="member-name-link">toString()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementTarget.html" title="class in com.bilt.pos.session.settlement">SettlementTarget</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/StandingMovement.html#toString()" class="member-name-link">toString()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/StandingMovement.html" title="class in com.bilt.pos.session">StandingMovement</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/TenderAmount.html#toString()" class="member-name-link">toString()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/TenderAmount.html" title="class in com.bilt.pos.session">TenderAmount</a></dt>
 <dd>&nbsp;</dd>
@@ -7780,6 +7959,10 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Returns the enum constant of this class with the specified name.</div>
 </dd>
+<dt><a href="com/bilt/pos/session/RecoveryOperation.html#valueOf(java.lang.String)" class="member-name-link">valueOf(String)</a> - Static method in enum class com.bilt.pos.session.<a href="com/bilt/pos/session/RecoveryOperation.html" title="enum class in com.bilt.pos.session">RecoveryOperation</a></dt>
+<dd>
+<div class="block">Returns the enum constant of this class with the specified name.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/ReversalDecision.html#valueOf(java.lang.String)" class="member-name-link">valueOf(String)</a> - Static method in enum class com.bilt.pos.session.<a href="com/bilt/pos/session/ReversalDecision.html" title="enum class in com.bilt.pos.session">ReversalDecision</a></dt>
 <dd>
 <div class="block">Returns the enum constant of this class with the specified name.</div>
@@ -7939,6 +8122,11 @@ the order they are declared.</div>
 <div class="block">Returns an array containing the constants of this enum class, in
 the order they are declared.</div>
 </dd>
+<dt><a href="com/bilt/pos/session/RecoveryOperation.html#values()" class="member-name-link">values()</a> - Static method in enum class com.bilt.pos.session.<a href="com/bilt/pos/session/RecoveryOperation.html" title="enum class in com.bilt.pos.session">RecoveryOperation</a></dt>
+<dd>
+<div class="block">Returns an array containing the constants of this enum class, in
+the order they are declared.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/ReversalDecision.html#values()" class="member-name-link">values()</a> - Static method in enum class com.bilt.pos.session.<a href="com/bilt/pos/session/ReversalDecision.html" title="enum class in com.bilt.pos.session">ReversalDecision</a></dt>
 <dd>
 <div class="block">Returns an array containing the constants of this enum class, in
@@ -8058,6 +8246,10 @@ the order they are declared.</div>
 </dd>
 <dt><a href="com/bilt/pos/display/LineItemKindType.html#VOID" class="member-name-link">VOID</a> - Enum constant in enum class com.bilt.pos.display.<a href="com/bilt/pos/display/LineItemKindType.html" title="enum class in com.bilt.pos.display">LineItemKindType</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/RecoveryOperation.html#VOID" class="member-name-link">VOID</a> - Enum constant in enum class com.bilt.pos.session.<a href="com/bilt/pos/session/RecoveryOperation.html" title="enum class in com.bilt.pos.session">RecoveryOperation</a></dt>
+<dd>
+<div class="block">A void of the session's most recent payment that stopped part-way.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/VoidResult.html" class="type-name-link" title="class in com.bilt.pos.session">VoidResult</a> - Class in <a href="com/bilt/pos/session/package-summary.html">com.bilt.pos.session</a></dt>
 <dd>
 <div class="block">Outcome of <code>voidTransaction()</code>: the payment reversal plus a best-effort loyalty award

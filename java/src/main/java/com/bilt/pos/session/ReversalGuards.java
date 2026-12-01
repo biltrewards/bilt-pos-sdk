@@ -47,6 +47,8 @@ final class ReversalGuards {
   private final Map<String, ReversedMovement> refundedInFull =
       Collections.synchronizedMap(new LinkedHashMap<>());
   private volatile boolean refundIssued;
+  // the award reversal a refund flow made, as the register sees it
+  private volatile ReversedMovement awardReversal;
   private final String subject;
 
   /**
@@ -122,6 +124,7 @@ final class ReversalGuards {
     refundIssued = false;
     reversedMovements.clear();
     refundedInFull.clear();
+    awardReversal = null;
   }
 
   /** A completed void no longer needs in-memory resume progress. */
@@ -135,8 +138,14 @@ final class ReversalGuards {
   }
 
   /** A refund flow reversed the award; nothing may re-credit it. */
-  void markAwardReversed(String poiTransactionId) {
-    reversedMovements.add(ReversalMovement.key(ReversalStep.AWARD, poiTransactionId));
+  void markAwardReversed(ReversedMovement reversal) {
+    awardReversal = reversal;
+    reversedMovements.add(ReversalMovement.key(ReversalStep.AWARD, reversal.getPoiTransactionId()));
+  }
+
+  /** The award reversal a refund flow made, or {@code null}. */
+  ReversedMovement awardReversal() {
+    return awardReversal;
   }
 
   private boolean hasReversed(ReversalStep step) {

@@ -21,6 +21,11 @@ import java.util.Objects;
  * Immutable manual-takeover record produced when the register abandons recovery. The SDK performs
  * no status check or unwind and places no further guard on the basket; every committed movement in
  * this record becomes the register's reconciliation responsibility.
+ *
+ * <p>When the register abandons a failed refund allocation, the committed movements are the refunds
+ * already committed (they stand: a refund cannot be undone), {@link #getRemainingRefunds()} the
+ * allocations not sent, and {@link #getOutstandingAmount()} what those were still to refund. No
+ * charge-side step has run.
  */
 public final class AbandonedSettlementRecord {
 
@@ -32,6 +37,7 @@ public final class AbandonedSettlementRecord {
   private final SettlementFailure failure;
   private final BigDecimal outstandingAmount;
   private final List<SettlementMovement> committedMovements;
+  private final List<RefundAllocation> remainingRefunds;
 
   private AbandonedSettlementRecord(Builder builder) {
     this.settlementId = Objects.requireNonNull(builder.settlementId, "settlementId");
@@ -45,6 +51,9 @@ public final class AbandonedSettlementRecord {
         Collections.unmodifiableList(
             new ArrayList<>(
                 Objects.requireNonNull(builder.committedMovements, "committedMovements")));
+    this.remainingRefunds =
+        Collections.unmodifiableList(
+            new ArrayList<>(Objects.requireNonNull(builder.remainingRefunds, "remainingRefunds")));
   }
 
   public static Builder builder() {
@@ -84,6 +93,15 @@ public final class AbandonedSettlementRecord {
     return committedMovements;
   }
 
+  /**
+   * The refund allocations not sent when a failed refund allocation was abandoned, in order: the
+   * failed one first. Empty when a charge-side step was abandoned, since every allocation had
+   * committed by then.
+   */
+  public List<RefundAllocation> getRemainingRefunds() {
+    return remainingRefunds;
+  }
+
   /** Builder for {@link AbandonedSettlementRecord}. */
   public static final class Builder {
 
@@ -95,6 +113,7 @@ public final class AbandonedSettlementRecord {
     private SettlementFailure failure;
     private BigDecimal outstandingAmount;
     private List<SettlementMovement> committedMovements;
+    private List<RefundAllocation> remainingRefunds = List.of();
 
     private Builder() {}
 
@@ -135,6 +154,11 @@ public final class AbandonedSettlementRecord {
 
     public Builder committedMovements(List<SettlementMovement> committedMovements) {
       this.committedMovements = committedMovements;
+      return this;
+    }
+
+    public Builder remainingRefunds(List<RefundAllocation> remainingRefunds) {
+      this.remainingRefunds = remainingRefunds;
       return this;
     }
 

@@ -41,10 +41,14 @@ import com.bilt.pos.nexo.model.SaleToPOIResponse;
 import com.bilt.pos.nexo.model.StoredValueTransactionTypeEnum;
 import com.bilt.pos.nexo.model.TransactionConditions;
 import com.bilt.pos.nexo.model.TransactionIdentificationType;
+import com.bilt.pos.session.ReversalStep;
+import com.bilt.pos.session.ReversedMovement;
 import com.bilt.pos.session.SessionError;
 import com.bilt.pos.session.SessionErrorCode;
 import com.bilt.pos.session.SessionException;
 import com.bilt.pos.session.SettlementFlow;
+import com.bilt.pos.session.StandingMovement;
+import com.bilt.pos.session.TenderType;
 import com.bilt.pos.session.basket.Basket;
 import com.bilt.pos.session.basket.BasketLineItem;
 import com.bilt.pos.session.identity.IdentifyResult;
@@ -121,7 +125,7 @@ public final class PaymentOrchestrator {
     public BooleanSupplier abortRequested = () -> false;
 
     /** Receives the movements an incomplete unwind left standing. */
-    public Consumer<List<StandingMovement>> onUnreversed = movements -> {};
+    public Consumer<List<StandingRollback>> onUnreversed = movements -> {};
 
     /** Transfers the partial ledger out of the session on abandon. */
     public Consumer<AbandonedSettlementRecord> onAbandoned = record -> {};
@@ -132,18 +136,33 @@ public final class PaymentOrchestrator {
    * action, so the session can finish the unwind later ({@code voidTransaction()} on the failed
    * session).
    */
-  public static final class StandingMovement {
+  public static final class StandingRollback {
     private final CommittedStep info;
-    private final Runnable rollback;
+    private final Rollback rollback;
+    private final BigDecimal amount;
 
-    StandingMovement(CommittedStep info, Runnable rollback) {
+    StandingRollback(CommittedStep info, Rollback rollback, BigDecimal amount) {
       this.info = info;
       this.rollback = rollback;
+      this.amount = amount;
     }
 
-    /** Re-runs the reversal; throws {@link SessionException} on failure. */
-    public void reverse() {
-      rollback.run();
+    /**
+     * Re-runs the reversal; throws {@link SessionException} on failure. Returns the reversal as the
+     * register sees it, or {@code null} when the movement had no POI reference to name.
+     */
+    public ReversedMovement reverse() {
+      return reversed(info, rollback.reverse());
+    }
+
+    /** The movement as the register sees what still stands. */
+    public StandingMovement movement() {
+      return new StandingMovement(
+          reversalStep(info.getStep()),
+          info.getPoiTransactionId(),
+          info.getPoiTransactionTimestamp(),
+          amount,
+          tender(info.getStep()));
     }
 
     /** Step name plus POI reference, for error messages. */
@@ -225,8 +244,8 @@ public final class PaymentOrchestrator {
       this.rollback = rollback;
     }
 
-    StandingMovement standing() {
-      return new StandingMovement(info, rollback::reverse);
+    StandingRollback standing() {
+      return new StandingRollback(info, rollback, movement == null ? null : movement.getAmount());
     }
   }
 
@@ -1163,9 +1182,10 @@ public final class PaymentOrchestrator {
   }
 
   private SessionException abort(Request request, List<Commit> committed, SessionError failure) {
-    List<StandingMovement> unreversed = unwind(request, committed);
+    List<ReversedMovement> reversed = new ArrayList<>();
+    List<StandingRollback> unreversed = unwind(request, committed, reversed);
     request.onUnreversed.accept(unreversed);
-    SessionError error = withRollbackFailures(failure, unreversed);
+    SessionError error = withRollbackFailures(failure, reversed, unreversed);
     BigDecimal externalStanding = BigDecimal.ZERO;
     for (SettlementMovement movement : request.activeMovements) {
       if (movement.getStep() == SettlementStep.EXTERNAL_PAYMENT && movement.getAmount() != null) {
@@ -1367,7 +1387,7 @@ public final class PaymentOrchestrator {
   }
 
   private static void preserveStanding(Request request, List<Commit> committed) {
-    List<StandingMovement> standing = new ArrayList<>();
+    List<StandingRollback> standing = new ArrayList<>();
     for (Commit commit : committed) {
       if (commit.rollback != null) {
         standing.add(commit.standing());
@@ -1384,7 +1404,7 @@ public final class PaymentOrchestrator {
       int commitCheckpoint,
       int movementCheckpoint,
       SettlementStep step) {
-    List<StandingMovement> unreversed = new ArrayList<>();
+    List<StandingRollback> unreversed = new ArrayList<>();
     for (int i = committed.size() - 1; i >= commitCheckpoint; i--) {
       Commit commit = committed.get(i);
       if (commit.rollback != null) {
@@ -2463,15 +2483,21 @@ public final class PaymentOrchestrator {
    * stops the others. Returns every movement that could NOT be reversed and is still standing, with
    * its reversal action; the caller must surface those and must not retry over them.
    */
-  private List<StandingMovement> unwind(Request request, List<Commit> committed) {
-    List<StandingMovement> unreversed = new ArrayList<>();
+  private List<StandingRollback> unwind(
+      Request request, List<Commit> committed, List<ReversedMovement> reversed) {
+    List<StandingRollback> unreversed = new ArrayList<>();
     for (int i = committed.size() - 1; i >= 0; i--) {
       Commit commit = committed.get(i);
       if (commit.rollback == null) {
         continue;
       }
       try {
-        notifyReversed(request, commit, commit.rollback.reverse());
+        Reversal reversal = commit.rollback.reverse();
+        ReversedMovement movement = reversed(commit.info, reversal);
+        if (movement != null) {
+          reversed.add(movement);
+        }
+        notifyReversed(request, commit, reversal);
       } catch (RuntimeException e) {
         LOGGER.log(
             Level.WARNING,
@@ -2521,23 +2547,76 @@ public final class PaymentOrchestrator {
 
   /**
    * The step failure, annotated with the movements the unwind could not reverse so the register
-   * sees the full reconciliation picture.
+   * sees the full reconciliation picture: in the message, and as structured standing movements
+   * beside the ones the unwind did reverse.
    */
   private static SessionError withRollbackFailures(
-      SessionError error, List<StandingMovement> unreversed) {
+      SessionError error, List<ReversedMovement> reversed, List<StandingRollback> unreversed) {
     if (unreversed.isEmpty()) {
       return error;
     }
     String standing =
-        unreversed.stream().map(StandingMovement::describe).collect(Collectors.joining(", "));
-    return Wire.annotated(
-        error,
-        error.getMessage()
-            + "; rollback incomplete — "
-            + standing
-            + (unreversed.size() == 1 ? " is" : " are")
-            + " still standing and may require manual reconciliation",
-        error.getCause());
+        unreversed.stream().map(StandingRollback::describe).collect(Collectors.joining(", "));
+    return Wire.withProgress(
+        Wire.annotated(
+            error,
+            error.getMessage()
+                + "; rollback incomplete — "
+                + standing
+                + (unreversed.size() == 1 ? " is" : " are")
+                + " still standing and may require manual reconciliation",
+            error.getCause()),
+        reversed,
+        standingMovements(unreversed));
+  }
+
+  /** The standing rollbacks as the register sees them. */
+  public static List<StandingMovement> standingMovements(List<StandingRollback> standing) {
+    return standing.stream().map(StandingRollback::movement).collect(Collectors.toList());
+  }
+
+  /**
+   * A committed step's reversal as the register sees it, or {@code null} when the step had no POI
+   * reference or the reversal no {@code ServiceID} to name.
+   */
+  private static ReversedMovement reversed(CommittedStep info, Reversal reversal) {
+    if (info.getPoiTransactionId() == null || reversal == null || reversal.serviceId == null) {
+      return null;
+    }
+    return new ReversedMovement(
+        reversalStep(info.getStep()), info.getPoiTransactionId(), reversal.serviceId);
+  }
+
+  /** The reversal step that moves a committed settlement step back. */
+  private static ReversalStep reversalStep(SettlementStep step) {
+    switch (step) {
+      case CARD_CHARGE:
+        return ReversalStep.CARD;
+      case STORED_VALUE_CHARGE:
+        return ReversalStep.STORED_VALUE;
+      case STORED_VALUE_LOAD:
+        return ReversalStep.STORED_VALUE_LOAD;
+      case POINT_REDEMPTION:
+        return ReversalStep.REDEMPTION;
+      case REBATE_REDEMPTION:
+        return ReversalStep.REBATE;
+      case AWARD:
+        return ReversalStep.AWARD;
+      default:
+        throw new IllegalArgumentException(step + " has no SDK reversal");
+    }
+  }
+
+  /** The tender a committed settlement step's reversal returns money to, if any. */
+  private static TenderType tender(SettlementStep step) {
+    switch (step) {
+      case CARD_CHARGE:
+        return TenderType.CARD;
+      case STORED_VALUE_CHARGE:
+        return TenderType.STORED_VALUE;
+      default:
+        return null;
+    }
   }
 
   private Rollback loyaltyRollback(
