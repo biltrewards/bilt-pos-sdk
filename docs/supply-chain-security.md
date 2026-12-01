@@ -9,7 +9,7 @@ three points, and the publish pipelines fail closed on blocking alerts.
 > The gates below describe the target state. Each one lands with its own pull
 > request — `socket.yml` trigger paths (#207), the npm gate (#208), the Maven
 > gate (#209) and the CVE bumps it depends on (#210); the hardened alert
-> policy is applied via a Socket repository label tracked in PLAT-2762. Until
+> policy is applied via a Socket repository label scoped to this repo. Until
 > those merge, a scan may not run — check the workflow files if unsure.
 
 ## What Socket scans
@@ -82,14 +82,42 @@ upstream release that cannot be reached in our usage. To get one waived:
    version, alert type and why the risk is acceptable.
 2. If approved, the exception is recorded as a Socket **alert resolution**
    (`tolerable_risk`) anchored to this repository, with the rationale in the
-   resolution comment — see PLAT-2761 for the format used for the existing
-   baseline exceptions.
+   resolution comment — see the accepted-risk record below for the format
+   used for the existing baseline exceptions.
 3. Exceptions are per-repo and revisited when the advisory is fixed upstream;
    they are not a bypass for newly introduced risky dependencies.
 
 Never work around a failing gate (removing a scan step, downgrading a
 manifest check) — that is a security-sensitive change and needs explicit
 platform-security approval.
+
+## Accepted-risk exceptions (baseline, 2026-12-01)
+
+The first full-repo Socket scan surfaced CVE alerts whose advisories have
+**no fixed upstream release** — bumping the version would clear nothing.
+These were reviewed and accepted as `tolerable_risk` alert resolutions
+scoped to this repository, each with the rationale below. They are
+suppressed only here, and each must be re-checked when upstream ships a
+fixing release.
+
+| Package | Flagged versions | Advisory | Why tolerable |
+|---|---|---|---|
+| jackson-databind (maven) | 2.18.2, 2.18.3 | GHSA-j3rv, GHSA-rmj7, GHSA-3pjw + 2025 disputed batch | Polymorphic-validator bypasses; unfixed even in 2.20.1 |
+| jackson-core (maven) | 2.18.2, 2.18.3 | GHSA-72hv, GHSA-7hhh, GHSA-p6pp, GHSA-r7wm | Parser DoS class; same unfixed upstream batch |
+| guava (maven) | 32.0.1, 33.4.0 | GHSA-xxph | Deserialization gadget; the SDK never deserializes attacker-controlled Java-serialized data; disputed upstream |
+| netty-codec (maven) | 4.1.93, 4.1.110 | GHSA-3p8m, GHSA-558v, GHSA-mj4r | Decoder DoS; netty is transitive only — the repo constructs no netty engines; unfixed in 4.1.128 |
+| netty-codec-http (maven) | 4.1.93, 4.1.110 | GHSA-38f8, GHSA-pwqr + smuggling variants | Request smuggling needs a hostile upstream server; the SDK's server runs Javalin, not netty HTTP; unfixed in 4.1.128 |
+| netty-codec-http2 (maven) | 4.1.93, 4.1.110 | GHSA-563q, GHSA-prj3 | HTTP/2 reset DoS; transitive only; unfixed in 4.1.128 |
+| netty-handler (maven) | 4.1.93, 4.1.110 | GHSA-3qp7, GHSA-c4c3, GHSA-c653, GHSA-4g8c, GHSA-x4gw | TLS/SNI issues; the repo builds no netty SslContext/SslHandler/SSLEngine |
+| bcprov-jdk18on (maven) | 1.80.2 | GHSA-9pwp, GHSA-qp49 | Cert name-constraints bypass + ASN.1 nesting DoS; still flagged on 1.83 |
+| bcpg-jdk18on (maven) | 1.80 | GHSA-cj8j | Uncontrolled resource consumption; unfixed on 1.83 |
+| activesupport (gem) | 8.1.2.1 | GHSA-2w9f, GHSA-8474 | docs-site Jekyll tooling only, never shipped |
+| rubyzip (gem) | 2.4.1 | GHSA-47m2 | Path traversal; docs tooling only, never shipped |
+
+**Re-check rule:** when Socket flags that an advisory above gained a fixed
+upstream release (or a routine dependency bump clears it), remove the
+tolerable-risk resolution and upgrade instead. The npm CVEs found in the
+same baseline (vite, ws, cross-spawn) were fixed in #210, not excepted.
 
 ## Reporting a vulnerability
 
