@@ -62,6 +62,16 @@ label (it overrides the org default only for this repo).
 `shellAccess`, `filesystemAccess`, `envVars`, `usesEval`, `dynamicRequire`,
 `hasNativeCode`.
 
+## Dev-only escape hatches in the SDK
+
+The terminal client builders
+(`java/.../BiltNexoTerminalClient.java`, `kotlin/.../BiltNexoTerminalClient.kt`)
+expose `trustAllCertificates()`, which disables TLS certificate and hostname
+verification. It exists for local development against terminals with
+self-signed certificates and must never ship in production builds — in
+production, trust the terminal's issuer CA and verify its identity instead;
+see [Configuring Certificate Validation](certificate-validation-setup.md).
+
 ## Requesting an exception
 
 A blocking alert is not always a real problem — e.g. a CVE with no fixed
