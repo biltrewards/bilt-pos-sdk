@@ -36,6 +36,27 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # Socket dependency-diff scan: on pull_request it compares the branch's
+      # dependency manifests against the default-branch scan and fails on alerts
+      # the org Socket policy marks error (block); on main pushes it refreshes
+      # that baseline. Fork PRs cannot read the secret and are skipped.
+      - name: Socket dependency scan
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        working-directory: .
+        env:
+          SOCKET_API_KEY: ${{ secrets.SOCKET_API_KEY_CI }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          : "${SOCKET_API_KEY:?SOCKET_API_KEY_CI secret is not configured}"
+          SOCKET="$(scripts/install-socket-cli.sh "$RUNNER_TEMP/socket-cli")"
+          args=(ci js --repo bilt-pos-sdk --org biltrewards-t7zar)
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            args+=(--pull-request "${{ github.event.pull_request.number }}" --branch "$HEAD_REF")
+          else
+            args+=(--branch "${{ github.ref_name }}" --default-branch)
+          fi
+          "$SOCKET" "${args[@]}"
+
       - name: Lint the Session Protocol spec
         run: pnpm lint:spec
 
