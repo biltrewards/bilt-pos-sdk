@@ -64,7 +64,7 @@ jobs:
           fi
           echo "$create_out" | jq -r '"Socket scan \(.data.id): \(.data.html_report_url // "no report URL")"'
           report_out=$("$SOCKET" scan report "$scan_id" --org biltrewards-t7zar \
-            --report-level error --short --json)
+            --report-level error --short --json || true)
           echo "$report_out" | jq -r '"Healthy: \(.data.healthy)"'
           echo "$report_out" | jq -r '.data.alerts[]? | "- \(.type) [\(.severity // "?")] \(.pkg.name // .name // "?")@\(.pkg.version // "?")"'
           echo "$report_out" | jq -e '.data.healthy'
