@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.54.1]
+
+### Fixed
+
+- A `SaleTransactionID` that a `SettlementFlow.beforeStep` handler sets is now sent with the basket's timestamp, the time the basket was started, as the SDK's own ID is. It used to get the time each step was sent, so a register that sets its own ID sent a different timestamp on each step of one sale (rebates, points, gift card, the first card payment, each refund). Every step, retry and split or partial card payment of a sale now carries the same ID and timestamp.
+
 ## [0.54.0]
 
 ### Changed

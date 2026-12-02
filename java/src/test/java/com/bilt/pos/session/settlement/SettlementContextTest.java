@@ -104,7 +104,7 @@ class SettlementContextTest {
             });
 
     assertEquals("register-txn-1", id.getTransactionID());
-    assertNotNull(id.getTimeStamp());
+    assertEquals(BASKET.getSaleTransactionID().getTimeStamp(), id.getTimeStamp());
   }
 
   @Test

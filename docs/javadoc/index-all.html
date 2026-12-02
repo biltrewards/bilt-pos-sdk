@@ -6115,7 +6115,8 @@ loadScripts(document, 'script');</script>
 <div class="block">Resolves the <code>SaleTransactionID</code> for a settlement step using the same contract as <code>
  SettlementFlow.beforeStep</code>: the basket's own sale transaction is the default — every step,
  retry, and reversal of one checkout shares it — the handler is called when registered, and an
- override returning a different ID is stamped with the send time.</div>
+ override returning a different ID keeps the default's timestamp, so every step of the sale
+ carries the same timestamp whichever ID the register picks.</div>
 </dd>
 <dt><a href="com/bilt/pos/nexo/client/NexoMessageListener.Direction.html#RESPONSE" class="member-name-link">RESPONSE</a> - Enum constant in enum class com.bilt.pos.nexo.client.<a href="com/bilt/pos/nexo/client/NexoMessageListener.Direction.html" title="enum class in com.bilt.pos.nexo.client">NexoMessageListener.Direction</a></dt>
 <dd>&nbsp;</dd>
