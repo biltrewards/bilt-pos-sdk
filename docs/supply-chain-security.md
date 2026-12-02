@@ -119,6 +119,24 @@ upstream release (or a routine dependency bump clears it), remove the
 tolerable-risk resolution and upgrade instead. The npm CVEs found in the
 same baseline (vite, ws, cross-spawn) were fixed in #210, not excepted.
 
+### Addendum — 2026-12-02 (Maven gate tuning)
+
+Two follow-up decisions, again scoped to this repository only:
+
+- **`gptAnomaly` demoted error → warn.** Socket's AI anomaly check is broad
+  and fires on legitimate packages often enough to block the Maven publish
+  gate, so this repo's policy records it as a warning rather than a block.
+  Every other malware-relevant alert type stays blocking.
+- **3 `gptSecurity` findings accepted as `tolerable_risk`:** unreachable
+  deserialization / class-loading sinks in transitive-only dependencies —
+  netty-codec 4.1.110 and 4.1.93, and jakarta.activation-api 1.2.1. None of
+  these code paths is reachable from SDK usage.
+- Two further netty-handler resolutions cover an alert-type quirk: Socket
+  flips `cve` ↔ `criticalCVE` for the same advisory between scans, so both
+  variants are resolved per artifact (4.1.110 and 4.1.93).
+
+These follow the same re-check rule as the baseline table above.
+
 ## Reporting a vulnerability
 
 See [SECURITY.md](../SECURITY.md).
