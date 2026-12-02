@@ -12,7 +12,6 @@ package com.bilt.pos.session.settlement;
 import com.bilt.pos.nexo.model.TransactionIdentificationType;
 import com.bilt.pos.session.basket.Basket;
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -74,7 +73,8 @@ public final class SettlementContext {
    * Resolves the {@code SaleTransactionID} for a settlement step using the same contract as {@code
    * SettlementFlow.beforeStep}: the basket's own sale transaction is the default — every step,
    * retry, and reversal of one checkout shares it — the handler is called when registered, and an
-   * override returning a different ID is stamped with the send time. The basket's transaction —
+   * override returning a different ID keeps the default's timestamp, so every step of the sale
+   * carries the same timestamp whichever ID the register picks. The basket's transaction —
    * including its timestamp — is kept unchanged when the handler returns {@code null}, an empty
    * string, or the default ID itself, since nexo treats ID and timestamp as one identity.
    *
@@ -136,7 +136,7 @@ public final class SettlementContext {
         ? defaultTransaction
         : TransactionIdentificationType.builder()
             .transactionID(transactionId)
-            .timeStamp(Instant.now().toString())
+            .timeStamp(defaultTransaction.getTimeStamp())
             .build();
   }
 

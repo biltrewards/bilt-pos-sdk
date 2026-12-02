@@ -2082,6 +2082,49 @@ class TerminalShopperSessionPaymentTest {
   }
 
   @Test
+  void overriddenSaleTransactionIdKeepsTheBasketTimestampOnEveryStep() throws Exception {
+    server.enqueue(new MockResponse().setBody(IDENTIFY_OK));
+    session.identifyMember().get();
+    nextRequest();
+    addHundredDollarItem();
+    session.basket().addItem(BasketItem.returnItem("RET-1", "Return", 1, new BigDecimal("10.00")));
+    session.setStoredValueCard("GC-1234-5678");
+    String basketTimestamp = session.basket().snapshot().getSaleTransactionID().getTimeStamp();
+
+    server.enqueue(new MockResponse().setBody(paymentOk("POI-REFUND-1", 10.00)));
+    server.enqueue(new MockResponse().setBody(REBATE_OK));
+    server.enqueue(new MockResponse().setBody(REDEEM_OK));
+    server.enqueue(new MockResponse().setBody(paymentOk("POI-GIFT-1", 30.00)));
+    server.enqueue(new MockResponse().setBody(PAYMENT_DECLINED));
+    server.enqueue(new MockResponse().setBody(paymentOk("POI-CARD-1", 55.00)));
+    server.enqueue(new MockResponse().setBody(AWARD_OK));
+
+    session
+        .settle(
+            SettlementOptions.builder()
+                .addRefund(
+                    RefundAllocation.card(
+                        new BigDecimal("10.00"), PRIOR_CARD_POI_TXN, ORIGINAL_TIME))
+                .build())
+        .beforeStep(ctx -> "ORDER-42")
+        .onError(failure -> SettlementRecovery.retry())
+        .get();
+
+    List<SaleToPOIRequest> requests = drainRequests();
+    assertEquals(7, requests.size());
+    for (SaleToPOIRequest request : requests) {
+      TransactionIdentificationType transaction =
+          (request.getPaymentRequest() != null
+                  ? request.getPaymentRequest().getSaleData()
+                  : request.getLoyaltyRequest().getSaleData())
+              .getSaleTransactionID();
+      assertAll(
+          () -> assertEquals("ORDER-42", transaction.getTransactionID()),
+          () -> assertEquals(basketTimestamp, transaction.getTimeStamp()));
+    }
+  }
+
+  @Test
   void newBasketAndSessionUseNewSaleTransactions() throws Exception {
     List<TransactionIdentificationType> sales = new ArrayList<>();
     for (int i = 0; i < 3; i++) {

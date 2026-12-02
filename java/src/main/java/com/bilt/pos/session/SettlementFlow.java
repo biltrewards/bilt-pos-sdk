@@ -147,7 +147,9 @@ public final class SettlementFlow extends SessionFlow<SettlementResult> {
 
   /**
    * Called before each step; returns the {@code SaleTransactionID} to use for that step. Default:
-   * the basket's shared sale transaction ID, carried by every checkout request of that basket.
+   * the basket's shared sale transaction ID, carried by every checkout request of that basket. An
+   * ID the handler returns is sent with the default's timestamp, the time the basket was started,
+   * so every step of the sale carries the same timestamp.
    *
    * <p>A split settlement ({@code SettlementOptions.cardPayments}) calls it before every card
    * payment. Card payments after the first must reuse the first card payment's ID, as nexo requires

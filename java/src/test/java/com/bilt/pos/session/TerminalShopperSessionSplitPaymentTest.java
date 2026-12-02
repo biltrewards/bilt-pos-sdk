@@ -803,6 +803,7 @@ class TerminalShopperSessionSplitPaymentTest {
   @Test
   void beforeStepRunsForEachCardPaymentWithTheFirstPaymentsIdAsDefault() throws Exception {
     addHundredDollarItem();
+    String basketTimestamp = session.basket().snapshot().getSaleTransactionID().getTimeStamp();
     enqueue(paymentOk("POI-PAY-1", 20.00), paymentOk("POI-PAY-2", 80.00));
     List<String> defaults = new ArrayList<>();
     List<String> serviceIds = new ArrayList<>();
@@ -831,6 +832,12 @@ class TerminalShopperSessionSplitPaymentTest {
     List<PaymentRequest> payments = cardPayments(drainRequests());
     assertEquals("TXN-CARD_CHARGE", saleTransactionId(payments.get(0)));
     assertEquals("TXN-CARD_CHARGE", saleTransactionId(payments.get(1)));
+    for (PaymentRequest payment : payments) {
+      assertEquals(
+          basketTimestamp,
+          payment.getSaleData().getSaleTransactionID().getTimeStamp(),
+          "an overridden ID keeps the basket's timestamp");
+    }
   }
 
   @Test

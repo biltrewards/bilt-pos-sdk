@@ -378,7 +378,9 @@ loadScripts(document, 'script');</script>
 <h3>beforeStep</h3>
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="SettlementFlow.html" title="class in com.bilt.pos.session">SettlementFlow</a></span>&nbsp;<span class="element-name">beforeStep</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/function/Function.html" title="class or interface in java.util.function" class="external-link">Function</a>&lt;<a href="settlement/SettlementContext.html" title="class in com.bilt.pos.session.settlement">SettlementContext</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;handler)</span></div>
 <div class="block">Called before each step; returns the <code>SaleTransactionID</code> to use for that step. Default:
- the basket's shared sale transaction ID, carried by every checkout request of that basket.
+ the basket's shared sale transaction ID, carried by every checkout request of that basket. An
+ ID the handler returns is sent with the default's timestamp, the time the basket was started,
+ so every step of the sale carries the same timestamp.
 
  <p>A split settlement (<code>SettlementOptions.cardPayments</code>) calls it before every card
  payment. Card payments after the first must reuse the first card payment's ID, as nexo requires

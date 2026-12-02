@@ -199,7 +199,8 @@ loadScripts(document, 'script');</script>
 <div class="block">Resolves the <code>SaleTransactionID</code> for a settlement step using the same contract as <code>
  SettlementFlow.beforeStep</code>: the basket's own sale transaction is the default — every step,
  retry, and reversal of one checkout shares it — the handler is called when registered, and an
- override returning a different ID is stamped with the send time.</div>
+ override returning a different ID keeps the default's timestamp, so every step of the sale
+ carries the same timestamp whichever ID the register picks.</div>
 </div>
 </div>
 </div>
@@ -263,7 +264,8 @@ loadScripts(document, 'script');</script>
 <div class="block">Resolves the <code>SaleTransactionID</code> for a settlement step using the same contract as <code>
  SettlementFlow.beforeStep</code>: the basket's own sale transaction is the default — every step,
  retry, and reversal of one checkout shares it — the handler is called when registered, and an
- override returning a different ID is stamped with the send time. The basket's transaction —
+ override returning a different ID keeps the default's timestamp, so every step of the sale
+ carries the same timestamp whichever ID the register picks. The basket's transaction —
  including its timestamp — is kept unchanged when the handler returns <code>null</code>, an empty
  string, or the default ID itself, since nexo treats ID and timestamp as one identity.</div>
 <dl class="notes">
