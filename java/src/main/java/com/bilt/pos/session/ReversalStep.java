@@ -14,10 +14,11 @@ package com.bilt.pos.session;
  * fails. The step names the leg, not the wire verb — which operation was running is already known
  * from the flow the handler is registered on.
  *
- * <p>A void reverses the known legs in this order: {@link #STORED_VALUE_LOAD}, {@link #CARD},
- * {@link #BILT_REWARDS}, {@link #STORED_VALUE}, {@link #REDEMPTION}, {@link #REBATE}, {@link
- * #AWARD}. A refund flow has at most three: {@link #CARD} (the tender refund), {@link
- * #BILT_REWARDS} and {@link #AWARD}.
+ * <p>A void reverses the known legs in this order: {@link #STORED_VALUE_LOAD}, {@link #CARD}, the
+ * point redemptions the terminal took inside payments ({@link #REDEMPTION}), {@link #STORED_VALUE},
+ * the explicit redemption ({@link #REDEMPTION}), {@link #REBATE}, {@link #AWARD}. A refund flow has
+ * at most three: {@link #CARD} (the tender refund), {@link #REDEMPTION} (point redemptions taken
+ * inside payments) and {@link #AWARD}.
  */
 public enum ReversalStep {
 
@@ -31,19 +32,22 @@ public enum ReversalStep {
    */
   CARD,
 
-  /**
-   * A Bilt rewards payment: a payment the terminal paid entirely with Bilt rewards (implicit
-   * loyalty, {@code biltRewardsAmount} equal to its authorized amount). It is reversed and refunded
-   * with the same Nexo requests as {@link #CARD}, by its POI reference; the terminal returns the
-   * rewards. A card payment that rewards paid only part of stays a {@link #CARD} leg.
-   */
-  BILT_REWARDS,
-
   /** The stored value (gift card) leg of a split tender (Nexo {@code ReversalRequest}). */
   STORED_VALUE,
 
   /**
-   * The committed point/reward redemption (Nexo {@code LoyaltyRequest} {@code RedemptionRefund}).
+   * A point redemption, of either kind ({@link ReversalContext#getPointRedemptionSource()} and
+   * {@link ReversedMovement#getPointRedemptionSource()} tell them apart):
+   *
+   * <ul>
+   *   <li>{@code LOYALTY}: the settlement's own loyalty redemption, reversed with a Nexo {@code
+   *       LoyaltyRequest} {@code RedemptionRefund}. When a money leg anchors the void, a failed one
+   *       is skipped by default: the terminal retries it through store-and-forward.
+   *   <li>{@code PAYMENT}: points the terminal spent as a payment of their own (implicit loyalty),
+   *       reversed with a Nexo {@code ReversalRequest} and refunded with a {@code
+   *       PaymentRequest(Refund)} by the payment's POI reference. It is a money leg: a failed one
+   *       aborts by default, and once reversed it blocks a refund until the void is finished.
+   * </ul>
    */
   REDEMPTION,
 

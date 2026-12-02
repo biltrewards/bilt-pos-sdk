@@ -9,8 +9,8 @@
  */
 package com.bilt.pos.session.settlement;
 
-import com.bilt.pos.session.payment.BiltRewardsPaymentResult;
 import com.bilt.pos.session.payment.CardPaymentResult;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -33,16 +33,20 @@ import java.util.Set;
  * stored value payment only: it is left out of {@link #getCardPayments()}, and the single-card
  * getters still return it.
  *
- * <p>A payment the terminal paid entirely with Bilt rewards is not a card payment either: it is in
- * {@link #getBiltRewardsPayments()}, and a card reference equal to one of its references is read as
- * that rewards payment only. A sale paid only with rewards has no card payment, so its single-card
- * getters return {@code null}. The rewards part of a card payment is its {@link
- * CardPaymentRecord#getBiltRewardsAmount()}.
+ * <p>A point redemption is not a card payment either. {@link #getPointRedemptions()} lists the
+ * sale's redemptions of both kinds: the explicit loyalty redemption (the {@code redemption...}
+ * fields, kept for compatibility) and the points the terminal spent as payments of their own. A
+ * card reference equal to a payment redemption's reference is read as that redemption only, so a
+ * sale paid only with points has no card payment and its single-card getters return {@code null}.
+ * Points the terminal spent inside a card payment are that payment's {@link
+ * CardPaymentRecord#getPointRedemptionAmount()}.
  */
 public final class OriginalSaleRecord {
 
   private final List<CardPaymentRecord> cardPayments;
-  private final List<BiltRewardsPaymentRecord> biltRewardsPayments;
+  // the explicit loyalty redemption first, when the record has one, then the payment ones
+  private final List<PointRedemptionRecord> pointRedemptions;
+  private final List<PointRedemptionRecord> paymentRedemptions;
   // a single-card reference that was the stored value payment, kept for the single-card getters
   private final CardPaymentRecord storedValueAsCard;
   private final String storedValuePoiTransactionId;
@@ -52,15 +56,16 @@ public final class OriginalSaleRecord {
   private final Instant rebatePoiTransactionTimestamp;
   private final String redemptionPoiTransactionId;
   private final Instant redemptionPoiTransactionTimestamp;
+  private final BigDecimal redemptionAmount;
   private final String awardPoiTransactionId;
   private final Instant awardPoiTransactionTimestamp;
   private final String memberId;
 
   private OriginalSaleRecord(Builder builder) {
     List<CardPaymentRecord> resolved = builder.resolvedCardPayments();
-    Set<String> biltRewards = new HashSet<>();
-    for (BiltRewardsPaymentRecord payment : builder.biltRewardsPayments) {
-      biltRewards.add(payment.getPoiTransactionId());
+    Set<String> paidWithPoints = new HashSet<>();
+    for (PointRedemptionRecord payment : builder.paymentRedemptions) {
+      paidWithPoints.add(payment.getPoiTransactionId());
     }
     CardPaymentRecord giftCard = null;
     for (Iterator<CardPaymentRecord> it = resolved.iterator(); it.hasNext(); ) {
@@ -68,13 +73,25 @@ public final class OriginalSaleRecord {
       if (payment.getPoiTransactionId().equals(builder.storedValuePoiTransactionId)) {
         giftCard = giftCard == null ? payment : giftCard;
         it.remove();
-      } else if (biltRewards.contains(payment.getPoiTransactionId())) {
-        // the rewards payment, also given as a card reference: it is not a card payment
+      } else if (paidWithPoints.contains(payment.getPoiTransactionId())) {
+        // the points payment, also given as a card reference: it is not a card payment
         it.remove();
       }
     }
-    this.biltRewardsPayments =
-        Collections.unmodifiableList(new ArrayList<>(builder.biltRewardsPayments));
+    this.paymentRedemptions =
+        Collections.unmodifiableList(new ArrayList<>(builder.paymentRedemptions));
+    List<PointRedemptionRecord> redemptions = new ArrayList<>();
+    // a loyalty redemption is refunded for its member: without one, the record cannot list it
+    if (builder.redemptionPoiTransactionId != null && builder.memberId != null) {
+      redemptions.add(
+          PointRedemptionRecord.loyalty(
+              builder.redemptionPoiTransactionId,
+              builder.redemptionPoiTransactionTimestamp,
+              builder.redemptionAmount,
+              builder.memberId));
+    }
+    redemptions.addAll(paymentRedemptions);
+    this.pointRedemptions = Collections.unmodifiableList(redemptions);
     this.cardPayments = Collections.unmodifiableList(resolved);
     this.storedValueAsCard = giftCard;
     this.storedValuePoiTransactionId = builder.storedValuePoiTransactionId;
@@ -84,6 +101,7 @@ public final class OriginalSaleRecord {
     this.rebatePoiTransactionTimestamp = builder.rebatePoiTransactionTimestamp;
     this.redemptionPoiTransactionId = builder.redemptionPoiTransactionId;
     this.redemptionPoiTransactionTimestamp = builder.redemptionPoiTransactionTimestamp;
+    this.redemptionAmount = builder.redemptionAmount;
     this.awardPoiTransactionId = builder.awardPoiTransactionId;
     this.awardPoiTransactionTimestamp = builder.awardPoiTransactionTimestamp;
     this.memberId = builder.memberId;
@@ -94,12 +112,13 @@ public final class OriginalSaleRecord {
   }
 
   /**
-   * Builds a record from a completed settlement result, with every card payment and every Bilt
-   * rewards payment the terminal reported a POI reference for. A result without such a card payment
-   * keeps its single payment reference ({@link SettlementResult#getPoiTransactionId()}) as the card
-   * payment, unless that is the stored value payment or a rewards payment: a gift-card-only sale
-   * has no card payments, and its payment is only in the stored value fields (the single-card
-   * getters still return it, as before).
+   * Builds a record from a completed settlement result, with every card payment and every point
+   * redemption the terminal reported a POI reference for; {@code memberId} is the member the
+   * explicit redemption is refunded for. A result without such a card payment keeps its single
+   * payment reference ({@link SettlementResult#getPoiTransactionId()}) as the card payment, unless
+   * that is the stored value payment or a points payment: a gift-card-only sale has no card
+   * payments, and its payment is only in the stored value fields (the single-card getters still
+   * return it, as before).
    */
   public static OriginalSaleRecord from(SettlementResult result, String memberId) {
     Builder builder = builder();
@@ -108,12 +127,14 @@ public final class OriginalSaleRecord {
         builder.addCardPayment(CardPaymentRecord.from(payment));
       }
     }
-    for (BiltRewardsPaymentResult payment : result.getBiltRewardsPayments()) {
-      if (payment.getPoiTransactionId() != null) {
-        builder.addBiltRewardsPayment(BiltRewardsPaymentRecord.from(payment));
+    // the explicit redemption is in the redemption fields below
+    for (PointRedemption redemption : result.getPointRedemptions()) {
+      if (redemption.getSource() == PointRedemptionSource.PAYMENT
+          && redemption.getPoiTransactionId() != null) {
+        builder.addPointRedemption(PointRedemptionRecord.from(redemption, memberId));
       }
     }
-    if (builder.cardPayments.isEmpty() && result.getBiltRewardsPayments().isEmpty()) {
+    if (builder.cardPayments.isEmpty() && builder.paymentRedemptions.isEmpty()) {
       builder
           .cardPoiTransactionId(result.getPoiTransactionId())
           .cardPoiTransactionTimestamp(result.getPoiTransactionTimestamp());
@@ -126,6 +147,8 @@ public final class OriginalSaleRecord {
         .rebatePoiTransactionTimestamp(result.getRebatePoiTransactionTimestamp())
         .redemptionPoiTransactionId(result.getRedemptionPoiTransactionId())
         .redemptionPoiTransactionTimestamp(result.getRedemptionPoiTransactionTimestamp())
+        .redemptionAmount(
+            result.getRedemptionPoiTransactionId() == null ? null : result.getPointsMonetaryValue())
         .awardPoiTransactionId(result.getAwardPoiTransactionId())
         .awardPoiTransactionTimestamp(result.getAwardPoiTransactionTimestamp())
         .memberId(memberId)
@@ -133,21 +156,23 @@ public final class OriginalSaleRecord {
   }
 
   /**
-   * The sale's card payments in the order they were made; empty when it had none. Payments Bilt
-   * rewards paid in full are not card payments: see {@link #getBiltRewardsPayments()}.
+   * The sale's card payments in the order they were made; empty when it had none. Point redemptions
+   * are not card payments: see {@link #getPointRedemptions()}.
    */
   public List<CardPaymentRecord> getCardPayments() {
     return cardPayments;
   }
 
   /**
-   * The sale's Bilt rewards payments, those the terminal paid entirely with Bilt rewards, in the
-   * order they were made; empty when it had none. A void reverses each by its POI reference and a
-   * refund returns the rewards; see {@link RefundAllocation#biltRewards(java.math.BigDecimal,
-   * BiltRewardsPaymentRecord)}.
+   * The sale's point redemptions of both kinds; empty when it had none. The explicit loyalty
+   * redemption comes first, as a {@link PointRedemptionRecord#loyalty} record built from the {@code
+   * redemption...} fields (listed only with a {@link #getMemberId()}, which its refund needs); then
+   * the points the terminal spent as payments of their own, in the order they were made. Refund one
+   * with {@link RefundAllocation#pointRedemption(BigDecimal, PointRedemptionRecord)}; a void
+   * reverses them all.
    */
-  public List<BiltRewardsPaymentRecord> getBiltRewardsPayments() {
-    return biltRewardsPayments;
+  public List<PointRedemptionRecord> getPointRedemptions() {
+    return pointRedemptions;
   }
 
   /**
@@ -199,6 +224,15 @@ public final class OriginalSaleRecord {
     return redemptionPoiTransactionTimestamp;
   }
 
+  /**
+   * The money value of the explicit loyalty redemption, or {@code null} when the record does not
+   * know it (a record built before it was kept). A void reports it as the redemption's amount when
+   * the terminal does not report one.
+   */
+  public BigDecimal getRedemptionAmount() {
+    return redemptionAmount;
+  }
+
   public String getAwardPoiTransactionId() {
     return awardPoiTransactionId;
   }
@@ -214,7 +248,7 @@ public final class OriginalSaleRecord {
   /** Whether the record contains at least one movement reference. */
   public boolean hasMovement() {
     return !cardPayments.isEmpty()
-        || !biltRewardsPayments.isEmpty()
+        || !paymentRedemptions.isEmpty()
         || storedValuePoiTransactionId != null
         || !storedValueLoads.isEmpty()
         || rebatePoiTransactionId != null
@@ -238,7 +272,7 @@ public final class OriginalSaleRecord {
         return true;
       }
     }
-    for (BiltRewardsPaymentRecord payment : other.biltRewardsPayments) {
+    for (PointRedemptionRecord payment : other.paymentRedemptions) {
       if (references(payment.getPoiTransactionId())) {
         return true;
       }
@@ -272,7 +306,7 @@ public final class OriginalSaleRecord {
         return true;
       }
     }
-    for (BiltRewardsPaymentRecord payment : biltRewardsPayments) {
+    for (PointRedemptionRecord payment : paymentRedemptions) {
       if (poiTransactionId.equals(payment.getPoiTransactionId())) {
         return true;
       }
@@ -295,7 +329,7 @@ public final class OriginalSaleRecord {
     }
     OriginalSaleRecord that = (OriginalSaleRecord) other;
     return cardPayments.equals(that.cardPayments)
-        && biltRewardsPayments.equals(that.biltRewardsPayments)
+        && paymentRedemptions.equals(that.paymentRedemptions)
         && Objects.equals(storedValueAsCard, that.storedValueAsCard)
         && Objects.equals(storedValuePoiTransactionId, that.storedValuePoiTransactionId)
         && Objects.equals(
@@ -305,6 +339,10 @@ public final class OriginalSaleRecord {
         && Objects.equals(rebatePoiTransactionTimestamp, that.rebatePoiTransactionTimestamp)
         && Objects.equals(redemptionPoiTransactionId, that.redemptionPoiTransactionId)
         && Objects.equals(redemptionPoiTransactionTimestamp, that.redemptionPoiTransactionTimestamp)
+        && (redemptionAmount == null
+            ? that.redemptionAmount == null
+            : that.redemptionAmount != null
+                && redemptionAmount.compareTo(that.redemptionAmount) == 0)
         && Objects.equals(awardPoiTransactionId, that.awardPoiTransactionId)
         && Objects.equals(awardPoiTransactionTimestamp, that.awardPoiTransactionTimestamp)
         && Objects.equals(memberId, that.memberId);
@@ -314,7 +352,8 @@ public final class OriginalSaleRecord {
   public int hashCode() {
     return Objects.hash(
         cardPayments,
-        biltRewardsPayments,
+        paymentRedemptions,
+        redemptionAmount == null ? null : redemptionAmount.stripTrailingZeros(),
         storedValueAsCard,
         storedValuePoiTransactionId,
         storedValuePoiTransactionTimestamp,
@@ -332,7 +371,8 @@ public final class OriginalSaleRecord {
   public static final class Builder {
 
     private List<CardPaymentRecord> cardPayments = new ArrayList<>();
-    private List<BiltRewardsPaymentRecord> biltRewardsPayments = new ArrayList<>();
+    private List<PointRedemptionRecord> paymentRedemptions = new ArrayList<>();
+    private BigDecimal redemptionAmount;
     private String cardPoiTransactionId;
     private Instant cardPoiTransactionTimestamp;
     private String storedValuePoiTransactionId;
@@ -363,19 +403,37 @@ public final class OriginalSaleRecord {
       return this;
     }
 
-    /** The sale's Bilt rewards payments in the order they were made. Replaces any added before. */
-    public Builder biltRewardsPayments(List<BiltRewardsPaymentRecord> biltRewardsPayments) {
-      this.biltRewardsPayments = new ArrayList<>();
-      if (biltRewardsPayments != null) {
-        biltRewardsPayments.forEach(this::addBiltRewardsPayment);
+    /**
+     * The sale's point redemptions, as {@link #addPointRedemption(PointRedemptionRecord)} adds
+     * each. Replaces the payment redemptions added before; a loyalty one replaces the explicit
+     * redemption's fields.
+     */
+    public Builder pointRedemptions(List<PointRedemptionRecord> pointRedemptions) {
+      this.paymentRedemptions = new ArrayList<>();
+      if (pointRedemptions != null) {
+        pointRedemptions.forEach(this::addPointRedemption);
       }
       return this;
     }
 
-    /** Appends the sale's next Bilt rewards payment. */
-    public Builder addBiltRewardsPayment(BiltRewardsPaymentRecord biltRewardsPayment) {
-      this.biltRewardsPayments.add(
-          Objects.requireNonNull(biltRewardsPayment, "biltRewardsPayment"));
+    /**
+     * Adds one of the sale's point redemptions. A {@link PointRedemptionSource#PAYMENT} one is
+     * appended to the payment redemptions, in the order they were made. A sale has at most one
+     * {@link PointRedemptionSource#LOYALTY} redemption: it sets the {@code redemption...} fields
+     * and the amount, and the member when none is set.
+     */
+    public Builder addPointRedemption(PointRedemptionRecord pointRedemption) {
+      Objects.requireNonNull(pointRedemption, "pointRedemption");
+      if (pointRedemption.getSource() == PointRedemptionSource.PAYMENT) {
+        this.paymentRedemptions.add(pointRedemption);
+        return this;
+      }
+      this.redemptionPoiTransactionId = pointRedemption.getPoiTransactionId();
+      this.redemptionPoiTransactionTimestamp = pointRedemption.getPoiTransactionTimestamp();
+      this.redemptionAmount = pointRedemption.getAmount();
+      if (this.memberId == null) {
+        this.memberId = pointRedemption.getMemberId();
+      }
       return this;
     }
 
@@ -437,6 +495,12 @@ public final class OriginalSaleRecord {
       return this;
     }
 
+    /** The money value of the explicit loyalty redemption; see {@link #getRedemptionAmount()}. */
+    public Builder redemptionAmount(BigDecimal redemptionAmount) {
+      this.redemptionAmount = redemptionAmount;
+      return this;
+    }
+
     public Builder awardPoiTransactionId(String awardPoiTransactionId) {
       this.awardPoiTransactionId = awardPoiTransactionId;
       return this;
@@ -467,7 +531,8 @@ public final class OriginalSaleRecord {
               .poiTransactionId(cardPoiTransactionId)
               .poiTransactionTimestamp(cardPoiTransactionTimestamp)
               .amount(resolved.isEmpty() ? null : resolved.get(0).getAmount())
-              .biltRewardsAmount(resolved.isEmpty() ? null : resolved.get(0).getBiltRewardsAmount())
+              .pointRedemptionAmount(
+                  resolved.isEmpty() ? null : resolved.get(0).getPointRedemptionAmount())
               .build();
       if (resolved.isEmpty()) {
         resolved.add(first);

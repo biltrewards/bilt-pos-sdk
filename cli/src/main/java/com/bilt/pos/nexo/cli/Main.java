@@ -1060,8 +1060,11 @@ public final class Main {
                             + result.getCardAmountCharged()
                             + " "
                             + currency
-                            + (result.getBiltRewardsAmount().signum() > 0
-                                ? ", Bilt rewards " + result.getBiltRewardsAmount() + " " + currency
+                            + (result.getPointRedemptionAmount().signum() > 0
+                                ? ", points redeemed "
+                                    + result.getPointRedemptionAmount()
+                                    + " "
+                                    + currency
                                 : "")
                             + ", approval "
                             + result.getApprovalCode()

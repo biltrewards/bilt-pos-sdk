@@ -170,16 +170,6 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Add the shortfall to the next card payment.</div>
 </dd>
-<dt><a href="com/bilt/pos/session/settlement/SettlementResult.Builder.html#addBiltRewardsPayment(com.bilt.pos.session.payment.BiltRewardsPaymentResult)" class="member-name-link">addBiltRewardsPayment(BiltRewardsPaymentResult)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementResult.Builder.html" title="class in com.bilt.pos.session.settlement">SettlementResult.Builder</a></dt>
-<dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/settlement/OriginalSaleRecord.Builder.html#addBiltRewardsPayment(com.bilt.pos.session.settlement.BiltRewardsPaymentRecord)" class="member-name-link">addBiltRewardsPayment(BiltRewardsPaymentRecord)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/OriginalSaleRecord.Builder.html" title="class in com.bilt.pos.session.settlement">OriginalSaleRecord.Builder</a></dt>
-<dd>
-<div class="block">Appends the sale's next Bilt rewards payment.</div>
-</dd>
-<dt><a href="com/bilt/pos/session/RefundResult.Builder.html#addBiltRewardsRefund(com.bilt.pos.session.TenderMovement)" class="member-name-link">addBiltRewardsRefund(TenderMovement)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/RefundResult.Builder.html" title="class in com.bilt.pos.session">RefundResult.Builder</a></dt>
-<dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/VoidResult.Builder.html#addBiltRewardsReversal(com.bilt.pos.session.TenderMovement)" class="member-name-link">addBiltRewardsReversal(TenderMovement)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/VoidResult.Builder.html" title="class in com.bilt.pos.session">VoidResult.Builder</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementResult.Builder.html#addCardPayment(com.bilt.pos.session.payment.CardPaymentResult)" class="member-name-link">addCardPayment(CardPaymentResult)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementResult.Builder.html" title="class in com.bilt.pos.session.settlement">SettlementResult.Builder</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/OriginalSaleRecord.Builder.html#addCardPayment(com.bilt.pos.session.settlement.CardPaymentRecord)" class="member-name-link">addCardPayment(CardPaymentRecord)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/OriginalSaleRecord.Builder.html" title="class in com.bilt.pos.session.settlement">OriginalSaleRecord.Builder</a></dt>
@@ -236,6 +226,16 @@ loadScripts(document, 'script');</script>
 <dt><a href="com/bilt/pos/session/input/InputOptions.Builder.html#additionalText2(java.lang.String)" class="member-name-link">additionalText2(String)</a> - Method in class com.bilt.pos.session.input.<a href="com/bilt/pos/session/input/InputOptions.Builder.html" title="class in com.bilt.pos.session.input">InputOptions.Builder</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/media/service/AdSessionSnapshot.Builder.html#addLine(com.bilt.pos.media.service.AdSessionSnapshot.LineSummary)" class="member-name-link">addLine(AdSessionSnapshot.LineSummary)</a> - Method in class com.bilt.pos.media.service.<a href="com/bilt/pos/media/service/AdSessionSnapshot.Builder.html" title="class in com.bilt.pos.media.service">AdSessionSnapshot.Builder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/SettlementResult.Builder.html#addPointRedemption(com.bilt.pos.session.settlement.PointRedemption)" class="member-name-link">addPointRedemption(PointRedemption)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementResult.Builder.html" title="class in com.bilt.pos.session.settlement">SettlementResult.Builder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/OriginalSaleRecord.Builder.html#addPointRedemption(com.bilt.pos.session.settlement.PointRedemptionRecord)" class="member-name-link">addPointRedemption(PointRedemptionRecord)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/OriginalSaleRecord.Builder.html" title="class in com.bilt.pos.session.settlement">OriginalSaleRecord.Builder</a></dt>
+<dd>
+<div class="block">Adds one of the sale's point redemptions.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/RefundResult.Builder.html#addPointRedemptionRefund(com.bilt.pos.session.TenderMovement)" class="member-name-link">addPointRedemptionRefund(TenderMovement)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/RefundResult.Builder.html" title="class in com.bilt.pos.session">RefundResult.Builder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/VoidResult.Builder.html#addPointRedemptionReversal(com.bilt.pos.session.TenderMovement)" class="member-name-link">addPointRedemptionReversal(TenderMovement)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/VoidResult.Builder.html" title="class in com.bilt.pos.session">VoidResult.Builder</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementOptions.Builder.html#addRefund(com.bilt.pos.session.settlement.RefundAllocation)" class="member-name-link">addRefund(RefundAllocation)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementOptions.Builder.html" title="class in com.bilt.pos.session.settlement">SettlementOptions.Builder</a></dt>
 <dd>
@@ -324,13 +324,11 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Fixed amount off; mutually exclusive with <code>Offer.Builder.percentage</code>.</div>
 </dd>
-<dt><a href="com/bilt/pos/session/payment/BiltRewardsPaymentResult.Builder.html#amount(java.math.BigDecimal)" class="member-name-link">amount(BigDecimal)</a> - Method in class com.bilt.pos.session.payment.<a href="com/bilt/pos/session/payment/BiltRewardsPaymentResult.Builder.html" title="class in com.bilt.pos.session.payment">BiltRewardsPaymentResult.Builder</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/payment/CardPaymentResult.Builder.html#amount(java.math.BigDecimal)" class="member-name-link">amount(BigDecimal)</a> - Method in class com.bilt.pos.session.payment.<a href="com/bilt/pos/session/payment/CardPaymentResult.Builder.html" title="class in com.bilt.pos.session.payment">CardPaymentResult.Builder</a></dt>
 <dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/settlement/BiltRewardsPaymentRecord.Builder.html#amount(java.math.BigDecimal)" class="member-name-link">amount(BigDecimal)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/BiltRewardsPaymentRecord.Builder.html" title="class in com.bilt.pos.session.settlement">BiltRewardsPaymentRecord.Builder</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/CardPaymentRecord.Builder.html#amount(java.math.BigDecimal)" class="member-name-link">amount(BigDecimal)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/CardPaymentRecord.Builder.html" title="class in com.bilt.pos.session.settlement">CardPaymentRecord.Builder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemption.Builder.html#amount(java.math.BigDecimal)" class="member-name-link">amount(BigDecimal)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemption.Builder.html" title="class in com.bilt.pos.session.settlement">PointRedemption.Builder</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/RefundAllocation.Builder.html#amount(java.math.BigDecimal)" class="member-name-link">amount(BigDecimal)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/RefundAllocation.Builder.html" title="class in com.bilt.pos.session.settlement">RefundAllocation.Builder</a></dt>
 <dd>&nbsp;</dd>
@@ -567,22 +565,6 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Computes the diff between two snapshots.</div>
 </dd>
-<dt><a href="com/bilt/pos/session/ReversalStep.html#BILT_REWARDS" class="member-name-link">BILT_REWARDS</a> - Enum constant in enum class com.bilt.pos.session.<a href="com/bilt/pos/session/ReversalStep.html" title="enum class in com.bilt.pos.session">ReversalStep</a></dt>
-<dd>
-<div class="block">A Bilt rewards payment: a payment the terminal paid entirely with Bilt rewards (implicit
- loyalty, <code>biltRewardsAmount</code> equal to its authorized amount).</div>
-</dd>
-<dt><a href="com/bilt/pos/session/settlement/RefundAllocationType.html#BILT_REWARDS" class="member-name-link">BILT_REWARDS</a> - Enum constant in enum class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/RefundAllocationType.html" title="enum class in com.bilt.pos.session.settlement">RefundAllocationType</a></dt>
-<dd>
-<div class="block">Return Bilt rewards to the member by refunding a Bilt rewards payment of the original sale (a
- payment the terminal paid entirely with rewards) using a Nexo PaymentRequest(Refund) against
- its POI reference: the same request as a linked <a href="com/bilt/pos/session/settlement/RefundAllocationType.html#CARD"><code>RefundAllocationType.CARD</code></a> refund, reported as rewards.</div>
-</dd>
-<dt><a href="com/bilt/pos/session/TenderType.html#BILT_REWARDS" class="member-name-link">BILT_REWARDS</a> - Enum constant in enum class com.bilt.pos.session.<a href="com/bilt/pos/session/TenderType.html" title="enum class in com.bilt.pos.session">TenderType</a></dt>
-<dd>
-<div class="block">Bilt rewards the terminal spent inside a payment (implicit loyalty), reversed or refunded on
- the terminal by the payment's POI reference.</div>
-</dd>
 <dt><a href="com/bilt/pos/platform/BiltCredentials.html" class="type-name-link" title="class in com.bilt.pos.platform">BiltCredentials</a> - Class in <a href="com/bilt/pos/platform/package-summary.html">com.bilt.pos.platform</a></dt>
 <dd>
 <div class="block">Credentials that identify an integrator to the Bilt platform.</div>
@@ -610,64 +592,6 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Executes authenticated requests against the Bilt platform.</div>
 </dd>
-<dt><a href="com/bilt/pos/session/settlement/RefundAllocation.html#biltRewards(java.math.BigDecimal,com.bilt.pos.session.settlement.BiltRewardsPaymentRecord)" class="member-name-link">biltRewards(BigDecimal, BiltRewardsPaymentRecord)</a> - Static method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/RefundAllocation.html" title="class in com.bilt.pos.session.settlement">RefundAllocation</a></dt>
-<dd>
-<div class="block"><a href="com/bilt/pos/session/settlement/RefundAllocation.html#biltRewards(java.math.BigDecimal,java.lang.String,java.time.Instant)"><code>RefundAllocation.biltRewards(BigDecimal, String, Instant)</code></a> against one of a sale's rewards payments.</div>
-</dd>
-<dt><a href="com/bilt/pos/session/settlement/RefundAllocation.html#biltRewards(java.math.BigDecimal,com.bilt.pos.session.settlement.OriginalSaleRecord)" class="member-name-link">biltRewards(BigDecimal, OriginalSaleRecord)</a> - Static method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/RefundAllocation.html" title="class in com.bilt.pos.session.settlement">RefundAllocation</a></dt>
-<dd>
-<div class="block"><a href="com/bilt/pos/session/settlement/RefundAllocation.html#biltRewards(java.math.BigDecimal,java.lang.String,java.time.Instant)"><code>RefundAllocation.biltRewards(BigDecimal, String, Instant)</code></a> against a persisted original sale record,
- which must contain exactly one Bilt rewards payment; with several, pick one of <a href="com/bilt/pos/session/settlement/OriginalSaleRecord.html#getBiltRewardsPayments()"><code>OriginalSaleRecord.getBiltRewardsPayments()</code></a> and use <a href="com/bilt/pos/session/settlement/RefundAllocation.html#biltRewards(java.math.BigDecimal,com.bilt.pos.session.settlement.BiltRewardsPaymentRecord)"><code>RefundAllocation.biltRewards(BigDecimal, BiltRewardsPaymentRecord)</code></a>.</div>
-</dd>
-<dt><a href="com/bilt/pos/session/settlement/RefundAllocation.html#biltRewards(java.math.BigDecimal,java.lang.String,java.time.Instant)" class="member-name-link">biltRewards(BigDecimal, String, Instant)</a> - Static method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/RefundAllocation.html" title="class in com.bilt.pos.session.settlement">RefundAllocation</a></dt>
-<dd>
-<div class="block">Linked refund of a Bilt rewards payment of the original sale (<a href="com/bilt/pos/session/settlement/OriginalSaleRecord.html#getBiltRewardsPayments()"><code>OriginalSaleRecord.getBiltRewardsPayments()</code></a>): the terminal returns <code>amount</code> to the
- member's rewards.</div>
-</dd>
-<dt><a href="com/bilt/pos/session/payment/CardPaymentResult.Builder.html#biltRewardsAmount(java.math.BigDecimal)" class="member-name-link">biltRewardsAmount(BigDecimal)</a> - Method in class com.bilt.pos.session.payment.<a href="com/bilt/pos/session/payment/CardPaymentResult.Builder.html" title="class in com.bilt.pos.session.payment">CardPaymentResult.Builder</a></dt>
-<dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/settlement/CardPaymentRecord.Builder.html#biltRewardsAmount(java.math.BigDecimal)" class="member-name-link">biltRewardsAmount(BigDecimal)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/CardPaymentRecord.Builder.html" title="class in com.bilt.pos.session.settlement">CardPaymentRecord.Builder</a></dt>
-<dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/settlement/PartialCardApproval.Builder.html#biltRewardsAmount(java.math.BigDecimal)" class="member-name-link">biltRewardsAmount(BigDecimal)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PartialCardApproval.Builder.html" title="class in com.bilt.pos.session.settlement">PartialCardApproval.Builder</a></dt>
-<dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/settlement/SettlementMovement.Builder.html#biltRewardsAmount(java.math.BigDecimal)" class="member-name-link">biltRewardsAmount(BigDecimal)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementMovement.Builder.html" title="class in com.bilt.pos.session.settlement">SettlementMovement.Builder</a></dt>
-<dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/settlement/SettlementResult.Builder.html#biltRewardsAmount(java.math.BigDecimal)" class="member-name-link">biltRewardsAmount(BigDecimal)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementResult.Builder.html" title="class in com.bilt.pos.session.settlement">SettlementResult.Builder</a></dt>
-<dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/TenderMovement.Builder.html#biltRewardsAmount(java.math.BigDecimal)" class="member-name-link">biltRewardsAmount(BigDecimal)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/TenderMovement.Builder.html" title="class in com.bilt.pos.session">TenderMovement.Builder</a></dt>
-<dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/settlement/PartialCardApproval.Builder.html#biltRewardsPayment(com.bilt.pos.session.payment.BiltRewardsPaymentResult)" class="member-name-link">biltRewardsPayment(BiltRewardsPaymentResult)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PartialCardApproval.Builder.html" title="class in com.bilt.pos.session.settlement">PartialCardApproval.Builder</a></dt>
-<dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/settlement/BiltRewardsPaymentRecord.html" class="type-name-link" title="class in com.bilt.pos.session.settlement">BiltRewardsPaymentRecord</a> - Class in <a href="com/bilt/pos/session/settlement/package-summary.html">com.bilt.pos.session.settlement</a></dt>
-<dd>
-<div class="block">Persistable reference for voiding or refunding one Bilt rewards payment of an original sale: a
- payment the terminal paid entirely with Bilt rewards.</div>
-</dd>
-<dt><a href="com/bilt/pos/session/settlement/BiltRewardsPaymentRecord.Builder.html" class="type-name-link" title="class in com.bilt.pos.session.settlement">BiltRewardsPaymentRecord.Builder</a> - Class in <a href="com/bilt/pos/session/settlement/package-summary.html">com.bilt.pos.session.settlement</a></dt>
-<dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/payment/BiltRewardsPaymentResult.html" class="type-name-link" title="class in com.bilt.pos.session.payment">BiltRewardsPaymentResult</a> - Class in <a href="com/bilt/pos/session/payment/package-summary.html">com.bilt.pos.session.payment</a></dt>
-<dd>
-<div class="block">One payment a settlement made entirely with Bilt rewards: the terminal paid it from the member's
- rewards (implicit loyalty) and reported <code>biltRewardsAmount</code> equal to its authorized amount.</div>
-</dd>
-<dt><a href="com/bilt/pos/session/payment/BiltRewardsPaymentResult.Builder.html" class="type-name-link" title="class in com.bilt.pos.session.payment">BiltRewardsPaymentResult.Builder</a> - Class in <a href="com/bilt/pos/session/payment/package-summary.html">com.bilt.pos.session.payment</a></dt>
-<dd>
-<div class="block">Builder for <a href="com/bilt/pos/session/payment/BiltRewardsPaymentResult.html" title="class in com.bilt.pos.session.payment"><code>BiltRewardsPaymentResult</code></a>.</div>
-</dd>
-<dt><a href="com/bilt/pos/session/settlement/SettlementResult.Builder.html#biltRewardsPayments(java.util.List)" class="member-name-link">biltRewardsPayments(List&lt;BiltRewardsPaymentResult&gt;)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementResult.Builder.html" title="class in com.bilt.pos.session.settlement">SettlementResult.Builder</a></dt>
-<dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/settlement/OriginalSaleRecord.Builder.html#biltRewardsPayments(java.util.List)" class="member-name-link">biltRewardsPayments(List&lt;BiltRewardsPaymentRecord&gt;)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/OriginalSaleRecord.Builder.html" title="class in com.bilt.pos.session.settlement">OriginalSaleRecord.Builder</a></dt>
-<dd>
-<div class="block">The sale's Bilt rewards payments in the order they were made.</div>
-</dd>
-<dt><a href="com/bilt/pos/session/settlement/SettlementResult.Builder.html#biltRewardsRefundedAmount(java.math.BigDecimal)" class="member-name-link">biltRewardsRefundedAmount(BigDecimal)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementResult.Builder.html" title="class in com.bilt.pos.session.settlement">SettlementResult.Builder</a></dt>
-<dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/RefundResult.Builder.html#biltRewardsRefunds(java.util.List)" class="member-name-link">biltRewardsRefunds(List&lt;TenderMovement&gt;)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/RefundResult.Builder.html" title="class in com.bilt.pos.session">RefundResult.Builder</a></dt>
-<dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/VoidResult.Builder.html#biltRewardsReversals(java.util.List)" class="member-name-link">biltRewardsReversals(List&lt;TenderMovement&gt;)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/VoidResult.Builder.html" title="class in com.bilt.pos.session">VoidResult.Builder</a></dt>
-<dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/basket/Basket.Builder.html#biltRewardsTotal(java.math.BigDecimal)" class="member-name-link">biltRewardsTotal(BigDecimal)</a> - Method in class com.bilt.pos.session.basket.<a href="com/bilt/pos/session/basket/Basket.Builder.html" title="class in com.bilt.pos.session.basket">Basket.Builder</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/nexo/client/BiltTerminalEnvironment.html" class="type-name-link" title="enum class in com.bilt.pos.nexo.client">BiltTerminalEnvironment</a> - Enum Class in <a href="com/bilt/pos/nexo/client/package-summary.html">com.bilt.pos.nexo.client</a></dt>
 <dd>
 <div class="block">A Bilt POS terminal deployment environment.</div>
@@ -746,8 +670,6 @@ loadScripts(document, 'script');</script>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/input/PinOptions.Builder.html#build()" class="member-name-link">build()</a> - Method in class com.bilt.pos.session.input.<a href="com/bilt/pos/session/input/PinOptions.Builder.html" title="class in com.bilt.pos.session.input">PinOptions.Builder</a></dt>
 <dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/payment/BiltRewardsPaymentResult.Builder.html#build()" class="member-name-link">build()</a> - Method in class com.bilt.pos.session.payment.<a href="com/bilt/pos/session/payment/BiltRewardsPaymentResult.Builder.html" title="class in com.bilt.pos.session.payment">BiltRewardsPaymentResult.Builder</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/payment/CardPaymentResult.Builder.html#build()" class="member-name-link">build()</a> - Method in class com.bilt.pos.session.payment.<a href="com/bilt/pos/session/payment/CardPaymentResult.Builder.html" title="class in com.bilt.pos.session.payment">CardPaymentResult.Builder</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/RefundResult.Builder.html#build()" class="member-name-link">build()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/RefundResult.Builder.html" title="class in com.bilt.pos.session">RefundResult.Builder</a></dt>
@@ -756,13 +678,13 @@ loadScripts(document, 'script');</script>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/AbandonedSettlementRecord.Builder.html#build()" class="member-name-link">build()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/AbandonedSettlementRecord.Builder.html" title="class in com.bilt.pos.session.settlement">AbandonedSettlementRecord.Builder</a></dt>
 <dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/settlement/BiltRewardsPaymentRecord.Builder.html#build()" class="member-name-link">build()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/BiltRewardsPaymentRecord.Builder.html" title="class in com.bilt.pos.session.settlement">BiltRewardsPaymentRecord.Builder</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/CardPaymentRecord.Builder.html#build()" class="member-name-link">build()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/CardPaymentRecord.Builder.html" title="class in com.bilt.pos.session.settlement">CardPaymentRecord.Builder</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/OriginalSaleRecord.Builder.html#build()" class="member-name-link">build()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/OriginalSaleRecord.Builder.html" title="class in com.bilt.pos.session.settlement">OriginalSaleRecord.Builder</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/PartialCardApproval.Builder.html#build()" class="member-name-link">build()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PartialCardApproval.Builder.html" title="class in com.bilt.pos.session.settlement">PartialCardApproval.Builder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemption.Builder.html#build()" class="member-name-link">build()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemption.Builder.html" title="class in com.bilt.pos.session.settlement">PointRedemption.Builder</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/RefundAllocation.Builder.html#build()" class="member-name-link">build()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/RefundAllocation.Builder.html" title="class in com.bilt.pos.session.settlement">RefundAllocation.Builder</a></dt>
 <dd>&nbsp;</dd>
@@ -844,8 +766,6 @@ loadScripts(document, 'script');</script>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/input/PinOptions.html#builder()" class="member-name-link">builder()</a> - Static method in class com.bilt.pos.session.input.<a href="com/bilt/pos/session/input/PinOptions.html" title="class in com.bilt.pos.session.input">PinOptions</a></dt>
 <dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/payment/BiltRewardsPaymentResult.html#builder()" class="member-name-link">builder()</a> - Static method in class com.bilt.pos.session.payment.<a href="com/bilt/pos/session/payment/BiltRewardsPaymentResult.html" title="class in com.bilt.pos.session.payment">BiltRewardsPaymentResult</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/payment/CardPaymentResult.html#builder()" class="member-name-link">builder()</a> - Static method in class com.bilt.pos.session.payment.<a href="com/bilt/pos/session/payment/CardPaymentResult.html" title="class in com.bilt.pos.session.payment">CardPaymentResult</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/RefundResult.html#builder()" class="member-name-link">builder()</a> - Static method in class com.bilt.pos.session.<a href="com/bilt/pos/session/RefundResult.html" title="class in com.bilt.pos.session">RefundResult</a></dt>
@@ -854,13 +774,13 @@ loadScripts(document, 'script');</script>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/AbandonedSettlementRecord.html#builder()" class="member-name-link">builder()</a> - Static method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/AbandonedSettlementRecord.html" title="class in com.bilt.pos.session.settlement">AbandonedSettlementRecord</a></dt>
 <dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/settlement/BiltRewardsPaymentRecord.html#builder()" class="member-name-link">builder()</a> - Static method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/BiltRewardsPaymentRecord.html" title="class in com.bilt.pos.session.settlement">BiltRewardsPaymentRecord</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/CardPaymentRecord.html#builder()" class="member-name-link">builder()</a> - Static method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/CardPaymentRecord.html" title="class in com.bilt.pos.session.settlement">CardPaymentRecord</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/OriginalSaleRecord.html#builder()" class="member-name-link">builder()</a> - Static method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/OriginalSaleRecord.html" title="class in com.bilt.pos.session.settlement">OriginalSaleRecord</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/PartialCardApproval.html#builder()" class="member-name-link">builder()</a> - Static method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PartialCardApproval.html" title="class in com.bilt.pos.session.settlement">PartialCardApproval</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemption.html#builder()" class="member-name-link">builder()</a> - Static method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemption.html" title="class in com.bilt.pos.session.settlement">PointRedemption</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/RefundAllocation.html#builder()" class="member-name-link">builder()</a> - Static method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/RefundAllocation.html" title="class in com.bilt.pos.session.settlement">RefundAllocation</a></dt>
 <dd>&nbsp;</dd>
@@ -1821,8 +1741,6 @@ loadScripts(document, 'script');</script>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/SessionContextSnapshot.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/SessionContextSnapshot.html" title="class in com.bilt.pos.session">SessionContextSnapshot</a></dt>
 <dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/settlement/BiltRewardsPaymentRecord.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/BiltRewardsPaymentRecord.html" title="class in com.bilt.pos.session.settlement">BiltRewardsPaymentRecord</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/CardPayment.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/CardPayment.html" title="class in com.bilt.pos.session.settlement">CardPayment</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/CardPaymentRecord.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/CardPaymentRecord.html" title="class in com.bilt.pos.session.settlement">CardPaymentRecord</a></dt>
@@ -1830,6 +1748,8 @@ loadScripts(document, 'script');</script>
 <dt><a href="com/bilt/pos/session/settlement/ExternalPayment.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/ExternalPayment.html" title="class in com.bilt.pos.session.settlement">ExternalPayment</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/OriginalSaleRecord.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/OriginalSaleRecord.html" title="class in com.bilt.pos.session.settlement">OriginalSaleRecord</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemptionRecord.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemptionRecord.html" title="class in com.bilt.pos.session.settlement">PointRedemptionRecord</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/RefundAllocation.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/RefundAllocation.html" title="class in com.bilt.pos.session.settlement">RefundAllocation</a></dt>
 <dd>&nbsp;</dd>
@@ -2074,18 +1994,19 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Builds a <code>Receipt</code> from a parsed <a href="com/bilt/pos/receipt/ReceiptType.html" title="class in com.bilt.pos.receipt"><code>ReceiptType</code></a>.</div>
 </dd>
-<dt><a href="com/bilt/pos/session/settlement/BiltRewardsPaymentRecord.html#from(com.bilt.pos.session.payment.BiltRewardsPaymentResult)" class="member-name-link">from(BiltRewardsPaymentResult)</a> - Static method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/BiltRewardsPaymentRecord.html" title="class in com.bilt.pos.session.settlement">BiltRewardsPaymentRecord</a></dt>
-<dd>
-<div class="block">The persistable reference of a rewards payment the terminal reported a POI reference for.</div>
-</dd>
 <dt><a href="com/bilt/pos/session/settlement/CardPaymentRecord.html#from(com.bilt.pos.session.payment.CardPaymentResult)" class="member-name-link">from(CardPaymentResult)</a> - Static method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/CardPaymentRecord.html" title="class in com.bilt.pos.session.settlement">CardPaymentRecord</a></dt>
 <dd>
 <div class="block">The persistable reference of a card payment the terminal reported a POI reference for.</div>
 </dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemptionRecord.html#from(com.bilt.pos.session.settlement.PointRedemption,java.lang.String)" class="member-name-link">from(PointRedemption, String)</a> - Static method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemptionRecord.html" title="class in com.bilt.pos.session.settlement">PointRedemptionRecord</a></dt>
+<dd>
+<div class="block">The persistable reference of a redemption the terminal reported a POI reference for.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/settlement/OriginalSaleRecord.html#from(com.bilt.pos.session.settlement.SettlementResult,java.lang.String)" class="member-name-link">from(SettlementResult, String)</a> - Static method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/OriginalSaleRecord.html" title="class in com.bilt.pos.session.settlement">OriginalSaleRecord</a></dt>
 <dd>
-<div class="block">Builds a record from a completed settlement result, with every card payment and every Bilt
- rewards payment the terminal reported a POI reference for.</div>
+<div class="block">Builds a record from a completed settlement result, with every card payment and every point
+ redemption the terminal reported a POI reference for; <code>memberId</code> is the member the
+ explicit redemption is refunded for.</div>
 </dd>
 <dt><a href="com/bilt/pos/display/DisplayPayloadHelper.html#fromBase64(java.lang.String)" class="member-name-link">fromBase64(String)</a> - Static method in class com.bilt.pos.display.<a href="com/bilt/pos/display/DisplayPayloadHelper.html" title="class in com.bilt.pos.display">DisplayPayloadHelper</a></dt>
 <dd>
@@ -2265,22 +2186,14 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Positive discount magnitude.</div>
 </dd>
-<dt><a href="com/bilt/pos/session/payment/BiltRewardsPaymentResult.html#getAmount()" class="member-name-link">getAmount()</a> - Method in class com.bilt.pos.session.payment.<a href="com/bilt/pos/session/payment/BiltRewardsPaymentResult.html" title="class in com.bilt.pos.session.payment">BiltRewardsPaymentResult</a></dt>
-<dd>
-<div class="block">The value of the rewards spent, in the payment's currency: what the terminal authorized.</div>
-</dd>
 <dt><a href="com/bilt/pos/session/payment/CardPaymentResult.html#getAmount()" class="member-name-link">getAmount()</a> - Method in class com.bilt.pos.session.payment.<a href="com/bilt/pos/session/payment/CardPaymentResult.html" title="class in com.bilt.pos.session.payment">CardPaymentResult</a></dt>
 <dd>
-<div class="block">Amount the terminal authorized for this payment, cashback included, and Bilt rewards included
- when they paid part of it (<a href="com/bilt/pos/session/payment/CardPaymentResult.html#getBiltRewardsAmount()"><code>CardPaymentResult.getBiltRewardsAmount()</code></a>).</div>
+<div class="block">Amount the terminal authorized for this payment, cashback included, and points included when
+ the terminal spent them inside it (<a href="com/bilt/pos/session/payment/CardPaymentResult.html#getPointRedemptionAmount()"><code>CardPaymentResult.getPointRedemptionAmount()</code></a>).</div>
 </dd>
 <dt><a href="com/bilt/pos/session/payment/RedeemedRebate.html#getAmount()" class="member-name-link">getAmount()</a> - Method in class com.bilt.pos.session.payment.<a href="com/bilt/pos/session/payment/RedeemedRebate.html" title="class in com.bilt.pos.session.payment">RedeemedRebate</a></dt>
 <dd>
 <div class="block">Dollar amount subtracted from the line (or cart).</div>
-</dd>
-<dt><a href="com/bilt/pos/session/settlement/BiltRewardsPaymentRecord.html#getAmount()" class="member-name-link">getAmount()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/BiltRewardsPaymentRecord.html" title="class in com.bilt.pos.session.settlement">BiltRewardsPaymentRecord</a></dt>
-<dd>
-<div class="block">The value of the rewards the payment spent, or <code>null</code> when it was not recorded.</div>
 </dd>
 <dt><a href="com/bilt/pos/session/settlement/CardPayment.html#getAmount()" class="member-name-link">getAmount()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/CardPayment.html" title="class in com.bilt.pos.session.settlement">CardPayment</a></dt>
 <dd>
@@ -2293,6 +2206,14 @@ loadScripts(document, 'script');</script>
 </dd>
 <dt><a href="com/bilt/pos/session/settlement/ExternalPayment.html#getAmount()" class="member-name-link">getAmount()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/ExternalPayment.html" title="class in com.bilt.pos.session.settlement">ExternalPayment</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemption.html#getAmount()" class="member-name-link">getAmount()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemption.html" title="class in com.bilt.pos.session.settlement">PointRedemption</a></dt>
+<dd>
+<div class="block">The money value of the points redeemed, in the sale's currency.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemptionRecord.html#getAmount()" class="member-name-link">getAmount()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemptionRecord.html" title="class in com.bilt.pos.session.settlement">PointRedemptionRecord</a></dt>
+<dd>
+<div class="block">The money value of the points redeemed, or <code>null</code> when it was not recorded.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/settlement/RefundAllocation.html#getAmount()" class="member-name-link">getAmount()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/RefundAllocation.html" title="class in com.bilt.pos.session.settlement">RefundAllocation</a></dt>
 <dd>
 <div class="block">Monetary value this movement contributes to the merchandise return allocation.</div>
@@ -2366,8 +2287,8 @@ loadScripts(document, 'script');</script>
 </dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementResult.html#getAuthorizedAmount()" class="member-name-link">getAuthorizedAmount()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementResult.html" title="class in com.bilt.pos.session.settlement">SettlementResult</a></dt>
 <dd>
-<div class="block">Total authorized by terminal-managed stored-value and card tenders, Bilt rewards spent inside a
- payment included (<a href="com/bilt/pos/session/settlement/SettlementResult.html#getBiltRewardsAmount()"><code>SettlementResult.getBiltRewardsAmount()</code></a>).</div>
+<div class="block">Total authorized by terminal-managed stored-value and card tenders, points the terminal spent
+ inside the payments included.</div>
 </dd>
 <dt><a href="com/bilt/pos/receipt/ReceiptDataType.html#getAuthSource()" class="member-name-link">getAuthSource()</a> - Method in class com.bilt.pos.receipt.<a href="com/bilt/pos/receipt/ReceiptDataType.html" title="class in com.bilt.pos.receipt">ReceiptDataType</a></dt>
 <dd>
@@ -2397,71 +2318,6 @@ loadScripts(document, 'script');</script>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/StoredValueLoadRecord.html#getBasketReference()" class="member-name-link">getBasketReference()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/StoredValueLoadRecord.html" title="class in com.bilt.pos.session.settlement">StoredValueLoadRecord</a></dt>
 <dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/payment/CardPaymentResult.html#getBiltRewardsAmount()" class="member-name-link">getBiltRewardsAmount()</a> - Method in class com.bilt.pos.session.payment.<a href="com/bilt/pos/session/payment/CardPaymentResult.html" title="class in com.bilt.pos.session.payment">CardPaymentResult</a></dt>
-<dd>
-<div class="block">The part of <a href="com/bilt/pos/session/payment/CardPaymentResult.html#getAmount()"><code>CardPaymentResult.getAmount()</code></a> the terminal paid with Bilt rewards, as it reported it in
- <code>biltRewardsAmount</code>; zero when the card paid it all.</div>
-</dd>
-<dt><a href="com/bilt/pos/session/settlement/CardPaymentRecord.html#getBiltRewardsAmount()" class="member-name-link">getBiltRewardsAmount()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/CardPaymentRecord.html" title="class in com.bilt.pos.session.settlement">CardPaymentRecord</a></dt>
-<dd>
-<div class="block">The part of <a href="com/bilt/pos/session/settlement/CardPaymentRecord.html#getAmount()"><code>CardPaymentRecord.getAmount()</code></a> Bilt rewards paid (<a href="com/bilt/pos/session/payment/CardPaymentResult.html#getBiltRewardsAmount()"><code>CardPaymentResult.getBiltRewardsAmount()</code></a>), or <code>null</code> when the card paid it all or it was
- not recorded.</div>
-</dd>
-<dt><a href="com/bilt/pos/session/settlement/PartialCardApproval.html#getBiltRewardsAmount()" class="member-name-link">getBiltRewardsAmount()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PartialCardApproval.html" title="class in com.bilt.pos.session.settlement">PartialCardApproval</a></dt>
-<dd>
-<div class="block">The part of <a href="com/bilt/pos/session/settlement/PartialCardApproval.html#getApproved()"><code>PartialCardApproval.getApproved()</code></a> the terminal paid with Bilt rewards; zero when it was all
- card.</div>
-</dd>
-<dt><a href="com/bilt/pos/session/settlement/SettlementMovement.html#getBiltRewardsAmount()" class="member-name-link">getBiltRewardsAmount()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementMovement.html" title="class in com.bilt.pos.session.settlement">SettlementMovement</a></dt>
-<dd>
-<div class="block">The part of <a href="com/bilt/pos/session/settlement/SettlementMovement.html#getAmount()"><code>SettlementMovement.getAmount()</code></a> that was Bilt rewards, not card money, or <code>null</code> when
- none was.</div>
-</dd>
-<dt><a href="com/bilt/pos/session/settlement/SettlementResult.html#getBiltRewardsAmount()" class="member-name-link">getBiltRewardsAmount()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementResult.html" title="class in com.bilt.pos.session.settlement">SettlementResult</a></dt>
-<dd>
-<div class="block">Value of the Bilt rewards the terminal spent in this settlement's payments: every <a href="com/bilt/pos/session/settlement/SettlementResult.html#getBiltRewardsPayments()"><code>SettlementResult.getBiltRewardsPayments()</code></a> payment plus the rewards part of every card payment (<a href="com/bilt/pos/session/payment/CardPaymentResult.html#getBiltRewardsAmount()"><code>CardPaymentResult.getBiltRewardsAmount()</code></a>); zero when none.</div>
-</dd>
-<dt><a href="com/bilt/pos/session/TenderMovement.html#getBiltRewardsAmount()" class="member-name-link">getBiltRewardsAmount()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/TenderMovement.html" title="class in com.bilt.pos.session">TenderMovement</a></dt>
-<dd>
-<div class="block">The part of <a href="com/bilt/pos/session/TenderMovement.html#getAmount()"><code>TenderMovement.getAmount()</code></a> that went back to Bilt rewards: on a card leg, the rewards
- part of a card payment rewards paid only part of; on a <a href="com/bilt/pos/session/TenderType.html#BILT_REWARDS"><code>TenderType.BILT_REWARDS</code></a> leg, the
- whole amount.</div>
-</dd>
-<dt><a href="com/bilt/pos/session/settlement/PartialCardApproval.html#getBiltRewardsPayment()" class="member-name-link">getBiltRewardsPayment()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PartialCardApproval.html" title="class in com.bilt.pos.session.settlement">PartialCardApproval</a></dt>
-<dd>
-<div class="block">This partial payment when Bilt rewards paid all of it (the terminal's points leg, with no card
- in it), else <code>null</code>.</div>
-</dd>
-<dt><a href="com/bilt/pos/session/settlement/OriginalSaleRecord.html#getBiltRewardsPayments()" class="member-name-link">getBiltRewardsPayments()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/OriginalSaleRecord.html" title="class in com.bilt.pos.session.settlement">OriginalSaleRecord</a></dt>
-<dd>
-<div class="block">The sale's Bilt rewards payments, those the terminal paid entirely with Bilt rewards, in the
- order they were made; empty when it had none.</div>
-</dd>
-<dt><a href="com/bilt/pos/session/settlement/SettlementResult.html#getBiltRewardsPayments()" class="member-name-link">getBiltRewardsPayments()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementResult.html" title="class in com.bilt.pos.session.settlement">SettlementResult</a></dt>
-<dd>
-<div class="block">Every payment the terminal paid entirely with Bilt rewards, in the order they were made; empty
- when none.</div>
-</dd>
-<dt><a href="com/bilt/pos/session/settlement/SettlementResult.html#getBiltRewardsRefundedAmount()" class="member-name-link">getBiltRewardsRefundedAmount()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementResult.html" title="class in com.bilt.pos.session.settlement">SettlementResult</a></dt>
-<dd>
-<div class="block">Total of Bilt rewards returned during this settlement: the <a href="com/bilt/pos/session/settlement/RefundAllocation.html#biltRewards(java.math.BigDecimal,java.lang.String,java.time.Instant)"><code>RefundAllocation.biltRewards(java.math.BigDecimal, String, Instant)</code></a> allocations, and the
- rewards part a card refund reported returning.</div>
-</dd>
-<dt><a href="com/bilt/pos/session/RefundResult.html#getBiltRewardsRefunds()" class="member-name-link">getBiltRewardsRefunds()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/RefundResult.html" title="class in com.bilt.pos.session">RefundResult</a></dt>
-<dd>
-<div class="block">Every Bilt rewards payment this call refunded, in the order the requests were sent, each with
- the terminal's own reference.</div>
-</dd>
-<dt><a href="com/bilt/pos/session/VoidResult.html#getBiltRewardsReversals()" class="member-name-link">getBiltRewardsReversals()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/VoidResult.html" title="class in com.bilt.pos.session">VoidResult</a></dt>
-<dd>
-<div class="block">Every Bilt rewards payment this call reversed (a payment the terminal paid entirely with Bilt
- rewards), in the order the requests were sent, each with the terminal's own reference.</div>
-</dd>
-<dt><a href="com/bilt/pos/session/basket/Basket.html#getBiltRewardsTotal()" class="member-name-link">getBiltRewardsTotal()</a> - Method in class com.bilt.pos.session.basket.<a href="com/bilt/pos/session/basket/Basket.html" title="class in com.bilt.pos.session.basket">Basket</a></dt>
-<dd>
-<div class="block">Value of the Bilt rewards the terminal spent inside the payments (implicit loyalty); populated
- during payment.</div>
-</dd>
 <dt><a href="com/bilt/pos/widget/Rendering.html#getBody()" class="member-name-link">getBody()</a> - Method in class com.bilt.pos.widget.<a href="com/bilt/pos/widget/Rendering.html" title="class in com.bilt.pos.widget">Rendering</a></dt>
 <dd>
 <div class="block">Supporting copy, or <code>null</code>.</div>
@@ -2482,7 +2338,7 @@ loadScripts(document, 'script');</script>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/payment/CardPaymentResult.html#getCardAmount()" class="member-name-link">getCardAmount()</a> - Method in class com.bilt.pos.session.payment.<a href="com/bilt/pos/session/payment/CardPaymentResult.html" title="class in com.bilt.pos.session.payment">CardPaymentResult</a></dt>
 <dd>
-<div class="block">The part of <a href="com/bilt/pos/session/payment/CardPaymentResult.html#getAmount()"><code>CardPaymentResult.getAmount()</code></a> the card paid: the amount less <a href="com/bilt/pos/session/payment/CardPaymentResult.html#getBiltRewardsAmount()"><code>CardPaymentResult.getBiltRewardsAmount()</code></a>.</div>
+<div class="block">The part of <a href="com/bilt/pos/session/payment/CardPaymentResult.html#getAmount()"><code>CardPaymentResult.getAmount()</code></a> the card paid: the amount less <a href="com/bilt/pos/session/payment/CardPaymentResult.html#getPointRedemptionAmount()"><code>CardPaymentResult.getPointRedemptionAmount()</code></a>.</div>
 </dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementResult.html#getCardAmountCharged()" class="member-name-link">getCardAmountCharged()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementResult.html" title="class in com.bilt.pos.session.settlement">SettlementResult</a></dt>
 <dd>
@@ -2503,7 +2359,7 @@ loadScripts(document, 'script');</script>
 <dt><a href="com/bilt/pos/session/settlement/PartialCardApproval.html#getCardPayments()" class="member-name-link">getCardPayments()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PartialCardApproval.html" title="class in com.bilt.pos.session.settlement">PartialCardApproval</a></dt>
 <dd>
 <div class="block">The card payments this settlement committed so far, in order, this partial one last unless it
- was a Bilt rewards payment (<a href="com/bilt/pos/session/settlement/PartialCardApproval.html#isBiltRewards()"><code>PartialCardApproval.isBiltRewards()</code></a>): rewards payments are not card payments
+ was a point redemption (<a href="com/bilt/pos/session/settlement/PartialCardApproval.html#isPointRedemption()"><code>PartialCardApproval.isPointRedemption()</code></a>): point redemptions are not card payments
  and are never listed.</div>
 </dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementOptions.html#getCardPayments()" class="member-name-link">getCardPayments()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementOptions.html" title="class in com.bilt.pos.session.settlement">SettlementOptions</a></dt>
@@ -3056,7 +2912,9 @@ loadScripts(document, 'script');</script>
 </dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementResult.html#getLoyaltyRefundedAmount()" class="member-name-link">getLoyaltyRefundedAmount()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementResult.html" title="class in com.bilt.pos.session.settlement">SettlementResult</a></dt>
 <dd>
-<div class="block">Monetary value restored by loyalty refund movements.</div>
+<div class="block">Monetary value restored by loyalty refund movements: point redemption refunds of both kinds
+ (<a href="com/bilt/pos/session/settlement/SettlementResult.html#getPointRedemptionRefundedAmount()"><code>SettlementResult.getPointRedemptionRefundedAmount()</code></a>, the points part of card refunds included) and
+ rebate refunds.</div>
 </dd>
 <dt><a href="com/bilt/pos/session/TransactionStatusResult.html#getLoyaltyResponse()" class="member-name-link">getLoyaltyResponse()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/TransactionStatusResult.html" title="class in com.bilt.pos.session">TransactionStatusResult</a></dt>
 <dd>
@@ -3103,6 +2961,10 @@ loadScripts(document, 'script');</script>
 </dd>
 <dt><a href="com/bilt/pos/session/settlement/OriginalSaleRecord.html#getMemberId()" class="member-name-link">getMemberId()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/OriginalSaleRecord.html" title="class in com.bilt.pos.session.settlement">OriginalSaleRecord</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemptionRecord.html#getMemberId()" class="member-name-link">getMemberId()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemptionRecord.html" title="class in com.bilt.pos.session.settlement">PointRedemptionRecord</a></dt>
+<dd>
+<div class="block">The member a loyalty redemption is refunded for; <code>null</code> for a payment.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/settlement/RefundAllocation.html#getMemberId()" class="member-name-link">getMemberId()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/RefundAllocation.html" title="class in com.bilt.pos.session.settlement">RefundAllocation</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementMovement.html#getMemberId()" class="member-name-link">getMemberId()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementMovement.html" title="class in com.bilt.pos.session.settlement">SettlementMovement</a></dt>
@@ -3352,6 +3214,106 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Monetary value of redeemed points; populated during payment.</div>
 </dd>
+<dt><a href="com/bilt/pos/session/settlement/PartialCardApproval.html#getPointRedemption()" class="member-name-link">getPointRedemption()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PartialCardApproval.html" title="class in com.bilt.pos.session.settlement">PartialCardApproval</a></dt>
+<dd>
+<div class="block">This partial payment when points paid all of it (the terminal's points leg, with no card in
+ it), as a <a href="com/bilt/pos/session/settlement/PointRedemptionSource.html#PAYMENT"><code>PointRedemptionSource.PAYMENT</code></a> redemption; else <code>null</code>.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/payment/CardPaymentResult.html#getPointRedemptionAmount()" class="member-name-link">getPointRedemptionAmount()</a> - Method in class com.bilt.pos.session.payment.<a href="com/bilt/pos/session/payment/CardPaymentResult.html" title="class in com.bilt.pos.session.payment">CardPaymentResult</a></dt>
+<dd>
+<div class="block">The part of <a href="com/bilt/pos/session/payment/CardPaymentResult.html#getAmount()"><code>CardPaymentResult.getAmount()</code></a> the terminal paid with points, as it reported it in <code>
+ pointRedemptionAmount</code>; zero when the card paid it all.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/CardPaymentRecord.html#getPointRedemptionAmount()" class="member-name-link">getPointRedemptionAmount()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/CardPaymentRecord.html" title="class in com.bilt.pos.session.settlement">CardPaymentRecord</a></dt>
+<dd>
+<div class="block">The part of <a href="com/bilt/pos/session/settlement/CardPaymentRecord.html#getAmount()"><code>CardPaymentRecord.getAmount()</code></a> paid with points (<a href="com/bilt/pos/session/payment/CardPaymentResult.html#getPointRedemptionAmount()"><code>CardPaymentResult.getPointRedemptionAmount()</code></a>), or <code>null</code> when the card paid it all or it
+ was not recorded.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/PartialCardApproval.html#getPointRedemptionAmount()" class="member-name-link">getPointRedemptionAmount()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PartialCardApproval.html" title="class in com.bilt.pos.session.settlement">PartialCardApproval</a></dt>
+<dd>
+<div class="block">The part of <a href="com/bilt/pos/session/settlement/PartialCardApproval.html#getApproved()"><code>PartialCardApproval.getApproved()</code></a> the terminal paid with points; zero when it was all card.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/RefundAllocation.html#getPointRedemptionAmount()" class="member-name-link">getPointRedemptionAmount()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/RefundAllocation.html" title="class in com.bilt.pos.session.settlement">RefundAllocation</a></dt>
+<dd>
+<div class="block">The whole amount of the point redemption this allocation returns, when its record knew it;
+ <code>null</code> otherwise and for every other type.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/SettlementMovement.html#getPointRedemptionAmount()" class="member-name-link">getPointRedemptionAmount()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementMovement.html" title="class in com.bilt.pos.session.settlement">SettlementMovement</a></dt>
+<dd>
+<div class="block">The part of <a href="com/bilt/pos/session/settlement/SettlementMovement.html#getAmount()"><code>SettlementMovement.getAmount()</code></a> that was points, not card money, or <code>null</code> when none
+ was.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/SettlementResult.html#getPointRedemptionAmount()" class="member-name-link">getPointRedemptionAmount()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementResult.html" title="class in com.bilt.pos.session.settlement">SettlementResult</a></dt>
+<dd>
+<div class="block">Money value of every point redemption in this settlement: the explicit loyalty redemption
+ (<a href="com/bilt/pos/session/settlement/SettlementResult.html#getPointsMonetaryValue()"><code>SettlementResult.getPointsMonetaryValue()</code></a>), the points the terminal spent as payments of their own,
+ and the points part of every card payment (<a href="com/bilt/pos/session/payment/CardPaymentResult.html#getPointRedemptionAmount()"><code>CardPaymentResult.getPointRedemptionAmount()</code></a>); zero when none.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/TenderMovement.html#getPointRedemptionAmount()" class="member-name-link">getPointRedemptionAmount()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/TenderMovement.html" title="class in com.bilt.pos.session">TenderMovement</a></dt>
+<dd>
+<div class="block">The part of <a href="com/bilt/pos/session/TenderMovement.html#getAmount()"><code>TenderMovement.getAmount()</code></a> that went back as points: on a card leg, the points part of a
+ card payment the terminal spent points inside; on a <a href="com/bilt/pos/session/TenderType.html#POINT_REDEMPTION"><code>TenderType.POINT_REDEMPTION</code></a> leg,
+ the whole amount.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/SettlementResult.html#getPointRedemptionRefundedAmount()" class="member-name-link">getPointRedemptionRefundedAmount()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementResult.html" title="class in com.bilt.pos.session.settlement">SettlementResult</a></dt>
+<dd>
+<div class="block">Total of points returned during this settlement: every <a href="com/bilt/pos/session/settlement/RefundAllocation.html#pointRedemption(java.math.BigDecimal,com.bilt.pos.session.settlement.PointRedemptionRecord)"><code>RefundAllocation.pointRedemption(java.math.BigDecimal, PointRedemptionRecord)</code></a> allocation, of
+ either kind, and the points part a card refund reported returning.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/RefundResult.html#getPointRedemptionRefunds()" class="member-name-link">getPointRedemptionRefunds()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/RefundResult.html" title="class in com.bilt.pos.session">RefundResult</a></dt>
+<dd>
+<div class="block">Every point redemption this call refunded: the points the terminal took as payments of their
+ own, after the card payments, each with the terminal's own reference.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/VoidResult.html#getPointRedemptionReversals()" class="member-name-link">getPointRedemptionReversals()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/VoidResult.html" title="class in com.bilt.pos.session">VoidResult</a></dt>
+<dd>
+<div class="block">Every point redemption this call reversed, in the order the requests were sent: the points the
+ terminal took as payments of their own, then the explicit loyalty redemption.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/OriginalSaleRecord.html#getPointRedemptions()" class="member-name-link">getPointRedemptions()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/OriginalSaleRecord.html" title="class in com.bilt.pos.session.settlement">OriginalSaleRecord</a></dt>
+<dd>
+<div class="block">The sale's point redemptions of both kinds; empty when it had none.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/SettlementResult.html#getPointRedemptions()" class="member-name-link">getPointRedemptions()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementResult.html" title="class in com.bilt.pos.session.settlement">SettlementResult</a></dt>
+<dd>
+<div class="block">Every point redemption this settlement made and kept, of both kinds: the explicit loyalty
+ redemption first (<a href="com/bilt/pos/session/settlement/PointRedemptionSource.html#LOYALTY"><code>PointRedemptionSource.LOYALTY</code></a>), then the points the terminal spent as
+ payments of their own (<a href="com/bilt/pos/session/settlement/PointRedemptionSource.html#PAYMENT"><code>PointRedemptionSource.PAYMENT</code></a>), in the order they were made;
+ empty when none.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/ReversalContext.html#getPointRedemptionSource()" class="member-name-link">getPointRedemptionSource()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/ReversalContext.html" title="class in com.bilt.pos.session">ReversalContext</a></dt>
+<dd>
+<div class="block">How the <a href="com/bilt/pos/session/ReversalStep.html#REDEMPTION"><code>ReversalStep.REDEMPTION</code></a> about to be sent was made: <code>LOYALTY</code> for the
+ explicit redemption (<code>LoyaltyRequest</code> <code>RedemptionRefund</code>), <code>PAYMENT</code> for
+ points the terminal spent as a payment (<code>ReversalRequest</code> or <code>
+ PaymentRequest(Refund)</code>).</div>
+</dd>
+<dt><a href="com/bilt/pos/session/ReversedMovement.html#getPointRedemptionSource()" class="member-name-link">getPointRedemptionSource()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/ReversedMovement.html" title="class in com.bilt.pos.session">ReversedMovement</a></dt>
+<dd>
+<div class="block">How a reversed <a href="com/bilt/pos/session/ReversalStep.html#REDEMPTION"><code>ReversalStep.REDEMPTION</code></a> was made: <code>LOYALTY</code> for the explicit
+ redemption, <code>PAYMENT</code> for points the terminal spent as a payment.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/SessionError.html#getPointRedemptionSource()" class="member-name-link">getPointRedemptionSource()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/SessionError.html" title="class in com.bilt.pos.session">SessionError</a></dt>
+<dd>
+<div class="block">For the error a <a href="com/bilt/pos/session/ReversalFlow.html#onError(java.util.function.BiFunction)"><code>ReversalFlow.onError(java.util.function.BiFunction&lt;com.bilt.pos.session.ReversalStep, com.bilt.pos.session.SessionError, com.bilt.pos.session.ReversalDecision&gt;)</code></a> handler receives when a <a href="com/bilt/pos/session/ReversalStep.html#REDEMPTION"><code>ReversalStep.REDEMPTION</code></a> leg fails, how that redemption was made: <code>PAYMENT</code> for points
+ the terminal took as a payment (a money leg: aborting is the default), <code>LOYALTY</code> for the
+ explicit redemption (skipped by default when a money leg anchors the void).</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/RefundAllocation.html#getPointRedemptionSource()" class="member-name-link">getPointRedemptionSource()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/RefundAllocation.html" title="class in com.bilt.pos.session.settlement">RefundAllocation</a></dt>
+<dd>
+<div class="block">How the sale took the points a <a href="com/bilt/pos/session/settlement/RefundAllocationType.html#POINT_REDEMPTION"><code>RefundAllocationType.POINT_REDEMPTION</code></a> allocation
+ returns, which decides the terminal request; <code>null</code> for every other type.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/basket/Basket.html#getPointRedemptionTotal()" class="member-name-link">getPointRedemptionTotal()</a> - Method in class com.bilt.pos.session.basket.<a href="com/bilt/pos/session/basket/Basket.html" title="class in com.bilt.pos.session.basket">Basket</a></dt>
+<dd>
+<div class="block">Value of the points the terminal spent as payment (implicit loyalty: points payments and the
+ points part of card payments); populated during payment.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemption.html#getPoints()" class="member-name-link">getPoints()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemption.html" title="class in com.bilt.pos.session.settlement">PointRedemption</a></dt>
+<dd>
+<div class="block">How many points were redeemed, or <code>null</code> when the terminal did not say: a payment reports
+ only their money value.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementMovement.html#getPoints()" class="member-name-link">getPoints()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementMovement.html" title="class in com.bilt.pos.session.settlement">SettlementMovement</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/identity/ShopperContext.html#getPointsBalance()" class="member-name-link">getPointsBalance()</a> - Method in class com.bilt.pos.session.identity.<a href="com/bilt/pos/session/identity/ShopperContext.html" title="class in com.bilt.pos.session.identity">ShopperContext</a></dt>
@@ -3388,10 +3350,6 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Terminal device status (card reader, printer, security), or <code>null</code>.</div>
 </dd>
-<dt><a href="com/bilt/pos/session/payment/BiltRewardsPaymentResult.html#getPoiTransactionId()" class="member-name-link">getPoiTransactionId()</a> - Method in class com.bilt.pos.session.payment.<a href="com/bilt/pos/session/payment/BiltRewardsPaymentResult.html" title="class in com.bilt.pos.session.payment">BiltRewardsPaymentResult</a></dt>
-<dd>
-<div class="block">Terminal reference of this payment, for void and refund, or <code>null</code> if not reported.</div>
-</dd>
 <dt><a href="com/bilt/pos/session/payment/CardPaymentResult.html#getPoiTransactionId()" class="member-name-link">getPoiTransactionId()</a> - Method in class com.bilt.pos.session.payment.<a href="com/bilt/pos/session/payment/CardPaymentResult.html" title="class in com.bilt.pos.session.payment">CardPaymentResult</a></dt>
 <dd>
 <div class="block">Terminal reference of this payment, for void and refund.</div>
@@ -3406,14 +3364,18 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">The original movement's POI transaction ID.</div>
 </dd>
-<dt><a href="com/bilt/pos/session/settlement/BiltRewardsPaymentRecord.html#getPoiTransactionId()" class="member-name-link">getPoiTransactionId()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/BiltRewardsPaymentRecord.html" title="class in com.bilt.pos.session.settlement">BiltRewardsPaymentRecord</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/CardPaymentRecord.html#getPoiTransactionId()" class="member-name-link">getPoiTransactionId()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/CardPaymentRecord.html" title="class in com.bilt.pos.session.settlement">CardPaymentRecord</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/CommittedStep.html#getPoiTransactionId()" class="member-name-link">getPoiTransactionId()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/CommittedStep.html" title="class in com.bilt.pos.session.settlement">CommittedStep</a></dt>
 <dd>
 <div class="block">The terminal's reference for the committed step.</div>
 </dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemption.html#getPoiTransactionId()" class="member-name-link">getPoiTransactionId()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemption.html" title="class in com.bilt.pos.session.settlement">PointRedemption</a></dt>
+<dd>
+<div class="block">Terminal reference of the redemption, for void and refund, or <code>null</code> if not reported.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemptionRecord.html#getPoiTransactionId()" class="member-name-link">getPoiTransactionId()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemptionRecord.html" title="class in com.bilt.pos.session.settlement">PointRedemptionRecord</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementMovement.html#getPoiTransactionId()" class="member-name-link">getPoiTransactionId()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementMovement.html" title="class in com.bilt.pos.session.settlement">SettlementMovement</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementResult.html#getPoiTransactionId()" class="member-name-link">getPoiTransactionId()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementResult.html" title="class in com.bilt.pos.session.settlement">SettlementResult</a></dt>
@@ -3441,17 +3403,17 @@ loadScripts(document, 'script');</script>
  several), for later status checks; see <a href="com/bilt/pos/session/VoidResult.html#getCardReversals()"><code>VoidResult.getCardReversals()</code></a> for every card payment's
  reference and receipts.</div>
 </dd>
-<dt><a href="com/bilt/pos/session/payment/BiltRewardsPaymentResult.html#getPoiTransactionTimestamp()" class="member-name-link">getPoiTransactionTimestamp()</a> - Method in class com.bilt.pos.session.payment.<a href="com/bilt/pos/session/payment/BiltRewardsPaymentResult.html" title="class in com.bilt.pos.session.payment">BiltRewardsPaymentResult</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/payment/CardPaymentResult.html#getPoiTransactionTimestamp()" class="member-name-link">getPoiTransactionTimestamp()</a> - Method in class com.bilt.pos.session.payment.<a href="com/bilt/pos/session/payment/CardPaymentResult.html" title="class in com.bilt.pos.session.payment">CardPaymentResult</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/RefundResult.html#getPoiTransactionTimestamp()" class="member-name-link">getPoiTransactionTimestamp()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/RefundResult.html" title="class in com.bilt.pos.session">RefundResult</a></dt>
 <dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/settlement/BiltRewardsPaymentRecord.html#getPoiTransactionTimestamp()" class="member-name-link">getPoiTransactionTimestamp()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/BiltRewardsPaymentRecord.html" title="class in com.bilt.pos.session.settlement">BiltRewardsPaymentRecord</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/CardPaymentRecord.html#getPoiTransactionTimestamp()" class="member-name-link">getPoiTransactionTimestamp()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/CardPaymentRecord.html" title="class in com.bilt.pos.session.settlement">CardPaymentRecord</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/CommittedStep.html#getPoiTransactionTimestamp()" class="member-name-link">getPoiTransactionTimestamp()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/CommittedStep.html" title="class in com.bilt.pos.session.settlement">CommittedStep</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemption.html#getPoiTransactionTimestamp()" class="member-name-link">getPoiTransactionTimestamp()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemption.html" title="class in com.bilt.pos.session.settlement">PointRedemption</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemptionRecord.html#getPoiTransactionTimestamp()" class="member-name-link">getPoiTransactionTimestamp()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemptionRecord.html" title="class in com.bilt.pos.session.settlement">PointRedemptionRecord</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementMovement.html#getPoiTransactionTimestamp()" class="member-name-link">getPoiTransactionTimestamp()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementMovement.html" title="class in com.bilt.pos.session.settlement">SettlementMovement</a></dt>
 <dd>&nbsp;</dd>
@@ -3581,6 +3543,11 @@ loadScripts(document, 'script');</script>
 </dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementResult.html#getRedeemedRebates()" class="member-name-link">getRedeemedRebates()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementResult.html" title="class in com.bilt.pos.session.settlement">SettlementResult</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/OriginalSaleRecord.html#getRedemptionAmount()" class="member-name-link">getRedemptionAmount()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/OriginalSaleRecord.html" title="class in com.bilt.pos.session.settlement">OriginalSaleRecord</a></dt>
+<dd>
+<div class="block">The money value of the explicit loyalty redemption, or <code>null</code> when the record does not
+ know it (a record built before it was kept).</div>
+</dd>
 <dt><a href="com/bilt/pos/session/settlement/OriginalSaleRecord.html#getRedemptionPoiTransactionId()" class="member-name-link">getRedemptionPoiTransactionId()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/OriginalSaleRecord.html" title="class in com.bilt.pos.session.settlement">OriginalSaleRecord</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementResult.html#getRedemptionPoiTransactionId()" class="member-name-link">getRedemptionPoiTransactionId()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementResult.html" title="class in com.bilt.pos.session.settlement">SettlementResult</a></dt>
@@ -3619,7 +3586,7 @@ loadScripts(document, 'script');</script>
 <dt><a href="com/bilt/pos/session/RefundResult.html#getRefundedAmountByTender()" class="member-name-link">getRefundedAmountByTender()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/RefundResult.html" title="class in com.bilt.pos.session">RefundResult</a></dt>
 <dd>
 <div class="block">The amount each money tender leg of this call returned, in the order the legs were sent: one
- entry per card payment, one per Bilt rewards payment and one for a stored value payment.</div>
+ entry per card payment, one per point redemption and one for a stored value payment.</div>
 </dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementOptions.html#getRefunds()" class="member-name-link">getRefunds()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementOptions.html" title="class in com.bilt.pos.session.settlement">SettlementOptions</a></dt>
 <dd>
@@ -3655,12 +3622,13 @@ loadScripts(document, 'script');</script>
 </dd>
 <dt><a href="com/bilt/pos/session/VoidResult.html#getReversedAmount()" class="member-name-link">getReversedAmount()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/VoidResult.html" title="class in com.bilt.pos.session">VoidResult</a></dt>
 <dd>
-<div class="block">Amount reversed by this call's money tender legs: the sum of <a href="com/bilt/pos/session/VoidResult.html#getReversedAmountByTender()"><code>VoidResult.getReversedAmountByTender()</code></a>.</div>
+<div class="block">Amount reversed by this call's money tender legs, point redemptions included: the sum of <a href="com/bilt/pos/session/VoidResult.html#getReversedAmountByTender()"><code>VoidResult.getReversedAmountByTender()</code></a>.</div>
 </dd>
 <dt><a href="com/bilt/pos/session/VoidResult.html#getReversedAmountByTender()" class="member-name-link">getReversedAmountByTender()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/VoidResult.html" title="class in com.bilt.pos.session">VoidResult</a></dt>
 <dd>
 <div class="block">The amount each money tender leg of this call returned, in the order the legs were sent: one
- entry per card payment, one per Bilt rewards payment and one for a stored value payment.</div>
+ entry per card payment, one per point redemption (the explicit loyalty redemption included) and
+ one for a stored value payment.</div>
 </dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementMovement.html#getReversedMovement()" class="member-name-link">getReversedMovement()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementMovement.html" title="class in com.bilt.pos.session.settlement">SettlementMovement</a></dt>
 <dd>
@@ -3804,6 +3772,14 @@ loadScripts(document, 'script');</script>
 <dt><a href="com/bilt/pos/session/identity/VasData.html#getSource()" class="member-name-link">getSource()</a> - Method in class com.bilt.pos.session.identity.<a href="com/bilt/pos/session/identity/VasData.html" title="class in com.bilt.pos.session.identity">VasData</a></dt>
 <dd>
 <div class="block">Wallet that supplied the pass, e.g.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemption.html#getSource()" class="member-name-link">getSource()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemption.html" title="class in com.bilt.pos.session.settlement">PointRedemption</a></dt>
+<dd>
+<div class="block">Whether the loyalty step or a payment redeemed the points.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemptionRecord.html#getSource()" class="member-name-link">getSource()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemptionRecord.html" title="class in com.bilt.pos.session.settlement">PointRedemptionRecord</a></dt>
+<dd>
+<div class="block">How the sale took the points: the request a void or refund sends depends on it.</div>
 </dd>
 <dt><a href="com/bilt/pos/display/DisplayPayload.html#getStandby()" class="member-name-link">getStandby()</a> - Method in class com.bilt.pos.display.<a href="com/bilt/pos/display/DisplayPayload.html" title="class in com.bilt.pos.display">DisplayPayload</a></dt>
 <dd>
@@ -4291,8 +4267,6 @@ loadScripts(document, 'script');</script>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/SessionContextSnapshot.html#hashCode()" class="member-name-link">hashCode()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/SessionContextSnapshot.html" title="class in com.bilt.pos.session">SessionContextSnapshot</a></dt>
 <dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/settlement/BiltRewardsPaymentRecord.html#hashCode()" class="member-name-link">hashCode()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/BiltRewardsPaymentRecord.html" title="class in com.bilt.pos.session.settlement">BiltRewardsPaymentRecord</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/CardPayment.html#hashCode()" class="member-name-link">hashCode()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/CardPayment.html" title="class in com.bilt.pos.session.settlement">CardPayment</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/CardPaymentRecord.html#hashCode()" class="member-name-link">hashCode()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/CardPaymentRecord.html" title="class in com.bilt.pos.session.settlement">CardPaymentRecord</a></dt>
@@ -4300,6 +4274,8 @@ loadScripts(document, 'script');</script>
 <dt><a href="com/bilt/pos/session/settlement/ExternalPayment.html#hashCode()" class="member-name-link">hashCode()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/ExternalPayment.html" title="class in com.bilt.pos.session.settlement">ExternalPayment</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/OriginalSaleRecord.html#hashCode()" class="member-name-link">hashCode()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/OriginalSaleRecord.html" title="class in com.bilt.pos.session.settlement">OriginalSaleRecord</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemptionRecord.html#hashCode()" class="member-name-link">hashCode()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemptionRecord.html" title="class in com.bilt.pos.session.settlement">PointRedemptionRecord</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/RefundAllocation.html#hashCode()" class="member-name-link">hashCode()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/RefundAllocation.html" title="class in com.bilt.pos.session.settlement">RefundAllocation</a></dt>
 <dd>&nbsp;</dd>
@@ -4519,10 +4495,6 @@ loadScripts(document, 'script');</script>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/media/service/ActionOutcome.html#isAccepted()" class="member-name-link">isAccepted()</a> - Method in class com.bilt.pos.media.service.<a href="com/bilt/pos/media/service/ActionOutcome.html" title="class in com.bilt.pos.media.service">ActionOutcome</a></dt>
 <dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/settlement/PartialCardApproval.html#isBiltRewards()" class="member-name-link">isBiltRewards()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PartialCardApproval.html" title="class in com.bilt.pos.session.settlement">PartialCardApproval</a></dt>
-<dd>
-<div class="block">Whether this partial payment was a Bilt rewards payment rather than a card payment.</div>
-</dd>
 <dt><a href="com/bilt/pos/session/basket/BasketLineItem.html#isCredit()" class="member-name-link">isCredit()</a> - Method in class com.bilt.pos.session.basket.<a href="com/bilt/pos/session/basket/BasketLineItem.html" title="class in com.bilt.pos.session.basket">BasketLineItem</a></dt>
 <dd>
 <div class="block">Whether this is a register-originated credit rather than a return.</div>
@@ -4560,6 +4532,10 @@ loadScripts(document, 'script');</script>
 <dt><a href="com/bilt/pos/widget/Widget.html#isPaused()" class="member-name-link">isPaused()</a> - Method in interface com.bilt.pos.widget.<a href="com/bilt/pos/widget/Widget.html" title="interface in com.bilt.pos.widget">Widget</a></dt>
 <dd>
 <div class="block">Whether <a href="com/bilt/pos/widget/Widget.html#pause()"><code>Widget.pause()</code></a> is in effect.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/PartialCardApproval.html#isPointRedemption()" class="member-name-link">isPointRedemption()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PartialCardApproval.html" title="class in com.bilt.pos.session.settlement">PartialCardApproval</a></dt>
+<dd>
+<div class="block">Whether this partial payment was a point redemption rather than a card payment.</div>
 </dd>
 <dt><a href="com/bilt/pos/session/TransactionStatusOptions.html#isReceiptReprint()" class="member-name-link">isReceiptReprint()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/TransactionStatusOptions.html" title="class in com.bilt.pos.session">TransactionStatusOptions</a></dt>
 <dd>
@@ -4735,6 +4711,15 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Who handles loyalty: the SDK's loyalty steps, the terminal during the card payment, or
  nobody.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemptionRecord.html#loyalty(java.lang.String,java.time.Instant,java.math.BigDecimal,java.lang.String)" class="member-name-link">loyalty(String, Instant, BigDecimal, String)</a> - Static method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemptionRecord.html" title="class in com.bilt.pos.session.settlement">PointRedemptionRecord</a></dt>
+<dd>
+<div class="block">An explicit loyalty redemption, refunded for <code>memberId</code>.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemptionSource.html#LOYALTY" class="member-name-link">LOYALTY</a> - Enum constant in enum class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemptionSource.html" title="enum class in com.bilt.pos.session.settlement">PointRedemptionSource</a></dt>
+<dd>
+<div class="block">The settlement's own loyalty redemption (explicit loyalty, Nexo <code>LoyaltyRequest</code> <code>
+ Redemption</code>).</div>
 </dd>
 <dt><a href="com/bilt/pos/session/SessionErrorCode.html#LOYALTY_UNAVAILABLE" class="member-name-link">LOYALTY_UNAVAILABLE</a> - Enum constant in enum class com.bilt.pos.session.<a href="com/bilt/pos/session/SessionErrorCode.html" title="enum class in com.bilt.pos.session">SessionErrorCode</a></dt>
 <dd>
@@ -5354,6 +5339,16 @@ loadScripts(document, 'script');</script>
 </dd>
 <dt><a href="com/bilt/pos/media/RetailMedia.html#pause-and-resume-heading" class="search-tag-link">Pause and resume</a> - Search tag in class com.bilt.pos.media.RetailMedia</dt>
 <dd>Section</dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemptionRecord.html#payment(java.lang.String,java.time.Instant,java.math.BigDecimal)" class="member-name-link">payment(String, Instant, BigDecimal)</a> - Static method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemptionRecord.html" title="class in com.bilt.pos.session.settlement">PointRedemptionRecord</a></dt>
+<dd>
+<div class="block">Points the terminal spent as a payment of their own.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemptionSource.html#PAYMENT" class="member-name-link">PAYMENT</a> - Enum constant in enum class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemptionSource.html" title="enum class in com.bilt.pos.session.settlement">PointRedemptionSource</a></dt>
+<dd>
+<div class="block">Points the terminal spent as a payment of their own (implicit loyalty with multi-tender on: a
+ <code>Partial</code> Payment response whose <code>pointRedemptionAmount</code> is all of its authorized
+ amount).</div>
+</dd>
 <dt><a href="com/bilt/pos/session/identity/CardAcquisitionResult.Builder.html#paymentBrand(java.lang.String)" class="member-name-link">paymentBrand(String)</a> - Method in class com.bilt.pos.session.identity.<a href="com/bilt/pos/session/identity/CardAcquisitionResult.Builder.html" title="class in com.bilt.pos.session.identity">CardAcquisitionResult.Builder</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/payment/CardPaymentResult.Builder.html#paymentBrand(java.lang.String)" class="member-name-link">paymentBrand(String)</a> - Method in class com.bilt.pos.session.payment.<a href="com/bilt/pos/session/payment/CardPaymentResult.Builder.html" title="class in com.bilt.pos.session.payment">CardPaymentResult.Builder</a></dt>
@@ -5540,6 +5535,12 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Terminal redeems points/rewards for monetary value.</div>
 </dd>
+<dt><a href="com/bilt/pos/session/TenderType.html#POINT_REDEMPTION" class="member-name-link">POINT_REDEMPTION</a> - Enum constant in enum class com.bilt.pos.session.<a href="com/bilt/pos/session/TenderType.html" title="enum class in com.bilt.pos.session">TenderType</a></dt>
+<dd>
+<div class="block">Points the member redeemed for money, returned on the terminal: an explicit redemption (the
+ settlement's own loyalty <code>Redemption</code> step) or points the terminal spent inside a payment
+ (implicit loyalty, reported as <code>pointRedemptionAmount</code>).</div>
+</dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementStep.html#POINT_REDEMPTION_REFUND" class="member-name-link">POINT_REDEMPTION_REFUND</a> - Enum constant in enum class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementStep.html" title="enum class in com.bilt.pos.session.settlement">SettlementStep</a></dt>
 <dd>
 <div class="block">Terminal reverses a prior point/reward redemption.</div>
@@ -5552,19 +5553,83 @@ loadScripts(document, 'script');</script>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/basket/Basket.Builder.html#pointDiscountTotal(java.math.BigDecimal)" class="member-name-link">pointDiscountTotal(BigDecimal)</a> - Method in class com.bilt.pos.session.basket.<a href="com/bilt/pos/session/basket/Basket.Builder.html" title="class in com.bilt.pos.session.basket">Basket.Builder</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/PartialCardApproval.Builder.html#pointRedemption(com.bilt.pos.session.settlement.PointRedemption)" class="member-name-link">pointRedemption(PointRedemption)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PartialCardApproval.Builder.html" title="class in com.bilt.pos.session.settlement">PartialCardApproval.Builder</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/RefundAllocation.html#pointRedemption(java.math.BigDecimal,com.bilt.pos.session.settlement.OriginalSaleRecord)" class="member-name-link">pointRedemption(BigDecimal, OriginalSaleRecord)</a> - Static method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/RefundAllocation.html" title="class in com.bilt.pos.session.settlement">RefundAllocation</a></dt>
 <dd>
-<div class="block">Refund a prior points/rewards redemption from a persisted original sale record.</div>
+<div class="block"><a href="com/bilt/pos/session/settlement/RefundAllocation.html#pointRedemption(java.math.BigDecimal,com.bilt.pos.session.settlement.PointRedemptionRecord)"><code>RefundAllocation.pointRedemption(BigDecimal, PointRedemptionRecord)</code></a> against a persisted original sale
+ record, which must hold exactly one point redemption of either kind (<a href="com/bilt/pos/session/settlement/OriginalSaleRecord.html#getPointRedemptions()"><code>OriginalSaleRecord.getPointRedemptions()</code></a>); with several, pick one and use the per-record
+ overload.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/RefundAllocation.html#pointRedemption(java.math.BigDecimal,com.bilt.pos.session.settlement.PointRedemptionRecord)" class="member-name-link">pointRedemption(BigDecimal, PointRedemptionRecord)</a> - Static method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/RefundAllocation.html" title="class in com.bilt.pos.session.settlement">RefundAllocation</a></dt>
+<dd>
+<div class="block">Refund of a point redemption of the original sale, the main entry point for both kinds: the
+ record says how the sale took the points, and so which terminal request returns them.</div>
 </dd>
 <dt><a href="com/bilt/pos/session/settlement/RefundAllocation.html#pointRedemption(java.math.BigDecimal,java.lang.String,java.time.Instant,java.lang.String)" class="member-name-link">pointRedemption(BigDecimal, String, Instant, String)</a> - Static method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/RefundAllocation.html" title="class in com.bilt.pos.session.settlement">RefundAllocation</a></dt>
 <dd>
-<div class="block">Refund a prior points/rewards redemption by original POI transaction reference.</div>
+<div class="block">Refund of an explicit loyalty redemption by its POI reference, as <a href="com/bilt/pos/session/settlement/RefundAllocation.html#pointRedemption(java.math.BigDecimal,com.bilt.pos.session.settlement.PointRedemptionRecord)"><code>RefundAllocation.pointRedemption(BigDecimal, PointRedemptionRecord)</code></a> does for a <a href="com/bilt/pos/session/settlement/PointRedemptionRecord.html#loyalty(java.lang.String,java.time.Instant,java.math.BigDecimal,java.lang.String)"><code>PointRedemptionRecord.loyalty(java.lang.String, java.time.Instant, java.math.BigDecimal, java.lang.String)</code></a> record of unknown amount.</div>
 </dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemption.html" class="type-name-link" title="class in com.bilt.pos.session.settlement">PointRedemption</a> - Class in <a href="com/bilt/pos/session/settlement/package-summary.html">com.bilt.pos.session.settlement</a></dt>
+<dd>
+<div class="block">One point redemption a settlement made: points the member redeemed for money, whichever way the
+ sale took them (<a href="com/bilt/pos/session/settlement/PointRedemption.html#getSource()"><code>PointRedemption.getSource()</code></a>).</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemption.Builder.html" class="type-name-link" title="class in com.bilt.pos.session.settlement">PointRedemption.Builder</a> - Class in <a href="com/bilt/pos/session/settlement/package-summary.html">com.bilt.pos.session.settlement</a></dt>
+<dd>
+<div class="block">Builder for <a href="com/bilt/pos/session/settlement/PointRedemption.html" title="class in com.bilt.pos.session.settlement"><code>PointRedemption</code></a>.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/payment/CardPaymentResult.Builder.html#pointRedemptionAmount(java.math.BigDecimal)" class="member-name-link">pointRedemptionAmount(BigDecimal)</a> - Method in class com.bilt.pos.session.payment.<a href="com/bilt/pos/session/payment/CardPaymentResult.Builder.html" title="class in com.bilt.pos.session.payment">CardPaymentResult.Builder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/CardPaymentRecord.Builder.html#pointRedemptionAmount(java.math.BigDecimal)" class="member-name-link">pointRedemptionAmount(BigDecimal)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/CardPaymentRecord.Builder.html" title="class in com.bilt.pos.session.settlement">CardPaymentRecord.Builder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/PartialCardApproval.Builder.html#pointRedemptionAmount(java.math.BigDecimal)" class="member-name-link">pointRedemptionAmount(BigDecimal)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PartialCardApproval.Builder.html" title="class in com.bilt.pos.session.settlement">PartialCardApproval.Builder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/RefundAllocation.Builder.html#pointRedemptionAmount(java.math.BigDecimal)" class="member-name-link">pointRedemptionAmount(BigDecimal)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/RefundAllocation.Builder.html" title="class in com.bilt.pos.session.settlement">RefundAllocation.Builder</a></dt>
+<dd>
+<div class="block">The whole amount of the point redemption, when known.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/SettlementMovement.Builder.html#pointRedemptionAmount(java.math.BigDecimal)" class="member-name-link">pointRedemptionAmount(BigDecimal)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementMovement.Builder.html" title="class in com.bilt.pos.session.settlement">SettlementMovement.Builder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/SettlementResult.Builder.html#pointRedemptionAmount(java.math.BigDecimal)" class="member-name-link">pointRedemptionAmount(BigDecimal)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementResult.Builder.html" title="class in com.bilt.pos.session.settlement">SettlementResult.Builder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/TenderMovement.Builder.html#pointRedemptionAmount(java.math.BigDecimal)" class="member-name-link">pointRedemptionAmount(BigDecimal)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/TenderMovement.Builder.html" title="class in com.bilt.pos.session">TenderMovement.Builder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemptionRecord.html" class="type-name-link" title="class in com.bilt.pos.session.settlement">PointRedemptionRecord</a> - Class in <a href="com/bilt/pos/session/settlement/package-summary.html">com.bilt.pos.session.settlement</a></dt>
+<dd>
+<div class="block">Persistable reference for voiding or refunding one point redemption of an original sale.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/SettlementResult.Builder.html#pointRedemptionRefundedAmount(java.math.BigDecimal)" class="member-name-link">pointRedemptionRefundedAmount(BigDecimal)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementResult.Builder.html" title="class in com.bilt.pos.session.settlement">SettlementResult.Builder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/RefundResult.Builder.html#pointRedemptionRefunds(java.util.List)" class="member-name-link">pointRedemptionRefunds(List&lt;TenderMovement&gt;)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/RefundResult.Builder.html" title="class in com.bilt.pos.session">RefundResult.Builder</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/payment/PointRedemptionResult.html" class="type-name-link" title="class in com.bilt.pos.session.payment">PointRedemptionResult</a> - Class in <a href="com/bilt/pos/session/payment/package-summary.html">com.bilt.pos.session.payment</a></dt>
 <dd>
 <div class="block">Result of the point/reward redemption step, delivered to <code>onPointsRedeemed</code>.</div>
 </dd>
 <dt><a href="com/bilt/pos/session/payment/PointRedemptionResult.html#%3Cinit%3E(int,java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal,int)" class="member-name-link">PointRedemptionResult(int, BigDecimal, BigDecimal, BigDecimal, int)</a> - Constructor for class com.bilt.pos.session.payment.<a href="com/bilt/pos/session/payment/PointRedemptionResult.html" title="class in com.bilt.pos.session.payment">PointRedemptionResult</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/VoidResult.Builder.html#pointRedemptionReversals(java.util.List)" class="member-name-link">pointRedemptionReversals(List&lt;TenderMovement&gt;)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/VoidResult.Builder.html" title="class in com.bilt.pos.session">VoidResult.Builder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/SettlementResult.Builder.html#pointRedemptions(java.util.List)" class="member-name-link">pointRedemptions(List&lt;PointRedemption&gt;)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementResult.Builder.html" title="class in com.bilt.pos.session.settlement">SettlementResult.Builder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/OriginalSaleRecord.Builder.html#pointRedemptions(java.util.List)" class="member-name-link">pointRedemptions(List&lt;PointRedemptionRecord&gt;)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/OriginalSaleRecord.Builder.html" title="class in com.bilt.pos.session.settlement">OriginalSaleRecord.Builder</a></dt>
+<dd>
+<div class="block">The sale's point redemptions, as <a href="com/bilt/pos/session/settlement/OriginalSaleRecord.Builder.html#addPointRedemption(com.bilt.pos.session.settlement.PointRedemptionRecord)"><code>OriginalSaleRecord.Builder.addPointRedemption(PointRedemptionRecord)</code></a> adds
+ each.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/RefundAllocation.Builder.html#pointRedemptionSource(com.bilt.pos.session.settlement.PointRedemptionSource)" class="member-name-link">pointRedemptionSource(PointRedemptionSource)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/RefundAllocation.Builder.html" title="class in com.bilt.pos.session.settlement">RefundAllocation.Builder</a></dt>
+<dd>
+<div class="block">How the sale took the points of a <a href="com/bilt/pos/session/settlement/RefundAllocationType.html#POINT_REDEMPTION"><code>RefundAllocationType.POINT_REDEMPTION</code></a> allocation;
+ <a href="com/bilt/pos/session/settlement/PointRedemptionSource.html#LOYALTY"><code>PointRedemptionSource.LOYALTY</code></a> when not set.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemptionSource.html" class="type-name-link" title="enum class in com.bilt.pos.session.settlement">PointRedemptionSource</a> - Enum Class in <a href="com/bilt/pos/session/settlement/package-summary.html">com.bilt.pos.session.settlement</a></dt>
+<dd>
+<div class="block">How a point redemption was made, which decides the terminal request that returns it.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/basket/Basket.Builder.html#pointRedemptionTotal(java.math.BigDecimal)" class="member-name-link">pointRedemptionTotal(BigDecimal)</a> - Method in class com.bilt.pos.session.basket.<a href="com/bilt/pos/session/basket/Basket.Builder.html" title="class in com.bilt.pos.session.basket">Basket.Builder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemption.Builder.html#points(java.lang.Integer)" class="member-name-link">points(Integer)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemption.Builder.html" title="class in com.bilt.pos.session.settlement">PointRedemption.Builder</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementMovement.Builder.html#points(java.lang.Integer)" class="member-name-link">points(Integer)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementMovement.Builder.html" title="class in com.bilt.pos.session.settlement">SettlementMovement.Builder</a></dt>
 <dd>&nbsp;</dd>
@@ -5588,15 +5653,13 @@ loadScripts(document, 'script');</script>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/receipt/ReceiptDataType.html#poiSerialNumber" class="member-name-link">poiSerialNumber</a> - Variable in class com.bilt.pos.receipt.<a href="com/bilt/pos/receipt/ReceiptDataType.html" title="class in com.bilt.pos.receipt">ReceiptDataType</a></dt>
 <dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/payment/BiltRewardsPaymentResult.Builder.html#poiTransactionId(java.lang.String)" class="member-name-link">poiTransactionId(String)</a> - Method in class com.bilt.pos.session.payment.<a href="com/bilt/pos/session/payment/BiltRewardsPaymentResult.Builder.html" title="class in com.bilt.pos.session.payment">BiltRewardsPaymentResult.Builder</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/payment/CardPaymentResult.Builder.html#poiTransactionId(java.lang.String)" class="member-name-link">poiTransactionId(String)</a> - Method in class com.bilt.pos.session.payment.<a href="com/bilt/pos/session/payment/CardPaymentResult.Builder.html" title="class in com.bilt.pos.session.payment">CardPaymentResult.Builder</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/RefundResult.Builder.html#poiTransactionId(java.lang.String)" class="member-name-link">poiTransactionId(String)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/RefundResult.Builder.html" title="class in com.bilt.pos.session">RefundResult.Builder</a></dt>
 <dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/settlement/BiltRewardsPaymentRecord.Builder.html#poiTransactionId(java.lang.String)" class="member-name-link">poiTransactionId(String)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/BiltRewardsPaymentRecord.Builder.html" title="class in com.bilt.pos.session.settlement">BiltRewardsPaymentRecord.Builder</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/CardPaymentRecord.Builder.html#poiTransactionId(java.lang.String)" class="member-name-link">poiTransactionId(String)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/CardPaymentRecord.Builder.html" title="class in com.bilt.pos.session.settlement">CardPaymentRecord.Builder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemption.Builder.html#poiTransactionId(java.lang.String)" class="member-name-link">poiTransactionId(String)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemption.Builder.html" title="class in com.bilt.pos.session.settlement">PointRedemption.Builder</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementMovement.Builder.html#poiTransactionId(java.lang.String)" class="member-name-link">poiTransactionId(String)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementMovement.Builder.html" title="class in com.bilt.pos.session.settlement">SettlementMovement.Builder</a></dt>
 <dd>&nbsp;</dd>
@@ -5610,15 +5673,13 @@ loadScripts(document, 'script');</script>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/VoidResult.Builder.html#poiTransactionId(java.lang.String)" class="member-name-link">poiTransactionId(String)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/VoidResult.Builder.html" title="class in com.bilt.pos.session">VoidResult.Builder</a></dt>
 <dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/payment/BiltRewardsPaymentResult.Builder.html#poiTransactionTimestamp(java.time.Instant)" class="member-name-link">poiTransactionTimestamp(Instant)</a> - Method in class com.bilt.pos.session.payment.<a href="com/bilt/pos/session/payment/BiltRewardsPaymentResult.Builder.html" title="class in com.bilt.pos.session.payment">BiltRewardsPaymentResult.Builder</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/payment/CardPaymentResult.Builder.html#poiTransactionTimestamp(java.time.Instant)" class="member-name-link">poiTransactionTimestamp(Instant)</a> - Method in class com.bilt.pos.session.payment.<a href="com/bilt/pos/session/payment/CardPaymentResult.Builder.html" title="class in com.bilt.pos.session.payment">CardPaymentResult.Builder</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/RefundResult.Builder.html#poiTransactionTimestamp(java.time.Instant)" class="member-name-link">poiTransactionTimestamp(Instant)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/RefundResult.Builder.html" title="class in com.bilt.pos.session">RefundResult.Builder</a></dt>
 <dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/settlement/BiltRewardsPaymentRecord.Builder.html#poiTransactionTimestamp(java.time.Instant)" class="member-name-link">poiTransactionTimestamp(Instant)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/BiltRewardsPaymentRecord.Builder.html" title="class in com.bilt.pos.session.settlement">BiltRewardsPaymentRecord.Builder</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/CardPaymentRecord.Builder.html#poiTransactionTimestamp(java.time.Instant)" class="member-name-link">poiTransactionTimestamp(Instant)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/CardPaymentRecord.Builder.html" title="class in com.bilt.pos.session.settlement">CardPaymentRecord.Builder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemption.Builder.html#poiTransactionTimestamp(java.time.Instant)" class="member-name-link">poiTransactionTimestamp(Instant)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemption.Builder.html" title="class in com.bilt.pos.session.settlement">PointRedemption.Builder</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementMovement.Builder.html#poiTransactionTimestamp(java.time.Instant)" class="member-name-link">poiTransactionTimestamp(Instant)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementMovement.Builder.html" title="class in com.bilt.pos.session.settlement">SettlementMovement.Builder</a></dt>
 <dd>&nbsp;</dd>
@@ -5831,7 +5892,16 @@ loadScripts(document, 'script');</script>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/ReversalStep.html#REDEMPTION" class="member-name-link">REDEMPTION</a> - Enum constant in enum class com.bilt.pos.session.<a href="com/bilt/pos/session/ReversalStep.html" title="enum class in com.bilt.pos.session">ReversalStep</a></dt>
 <dd>
-<div class="block">The committed point/reward redemption (Nexo <code>LoyaltyRequest</code> <code>RedemptionRefund</code>).</div>
+<div class="block">A point redemption, of either kind (<a href="com/bilt/pos/session/ReversalContext.html#getPointRedemptionSource()"><code>ReversalContext.getPointRedemptionSource()</code></a> and
+ <a href="com/bilt/pos/session/ReversedMovement.html#getPointRedemptionSource()"><code>ReversedMovement.getPointRedemptionSource()</code></a> tell them apart):
+
+ 
+   <code>LOYALTY</code>: the settlement's own loyalty redemption, reversed with a Nexo <code>
+       LoyaltyRequest</code> <code>RedemptionRefund</code>.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/OriginalSaleRecord.Builder.html#redemptionAmount(java.math.BigDecimal)" class="member-name-link">redemptionAmount(BigDecimal)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/OriginalSaleRecord.Builder.html" title="class in com.bilt.pos.session.settlement">OriginalSaleRecord.Builder</a></dt>
+<dd>
+<div class="block">The money value of the explicit loyalty redemption; see <a href="com/bilt/pos/session/settlement/OriginalSaleRecord.html#getRedemptionAmount()"><code>OriginalSaleRecord.getRedemptionAmount()</code></a>.</div>
 </dd>
 <dt><a href="com/bilt/pos/session/settlement/OriginalSaleRecord.Builder.html#redemptionPoiTransactionId(java.lang.String)" class="member-name-link">redemptionPoiTransactionId(String)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/OriginalSaleRecord.Builder.html" title="class in com.bilt.pos.session.settlement">OriginalSaleRecord.Builder</a></dt>
 <dd>&nbsp;</dd>
@@ -6171,6 +6241,10 @@ loadScripts(document, 'script');</script>
 </dd>
 <dt><a href="com/bilt/pos/session/ReversalContext.html#%3Cinit%3E(com.bilt.pos.session.ReversalStep,java.lang.String)" class="member-name-link">ReversalContext(ReversalStep, String)</a> - Constructor for class com.bilt.pos.session.<a href="com/bilt/pos/session/ReversalContext.html" title="class in com.bilt.pos.session">ReversalContext</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/ReversalContext.html#%3Cinit%3E(com.bilt.pos.session.ReversalStep,java.lang.String,com.bilt.pos.session.settlement.PointRedemptionSource)" class="member-name-link">ReversalContext(ReversalStep, String, PointRedemptionSource)</a> - Constructor for class com.bilt.pos.session.<a href="com/bilt/pos/session/ReversalContext.html" title="class in com.bilt.pos.session">ReversalContext</a></dt>
+<dd>
+<div class="block">The context of a leg of <code>step</code>, with a <a href="com/bilt/pos/session/ReversalStep.html#REDEMPTION"><code>ReversalStep.REDEMPTION</code></a>'s source.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/ReversalDecision.html" class="type-name-link" title="enum class in com.bilt.pos.session">ReversalDecision</a> - Enum Class in <a href="com/bilt/pos/session/package-summary.html">com.bilt.pos.session</a></dt>
 <dd>
 <div class="block">How a reversal flow proceeds after one of its steps failed, returned by the handler registered
@@ -6201,6 +6275,10 @@ loadScripts(document, 'script');</script>
 </dd>
 <dt><a href="com/bilt/pos/session/ReversedMovement.html#%3Cinit%3E(com.bilt.pos.session.ReversalStep,java.lang.String,java.lang.String)" class="member-name-link">ReversedMovement(ReversalStep, String, String)</a> - Constructor for class com.bilt.pos.session.<a href="com/bilt/pos/session/ReversedMovement.html" title="class in com.bilt.pos.session">ReversedMovement</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/ReversedMovement.html#%3Cinit%3E(com.bilt.pos.session.ReversalStep,java.lang.String,java.lang.String,com.bilt.pos.session.settlement.PointRedemptionSource)" class="member-name-link">ReversedMovement(ReversalStep, String, String, PointRedemptionSource)</a> - Constructor for class com.bilt.pos.session.<a href="com/bilt/pos/session/ReversedMovement.html" title="class in com.bilt.pos.session">ReversedMovement</a></dt>
+<dd>
+<div class="block">A reversed movement of <code>step</code>, with a <a href="com/bilt/pos/session/ReversalStep.html#REDEMPTION"><code>ReversalStep.REDEMPTION</code></a>'s source.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/identity/Reward.html" class="type-name-link" title="class in com.bilt.pos.session.identity">Reward</a> - Class in <a href="com/bilt/pos/session/identity/package-summary.html">com.bilt.pos.session.identity</a></dt>
 <dd>
 <div class="block">A reward or coupon available to an identified member.</div>
@@ -6420,6 +6498,10 @@ loadScripts(document, 'script');</script>
 <dt><a href="com/bilt/pos/session/SessionError.html#%3Cinit%3E(com.bilt.pos.session.SessionErrorCode,java.lang.String,java.lang.String,java.lang.Exception,java.util.List)" class="member-name-link">SessionError(SessionErrorCode, String, String, Exception, List&lt;ReversedMovement&gt;)</a> - Constructor for class com.bilt.pos.session.<a href="com/bilt/pos/session/SessionError.html" title="class in com.bilt.pos.session">SessionError</a></dt>
 <dd>
 <div class="block">Creates an error with structured progress from a stopped reversal.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/SessionError.html#%3Cinit%3E(com.bilt.pos.session.SessionErrorCode,java.lang.String,java.lang.String,java.lang.Exception,java.util.List,com.bilt.pos.session.settlement.PointRedemptionSource)" class="member-name-link">SessionError(SessionErrorCode, String, String, Exception, List&lt;ReversedMovement&gt;, PointRedemptionSource)</a> - Constructor for class com.bilt.pos.session.<a href="com/bilt/pos/session/SessionError.html" title="class in com.bilt.pos.session">SessionError</a></dt>
+<dd>
+<div class="block">Creates an error for a failed reversal leg, with structured progress and, for a <a href="com/bilt/pos/session/ReversalStep.html#REDEMPTION"><code>ReversalStep.REDEMPTION</code></a>, how the failed redemption was made.</div>
 </dd>
 <dt><a href="com/bilt/pos/session/SessionErrorCode.html" class="type-name-link" title="enum class in com.bilt.pos.session">SessionErrorCode</a> - Enum Class in <a href="com/bilt/pos/session/package-summary.html">com.bilt.pos.session</a></dt>
 <dd>
@@ -7144,6 +7226,8 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">The updater that produced the change.</div>
 </dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemption.Builder.html#source(com.bilt.pos.session.settlement.PointRedemptionSource)" class="member-name-link">source(PointRedemptionSource)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemption.Builder.html" title="class in com.bilt.pos.session.settlement">PointRedemption.Builder</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/display/LineItemKindType.html#SPACER" class="member-name-link">SPACER</a> - Enum constant in enum class com.bilt.pos.display.<a href="com/bilt/pos/display/LineItemKindType.html" title="enum class in com.bilt.pos.display">LineItemKindType</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/nexo/client/BiltTerminalEnvironment.html#STAGING" class="member-name-link">STAGING</a> - Enum constant in enum class com.bilt.pos.nexo.client.<a href="com/bilt/pos/nexo/client/BiltTerminalEnvironment.html" title="enum class in com.bilt.pos.nexo.client">BiltTerminalEnvironment</a></dt>
@@ -7495,7 +7579,7 @@ loadScripts(document, 'script');</script>
 </dd>
 <dt><a href="com/bilt/pos/session/TenderMovement.html" class="type-name-link" title="class in com.bilt.pos.session">TenderMovement</a> - Class in <a href="com/bilt/pos/session/package-summary.html">com.bilt.pos.session</a></dt>
 <dd>
-<div class="block">One tender leg a void reversed or a refund returned — a card payment, a Bilt rewards payment or a
+<div class="block">One tender leg a void reversed or a refund returned — a card payment, a point redemption or a
  stored value payment — with the terminal's own reference and receipts for it.</div>
 </dd>
 <dt><a href="com/bilt/pos/session/TenderMovement.Builder.html" class="type-name-link" title="class in com.bilt.pos.session">TenderMovement.Builder</a> - Class in <a href="com/bilt/pos/session/package-summary.html">com.bilt.pos.session</a></dt>
@@ -7686,8 +7770,6 @@ loadScripts(document, 'script');</script>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/identity/Reward.html#toString()" class="member-name-link">toString()</a> - Method in class com.bilt.pos.session.identity.<a href="com/bilt/pos/session/identity/Reward.html" title="class in com.bilt.pos.session.identity">Reward</a></dt>
 <dd>&nbsp;</dd>
-<dt><a href="com/bilt/pos/session/payment/BiltRewardsPaymentResult.html#toString()" class="member-name-link">toString()</a> - Method in class com.bilt.pos.session.payment.<a href="com/bilt/pos/session/payment/BiltRewardsPaymentResult.html" title="class in com.bilt.pos.session.payment">BiltRewardsPaymentResult</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/ReversedMovement.html#toString()" class="member-name-link">toString()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/ReversedMovement.html" title="class in com.bilt.pos.session">ReversedMovement</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/SessionContextSnapshot.html#toString()" class="member-name-link">toString()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/SessionContextSnapshot.html" title="class in com.bilt.pos.session">SessionContextSnapshot</a></dt>
@@ -7699,6 +7781,10 @@ loadScripts(document, 'script');</script>
 <dt><a href="com/bilt/pos/session/settlement/PartialApprovalDecision.html#toString()" class="member-name-link">toString()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PartialApprovalDecision.html" title="class in com.bilt.pos.session.settlement">PartialApprovalDecision</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/PartialCardApproval.html#toString()" class="member-name-link">toString()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PartialCardApproval.html" title="class in com.bilt.pos.session.settlement">PartialCardApproval</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemption.html#toString()" class="member-name-link">toString()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemption.html" title="class in com.bilt.pos.session.settlement">PointRedemption</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemptionRecord.html#toString()" class="member-name-link">toString()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemptionRecord.html" title="class in com.bilt.pos.session.settlement">PointRedemptionRecord</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementLoyalty.html#toString()" class="member-name-link">toString()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementLoyalty.html" title="class in com.bilt.pos.session.settlement">SettlementLoyalty</a></dt>
 <dd>&nbsp;</dd>
@@ -8009,6 +8095,10 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Returns the enum constant of this class with the specified name.</div>
 </dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemptionSource.html#valueOf(java.lang.String)" class="member-name-link">valueOf(String)</a> - Static method in enum class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemptionSource.html" title="enum class in com.bilt.pos.session.settlement">PointRedemptionSource</a></dt>
+<dd>
+<div class="block">Returns the enum constant of this class with the specified name.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/settlement/RefundAllocationType.html#valueOf(java.lang.String)" class="member-name-link">valueOf(String)</a> - Static method in enum class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/RefundAllocationType.html" title="enum class in com.bilt.pos.session.settlement">RefundAllocationType</a></dt>
 <dd>
 <div class="block">Returns the enum constant of this class with the specified name.</div>
@@ -8172,6 +8262,11 @@ the order they are declared.</div>
 <div class="block">Returns an array containing the constants of this enum class, in
 the order they are declared.</div>
 </dd>
+<dt><a href="com/bilt/pos/session/settlement/PointRedemptionSource.html#values()" class="member-name-link">values()</a> - Static method in enum class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PointRedemptionSource.html" title="enum class in com.bilt.pos.session.settlement">PointRedemptionSource</a></dt>
+<dd>
+<div class="block">Returns an array containing the constants of this enum class, in
+the order they are declared.</div>
+</dd>
 <dt><a href="com/bilt/pos/session/settlement/RefundAllocationType.html#values()" class="member-name-link">values()</a> - Static method in enum class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/RefundAllocationType.html" title="enum class in com.bilt.pos.session.settlement">RefundAllocationType</a></dt>
 <dd>
 <div class="block">Returns an array containing the constants of this enum class, in
@@ -8283,9 +8378,9 @@ the order they are declared.</div>
 <dt><a href="com/bilt/pos/session/TerminalShopperSession.html#voidTransaction()" class="member-name-link">voidTransaction()</a> - Method in interface com.bilt.pos.session.<a href="com/bilt/pos/session/TerminalShopperSession.html" title="interface in com.bilt.pos.session">TerminalShopperSession</a></dt>
 <dd>
 <div class="block">Reverses this session's completed payment: every movement it committed — each card payment,
- newest first, each Bilt rewards payment (<a href="com/bilt/pos/session/VoidResult.html#getBiltRewardsReversals()"><code>VoidResult.getBiltRewardsReversals()</code></a>), and the
- stored value leg (Nexo <code>ReversalRequest</code>), then the redemption, rebate, and award (their
- <code>LoyaltyRequest</code> refund types) — in that order.</div>
+ newest first, each point redemption the terminal took as a payment, and the stored value leg
+ (Nexo <code>ReversalRequest</code>), then the explicit redemption, rebate, and award (their <code>
+ LoyaltyRequest</code> refund types) — in that order.</div>
 </dd>
 <dt><a href="com/bilt/pos/session/TerminalShopperSession.html#voidTransaction(com.bilt.pos.session.settlement.OriginalSaleRecord)" class="member-name-link">voidTransaction(OriginalSaleRecord)</a> - Method in interface com.bilt.pos.session.<a href="com/bilt/pos/session/TerminalShopperSession.html" title="interface in com.bilt.pos.session">TerminalShopperSession</a></dt>
 <dd>
