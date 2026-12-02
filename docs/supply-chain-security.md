@@ -54,13 +54,13 @@ label (it overrides the org default only for this repo).
 **Block-level alerts** (fail the check / gate): `installScripts`,
 `shellScriptOverride`, `binScriptConfusion`, `obfuscatedRequire`,
 `manifestConfusion`, `compromisedSSHKey`, `newAuthor`, `gptSecurity`,
-`gptAnomaly`, `gptDidYouMean`, `bidi`, `invisibleChars`, `zeroWidth`,
+`gptDidYouMean`, `bidi`, `invisibleChars`, `zeroWidth`,
 `homoglyphs`, `highEntropyStrings`, `urlStrings`, plus CVE alerts
 (`cve`, `criticalCVE`).
 
-**Monitor/warn alerts** (reported, non-blocking): `networkAccess`,
-`shellAccess`, `filesystemAccess`, `envVars`, `usesEval`, `dynamicRequire`,
-`hasNativeCode`.
+**Monitor/warn alerts** (reported, non-blocking): `gptAnomaly`,
+`networkAccess`, `shellAccess`, `filesystemAccess`, `envVars`, `usesEval`,
+`dynamicRequire`, `hasNativeCode`.
 
 ## Dev-only escape hatches in the SDK
 
