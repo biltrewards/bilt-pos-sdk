@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.54.2]
+
+### Fixed
+
+- The points a loyalty refund reports (`VoidResult.getPointsReversed()`, `RefundResult.getPointsReversed()`, and `SettlementMovement.getPoints()` of a `POINT_REDEMPTION_REFUND`, `REBATE_REFUND` or `AWARD_REFUND` movement) now come only from a `LoyaltyAmount` in `Point` units. A redemption refund reports the money it gave back as a `Monetary` amount, and the SDK used to round that amount into a number of points: a $12.50 refund was reported as 13 points. A response without a `Point` amount now reports 0 points, as a response without any amount already did.
+
 ## [0.54.1]
 
 ### Fixed
