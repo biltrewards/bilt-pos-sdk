@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.55.0]
+
+### Added
+
+- Session protocol, Session Host, JavaScript SDK and React: Bilt rewards as a tender over the bridge, the fields 0.54.0 added to the Java SDK.
+  - `SettlementResult` gains `biltRewardsPayments` (`BiltRewardsPaymentResult`: `amount`, `poiTransactionId`, `poiTransactionTimestamp`), `biltRewardsAmount` and `biltRewardsRefundedAmount`. `CardPaymentResult` gains `biltRewardsAmount` and `cardAmount`. `Basket` gains `biltRewardsTotal`, and `SettlementMovement` gains `biltRewardsAmount`.
+  - `OriginalSaleRecord` takes `biltRewardsPayments` (`BiltRewardsPaymentRecord`), and `CardPaymentRecord` takes `biltRewardsAmount`, so a void by record reverses the rewards payments too.
+  - `VoidResult.biltRewardsReversals`, `RefundResult.biltRewardsRefunds` and `TenderMovement.biltRewardsAmount` report what went back to rewards, zero when nothing did and absent only when unknown. `BILT_REWARDS` is added to `TenderType`, `ReversalStep` and `RefundAllocationType`.
+  - The `PARTIAL_CARD_APPROVAL` step carries `biltRewardsAmount`, and `biltRewardsPayment` when the partial leg was the terminal's Bilt rewards leg.
+  - `cardAmountCharged` and `Basket.cardPaymentTotal` leave the rewards out, as in Java. The JavaScript SDK exports `BiltRewardsPaymentResult` and `BiltRewardsPaymentRecord`.
+- Docs: a Bilt rewards paragraph in the JavaScript SDK guide, the regenerated protocol reference, and the schema examples with the new fields.
+
 ## [0.54.0]
 
 ### Changed
