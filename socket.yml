@@ -4,9 +4,12 @@ version: 2
 # multi-language (Gradle + pnpm) so Socket is limited to those manifests.
 triggerPaths:
   - "js/pnpm-lock.yaml"
+  - "js/pnpm-workspace.yaml"
   - "js/**/package.json"
   - "**/build.gradle.kts"
+  - "**/settings.gradle.kts"
   - "gradle/libs.versions.toml"
   - "schema/package.json"
   - "schema/package-lock.json"
+  - "docs/Gemfile"
   - "docs/Gemfile.lock"
