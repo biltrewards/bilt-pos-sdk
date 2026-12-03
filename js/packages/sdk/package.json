@@ -52,6 +52,6 @@
     "@microsoft/api-extractor": "^7.59.3",
     "@types/node": "^20.19.0",
     "@types/ws": "^8.18.2",
-    "ws": "^8.22.0"
+    "ws": "^8.23.1"
   }
 }
