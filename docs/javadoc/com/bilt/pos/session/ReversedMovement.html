@@ -93,7 +93,9 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="modifiers">public final class </span><span class="element-name type-name-label">ReversedMovement</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">A movement that completed before a whole-sale void, or a refund of several card payments,
- stopped. For a refund, each entry is a card payment (step <code>CARD</code>) already refunded in full.
+ stopped. For a refund, each entry is a card payment (step <code>CARD</code>) or a point redemption the
+ terminal took as a payment (step <code>REDEMPTION</code>, source <code>PAYMENT</code>) already refunded in
+ full.
 
  <p>Use the step and POI transaction ID to persist cross-session reversal progress. A later void
  can omit these references from its <code>OriginalSaleRecord</code>, avoiding a second reversal of
@@ -113,6 +115,13 @@ loadScripts(document, 'script');</script>
  <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;poiTransactionId,
  <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;serviceId)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(com.bilt.pos.session.ReversalStep,java.lang.String,java.lang.String,com.bilt.pos.session.settlement.PointRedemptionSource)" class="member-name-link">ReversedMovement</a><wbr>(<a href="ReversalStep.html" title="enum class in com.bilt.pos.session">ReversalStep</a>&nbsp;step,
+ <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;poiTransactionId,
+ <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;serviceId,
+ <a href="settlement/PointRedemptionSource.html" title="enum class in com.bilt.pos.session.settlement">PointRedemptionSource</a>&nbsp;pointRedemptionSource)</code></div>
+<div class="col-last odd-row-color">
+<div class="block">A reversed movement of <code>step</code>, with a <a href="ReversalStep.html#REDEMPTION"><code>ReversalStep.REDEMPTION</code></a>'s source.</div>
+</div>
 </div>
 </section>
 </li>
@@ -130,28 +139,34 @@ loadScripts(document, 'script');</script>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#equals(java.lang.Object)" class="member-name-link">equals</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;other)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getPoiTransactionId()" class="member-name-link">getPoiTransactionId</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="settlement/PointRedemptionSource.html" title="enum class in com.bilt.pos.session.settlement">PointRedemptionSource</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getPointRedemptionSource()" class="member-name-link">getPointRedemptionSource</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">The original movement's POI transaction ID.</div>
+<div class="block">How a reversed <a href="ReversalStep.html#REDEMPTION"><code>ReversalStep.REDEMPTION</code></a> was made: <code>LOYALTY</code> for the explicit
+ redemption, <code>PAYMENT</code> for points the terminal spent as a payment.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getServiceId()" class="member-name-link">getServiceId</a>()</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getPoiTransactionId()" class="member-name-link">getPoiTransactionId</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">The original movement's POI transaction ID.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getServiceId()" class="member-name-link">getServiceId</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">The Nexo <code>ServiceID</code> of the reversal request that reversed the movement — the id the
  <a href="ReversalFlow.html#beforeStep(java.util.function.Consumer)"><code>ReversalFlow.beforeStep(java.util.function.Consumer&lt;com.bilt.pos.session.ReversalContext&gt;)</code></a> context reported for that attempt.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ReversalStep.html" title="enum class in com.bilt.pos.session">ReversalStep</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getStep()" class="member-name-link">getStep</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ReversalStep.html" title="enum class in com.bilt.pos.session">ReversalStep</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getStep()" class="member-name-link">getStep</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">The kind of sale movement that was reversed.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -175,6 +190,16 @@ loadScripts(document, 'script');</script>
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ReversedMovement</span><wbr><span class="parameters">(<a href="ReversalStep.html" title="enum class in com.bilt.pos.session">ReversalStep</a>&nbsp;step,
  <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;poiTransactionId,
  <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;serviceId)</span></div>
+</section>
+</li>
+<li>
+<section class="detail" id="&lt;init&gt;(com.bilt.pos.session.ReversalStep,java.lang.String,java.lang.String,com.bilt.pos.session.settlement.PointRedemptionSource)">
+<h3>ReversedMovement</h3>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ReversedMovement</span><wbr><span class="parameters">(<a href="ReversalStep.html" title="enum class in com.bilt.pos.session">ReversalStep</a>&nbsp;step,
+ <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;poiTransactionId,
+ <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;serviceId,
+ <a href="settlement/PointRedemptionSource.html" title="enum class in com.bilt.pos.session.settlement">PointRedemptionSource</a>&nbsp;pointRedemptionSource)</span></div>
+<div class="block">A reversed movement of <code>step</code>, with a <a href="ReversalStep.html#REDEMPTION"><code>ReversalStep.REDEMPTION</code></a>'s source.</div>
 </section>
 </li>
 </ul>
@@ -205,6 +230,15 @@ loadScripts(document, 'script');</script>
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">getServiceId</span>()</div>
 <div class="block">The Nexo <code>ServiceID</code> of the reversal request that reversed the movement — the id the
  <a href="ReversalFlow.html#beforeStep(java.util.function.Consumer)"><code>ReversalFlow.beforeStep(java.util.function.Consumer&lt;com.bilt.pos.session.ReversalContext&gt;)</code></a> context reported for that attempt.</div>
+</section>
+</li>
+<li>
+<section class="detail" id="getPointRedemptionSource()">
+<h3>getPointRedemptionSource</h3>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="settlement/PointRedemptionSource.html" title="enum class in com.bilt.pos.session.settlement">PointRedemptionSource</a></span>&nbsp;<span class="element-name">getPointRedemptionSource</span>()</div>
+<div class="block">How a reversed <a href="ReversalStep.html#REDEMPTION"><code>ReversalStep.REDEMPTION</code></a> was made: <code>LOYALTY</code> for the explicit
+ redemption, <code>PAYMENT</code> for points the terminal spent as a payment. <code>null</code> for every
+ other step. Persist it with the step and POI reference to tell the two apart.</div>
 </section>
 </li>
 <li>

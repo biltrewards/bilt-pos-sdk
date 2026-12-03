@@ -14,13 +14,13 @@ import java.time.Instant;
 import java.util.Objects;
 
 /**
- * One tender leg a void reversed or a refund returned — a card payment, a Bilt rewards payment or a
+ * One tender leg a void reversed or a refund returned — a card payment, a point redemption or a
  * stored value payment — with the terminal's own reference and receipts for it. A sale with several
  * card payments gets one per card payment, so the register can print and store every receipt.
  *
- * <p>When Bilt rewards paid part of a card payment, its card leg's {@link #getAmount()} is
- * everything the reversal or refund returned and {@link #getBiltRewardsAmount()} is the part that
- * went back to the member's rewards.
+ * <p>When the terminal spent points inside a card payment, its card leg's {@link #getAmount()} is
+ * everything the reversal or refund returned and {@link #getPointRedemptionAmount()} is the part
+ * that went back as points.
  */
 public final class TenderMovement {
 
@@ -33,7 +33,7 @@ public final class TenderMovement {
   private final String serviceId;
   private final Receipt customerReceipt;
   private final Receipt merchantReceipt;
-  private final BigDecimal biltRewardsAmount;
+  private final BigDecimal pointRedemptionAmount;
 
   private TenderMovement(Builder builder) {
     this.tenderType = Objects.requireNonNull(builder.tenderType, "tenderType");
@@ -45,7 +45,7 @@ public final class TenderMovement {
     this.serviceId = builder.serviceId;
     this.customerReceipt = builder.customerReceipt;
     this.merchantReceipt = builder.merchantReceipt;
-    this.biltRewardsAmount = builder.biltRewardsAmount;
+    this.pointRedemptionAmount = builder.pointRedemptionAmount;
   }
 
   public static Builder builder() {
@@ -98,15 +98,15 @@ public final class TenderMovement {
   }
 
   /**
-   * The part of {@link #getAmount()} that went back to Bilt rewards: on a card leg, the rewards
-   * part of a card payment rewards paid only part of; on a {@link TenderType#BILT_REWARDS} leg, the
-   * whole amount. Zero when none did, as for every stored value leg and every card payment the card
-   * paid in full. {@code null} only when it is not known: a refund of part of a card payment that
-   * rewards paid part of, when the terminal did not report how much went back to the rewards, or a
-   * linked refund allocation, which does not carry the original payment's split.
+   * The part of {@link #getAmount()} that went back as points: on a card leg, the points part of a
+   * card payment the terminal spent points inside; on a {@link TenderType#POINT_REDEMPTION} leg,
+   * the whole amount. Zero when none did, as for every stored value leg and every card payment the
+   * card paid in full. {@code null} only when it is not known: a refund of part of a card payment
+   * with points in it, when the terminal did not report how much went back as points, or a linked
+   * refund allocation, which does not carry the original payment's split.
    */
-  public BigDecimal getBiltRewardsAmount() {
-    return biltRewardsAmount;
+  public BigDecimal getPointRedemptionAmount() {
+    return pointRedemptionAmount;
   }
 
   /** Builder for {@link TenderMovement}. Intended for SDK use. */
@@ -121,7 +121,7 @@ public final class TenderMovement {
     private String serviceId;
     private Receipt customerReceipt;
     private Receipt merchantReceipt;
-    private BigDecimal biltRewardsAmount;
+    private BigDecimal pointRedemptionAmount;
 
     private Builder() {}
 
@@ -170,8 +170,8 @@ public final class TenderMovement {
       return this;
     }
 
-    public Builder biltRewardsAmount(BigDecimal biltRewardsAmount) {
-      this.biltRewardsAmount = biltRewardsAmount;
+    public Builder pointRedemptionAmount(BigDecimal pointRedemptionAmount) {
+      this.pointRedemptionAmount = pointRedemptionAmount;
       return this;
     }
 

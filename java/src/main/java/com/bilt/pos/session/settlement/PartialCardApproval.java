@@ -9,7 +9,6 @@
  */
 package com.bilt.pos.session.settlement;
 
-import com.bilt.pos.session.payment.BiltRewardsPaymentResult;
 import com.bilt.pos.session.payment.CardPaymentResult;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -24,9 +23,9 @@ import java.util.Objects;
  * PartialApprovalDecision} for the shortfall.
  *
  * <p>With implicit loyalty and multi-tender on the terminal, the partial payment can be the
- * terminal's Bilt rewards leg: the member's rewards paid {@link #getApproved()} and no card was in
- * it. Then {@link #getBiltRewardsPayment()} is that payment and {@link #isBiltRewards()} is {@code
- * true}; the register should report it to the shopper as rewards, not as a declined card.
+ * terminal's points leg: the member's points paid {@link #getApproved()} and no card was in it.
+ * Then {@link #getPointRedemption()} is that point redemption and {@link #isPointRedemption()} is
+ * {@code true}; the register should report it to the shopper as points, not as a declined card.
  */
 public final class PartialCardApproval {
 
@@ -35,8 +34,8 @@ public final class PartialCardApproval {
   private final BigDecimal amountDue;
   private final List<CardPaymentResult> cardPayments;
   private final SettlementMovement movement;
-  private final BigDecimal biltRewardsAmount;
-  private final BiltRewardsPaymentResult biltRewardsPayment;
+  private final BigDecimal pointRedemptionAmount;
+  private final PointRedemption pointRedemption;
 
   private PartialCardApproval(Builder builder) {
     this.approved = Objects.requireNonNull(builder.approved, "approved");
@@ -46,9 +45,9 @@ public final class PartialCardApproval {
         Collections.unmodifiableList(
             new ArrayList<>(Objects.requireNonNull(builder.cardPayments, "cardPayments")));
     this.movement = Objects.requireNonNull(builder.movement, "movement");
-    this.biltRewardsAmount =
-        builder.biltRewardsAmount == null ? BigDecimal.ZERO : builder.biltRewardsAmount;
-    this.biltRewardsPayment = builder.biltRewardsPayment;
+    this.pointRedemptionAmount =
+        builder.pointRedemptionAmount == null ? BigDecimal.ZERO : builder.pointRedemptionAmount;
+    this.pointRedemption = builder.pointRedemption;
   }
 
   public static Builder builder() {
@@ -81,7 +80,7 @@ public final class PartialCardApproval {
 
   /**
    * The card payments this settlement committed so far, in order, this partial one last unless it
-   * was a Bilt rewards payment ({@link #isBiltRewards()}): rewards payments are not card payments
+   * was a point redemption ({@link #isPointRedemption()}): point redemptions are not card payments
    * and are never listed. The handler can count them to limit how many cards a sale takes.
    */
   public List<CardPaymentResult> getCardPayments() {
@@ -94,24 +93,24 @@ public final class PartialCardApproval {
   }
 
   /**
-   * The part of {@link #getApproved()} the terminal paid with Bilt rewards; zero when it was all
-   * card. Equal to {@link #getApproved()} for a Bilt rewards payment.
+   * The part of {@link #getApproved()} the terminal paid with points; zero when it was all card.
+   * Equal to {@link #getApproved()} for a point redemption.
    */
-  public BigDecimal getBiltRewardsAmount() {
-    return biltRewardsAmount;
+  public BigDecimal getPointRedemptionAmount() {
+    return pointRedemptionAmount;
   }
 
   /**
-   * This partial payment when Bilt rewards paid all of it (the terminal's points leg, with no card
-   * in it), else {@code null}.
+   * This partial payment when points paid all of it (the terminal's points leg, with no card in
+   * it), as a {@link PointRedemptionSource#PAYMENT} redemption; else {@code null}.
    */
-  public BiltRewardsPaymentResult getBiltRewardsPayment() {
-    return biltRewardsPayment;
+  public PointRedemption getPointRedemption() {
+    return pointRedemption;
   }
 
-  /** Whether this partial payment was a Bilt rewards payment rather than a card payment. */
-  public boolean isBiltRewards() {
-    return biltRewardsPayment != null;
+  /** Whether this partial payment was a point redemption rather than a card payment. */
+  public boolean isPointRedemption() {
+    return pointRedemption != null;
   }
 
   @Override
@@ -124,7 +123,7 @@ public final class PartialCardApproval {
         + amountDue
         + ", cardPayments="
         + cardPayments.size()
-        + (isBiltRewards() ? ", biltRewards" : "")
+        + (isPointRedemption() ? ", pointRedemption" : "")
         + ")";
   }
 
@@ -134,8 +133,8 @@ public final class PartialCardApproval {
     private BigDecimal amountDue;
     private List<CardPaymentResult> cardPayments = List.of();
     private SettlementMovement movement;
-    private BigDecimal biltRewardsAmount;
-    private BiltRewardsPaymentResult biltRewardsPayment;
+    private BigDecimal pointRedemptionAmount;
+    private PointRedemption pointRedemption;
 
     private Builder() {}
 
@@ -164,13 +163,13 @@ public final class PartialCardApproval {
       return this;
     }
 
-    public Builder biltRewardsAmount(BigDecimal biltRewardsAmount) {
-      this.biltRewardsAmount = biltRewardsAmount;
+    public Builder pointRedemptionAmount(BigDecimal pointRedemptionAmount) {
+      this.pointRedemptionAmount = pointRedemptionAmount;
       return this;
     }
 
-    public Builder biltRewardsPayment(BiltRewardsPaymentResult biltRewardsPayment) {
-      this.biltRewardsPayment = biltRewardsPayment;
+    public Builder pointRedemption(PointRedemption pointRedemption) {
+      this.pointRedemption = pointRedemption;
       return this;
     }
 
