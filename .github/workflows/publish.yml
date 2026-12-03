@@ -4,6 +4,11 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      scan_only:
+        description: Run only the Socket dependency gate, no publish (any ref allowed)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -17,7 +22,7 @@ jobs:
 
     steps:
       - name: Only publish from a release tag
-        if: github.event_name == 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'workflow_dispatch' && !inputs.scan_only && !startsWith(github.ref, 'refs/tags/v')
         env:
           REF: ${{ github.ref }}
         run: |
@@ -30,6 +35,7 @@ jobs:
 
       # gradle.properties VERSION is what ships to Maven Central, so the tag must be v<VERSION>.
       - name: Check the tag matches gradle.properties VERSION
+        if: github.event_name != 'workflow_dispatch' || !inputs.scan_only
         env:
           REF: ${{ github.ref }}
         run: |
@@ -51,7 +57,23 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
 
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: js/.nvmrc
+
+      # Gate the signed publish on Socket: scan the resolved Gradle dependency
+      # graph and fail before anything is signed or uploaded when a dependency
+      # trips a Block-level alert.
+      - name: Scan dependencies with Socket
+        env:
+          SOCKET_SECURITY_API_KEY: ${{ secrets.SOCKET_API_KEY_CI }}
+        run: |
+          npm install --global socket@1.18.1
+          socket manifest gradle "$GITHUB_WORKSPACE"
+          socket scan create "$GITHUB_WORKSPACE/gradle.socket.facts.json" --report --repo biltrewards/bilt-pos-sdk --commit-hash "$GITHUB_SHA"
+
       - name: Publish to Maven Central
+        if: github.event_name != 'workflow_dispatch' || !inputs.scan_only
         run: ./gradlew publishAndReleaseToMavenCentral
         env:
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
