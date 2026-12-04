@@ -49,17 +49,27 @@ fi
 jq -r '.data | "Diff report: \(.diff_report_url // "no URL") — added: \(.artifacts.added | length), removed: \(.artifacts.removed | length)"' <<<"$diff_out"
 jq -r '.data.artifacts.added[]? | "  added: \(.name)@\(.version)"' <<<"$diff_out"
 
-# Block-level alerts on the head scan, reduced to pkg@version.
+# Block-level alerts on the head scan, reduced to pkg@version. The report
+# nests alerts under .data.alerts as {ecosystem: {package: {version: ...}}};
+# fail closed if the report or the parse fails.
 report_out=$("$SOCKET" scan report "$head_id" --org "$ORG" --report-level error --json || true)
 echo "$report_out" > "${RUNNER_TEMP:-/tmp}/socket-report-${head_id}.json"
+if ! jq -e 'select(.ok and (.data | type == "object"))' <<<"$report_out" >/dev/null 2>&1; then
+  echo "$report_out" | head -c 2000
+  echo "::error::Socket report for $head_id was unusable"
+  exit 1
+fi
 
 new_alerts=$(jq --slurpfile diff <(echo "$diff_out") '
   ($diff[0].data.artifacts.added // [] | map("\(.name)@\(.version)")) as $added
-  | .data | to_entries[] | .key as $eco | .value
+  | (.data.alerts // {}) | to_entries[] | .key as $eco | .value
   | to_entries[] | .key as $pkg | .value
   | to_entries[] | "\($pkg)@\(.key)" as $ref
   | select($added | index($ref))
-  | $ref' <<<"$report_out" 2>/dev/null || true)
+  | $ref' <<<"$report_out") || {
+  echo "::error::Could not parse the Socket report for $head_id"
+  exit 1
+}
 
 if [ -n "$new_alerts" ]; then
   echo "::error::Block-level Socket alerts on packages added by this PR:"
