@@ -36,41 +36,48 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      # Socket dependency-diff scan: on pull_request it compares the branch's
-      # dependency manifests against the default-branch scan and fails on alerts
-      # the org Socket policy marks error (block); on main pushes it refreshes
-      # that baseline. Fork PRs cannot read the secret and are skipped.
+      # Socket dependency scan. On pull_request it scans the head and the base
+      # branch and blocks only on error(block)-level alerts on packages the PR
+      # adds — baseline alerts on main do not block PRs; the signed release
+      # gate in scripts/npm-release-scan.sh still scans the full dependency
+      # set. On main pushes it refreshes the baseline full scan. Fork PRs
+      # cannot read the secret and are skipped.
       - name: Socket dependency scan
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         working-directory: .
         env:
           SOCKET_CLI_API_TOKEN: ${{ secrets.SOCKET_API_KEY_CI }}
           HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
         run: |
           : "${SOCKET_CLI_API_TOKEN:?SOCKET_API_KEY_CI secret is not configured}"
           SOCKET="$("$GITHUB_WORKSPACE/scripts/install-socket-cli.sh" "$RUNNER_TEMP/socket-cli")"
-          args=(scan create js --repo bilt-pos-sdk --org biltrewards-t7zar --json)
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            args+=(--pull-request "${{ github.event.pull_request.number }}" --branch "$HEAD_REF")
+            git fetch --depth=1 origin "$BASE_REF"
+            git worktree add "$RUNNER_TEMP/socket-base" FETCH_HEAD
+            "$GITHUB_WORKSPACE/scripts/socket-diff-scan.sh" "$SOCKET" js \
+              "$RUNNER_TEMP/socket-base/js" \
+              "${{ github.event.pull_request.number }}" "$HEAD_REF" "$BASE_REF"
           else
-            args+=(--branch "${{ github.ref_name }}" --default-branch)
-          fi
-          create_out=$("$SOCKET" "${args[@]}")
-          scan_id=$(echo "$create_out" | jq -r '.data.id // empty')
-          if [ -z "$scan_id" ]; then
-            echo "$create_out" | jq '{ok, message, cause}' 2>/dev/null || echo "$create_out"
-            echo "::error::Socket scan creation failed"
-            exit 1
-          fi
-          echo "$create_out" | jq -r '"Socket scan \(.data.id): \(.data.html_report_url // "no report URL")"'
-          report_out=$("$SOCKET" scan report "$scan_id" --org biltrewards-t7zar \
-            --report-level error --short --json || true)
-          echo "$report_out" | jq -r '"Healthy: \(.data.healthy)"'
-          if ! echo "$report_out" | jq -e '.data.healthy' >/dev/null; then
-            "$SOCKET" scan report "$scan_id" --org biltrewards-t7zar \
-              --report-level error --json || true
-            echo "::error::Socket report is unhealthy (block-level alerts above)"
-            exit 1
+            args=(scan create js --repo bilt-pos-sdk --org biltrewards-t7zar --json
+              --branch "${{ github.ref_name }}" --default-branch)
+            create_out=$("$SOCKET" "${args[@]}")
+            scan_id=$(echo "$create_out" | jq -r '.data.id // empty')
+            if [ -z "$scan_id" ]; then
+              echo "$create_out" | jq '{ok, message, cause}' 2>/dev/null || echo "$create_out"
+              echo "::error::Socket scan creation failed"
+              exit 1
+            fi
+            echo "$create_out" | jq -r '"Socket scan \(.data.id): \(.data.html_report_url // "no report URL")"'
+            report_out=$("$SOCKET" scan report "$scan_id" --org biltrewards-t7zar \
+              --report-level error --short --json || true)
+            echo "$report_out" | jq -r '"Healthy: \(.data.healthy)"'
+            if ! echo "$report_out" | jq -e '.data.healthy' >/dev/null; then
+              "$SOCKET" scan report "$scan_id" --org biltrewards-t7zar \
+                --report-level error --json || true
+              echo "::error::Socket report is unhealthy (block-level alerts above)"
+              exit 1
+            fi
           fi
 
       - name: Lint the Session Protocol spec
