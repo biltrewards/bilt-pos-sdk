@@ -56,7 +56,7 @@ jobs:
             git fetch --depth=1 origin "$BASE_REF"
             git worktree add "$RUNNER_TEMP/socket-base" FETCH_HEAD
             "$GITHUB_WORKSPACE/scripts/socket-diff-scan.sh" "$SOCKET" js \
-              "$RUNNER_TEMP/socket-base/js" \
+              "$RUNNER_TEMP/socket-base" \
               "${{ github.event.pull_request.number }}" "$HEAD_REF" "$BASE_REF"
           else
             args=(scan create js --repo bilt-pos-sdk --org biltrewards-t7zar --json

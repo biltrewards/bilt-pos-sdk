@@ -5,7 +5,7 @@
 # signed release gate in npm-release-scan.sh still scans the full set.
 set -euo pipefail
 
-SOCKET=${1:?'usage: socket-diff-scan.sh <socket-cli> <head-dir> <base-dir> <pr-number> <head-ref> <base-ref>'}
+SOCKET=${1:?'usage: socket-diff-scan.sh <socket-cli> <head-dir> <base-root> <pr-number> <head-ref> <base-ref>'}
 HEAD_DIR=${2:?}
 BASE_DIR=${3:?}
 PR_NUMBER=${4:?}
@@ -14,23 +14,24 @@ BASE_REF=${6:?}
 ORG=biltrewards-t7zar
 REPO=bilt-pos-sdk
 
-create_scan() { # dir branch -> prints scan id
+create_scan() { # root target branch extra-args... -> prints scan id
+  local root=$1 target=$2 branch=$3; shift 3
   local out id
-  out=$("$SOCKET" scan create "$1" --repo "$REPO" --org "$ORG" --json \
-    --pull-request "$PR_NUMBER" --branch "$2")
+  out=$("$SOCKET" scan create "$target" --cwd "$root" --repo "$REPO" --org "$ORG" --json \
+    --branch "$branch" "$@")
   id=$(jq -r '.data.id // empty' <<<"$out")
   if [ -z "$id" ]; then
-    jq '{ok, message, cause}' <<<"$out" 2>/dev/null || echo "$out"
-    echo "::error::Socket scan creation failed for $2" >&2
+    echo "$out" | head -c 2000
+    echo "::error::Socket scan creation failed for $branch" >&2
     exit 1
   fi
   jq -r '"Socket scan \(.data.id): \(.data.html_report_url // "no report URL")"' <<<"$out"
   echo "$id"
 }
 
-head_id=$(create_scan "$HEAD_DIR" "$HEAD_REF" | tail -n1)
+head_id=$(create_scan . "$HEAD_DIR" "$HEAD_REF" --pull-request "$PR_NUMBER" | tail -n1)
 echo "Head scan: $head_id"
-base_id=$(create_scan "$BASE_DIR" "$BASE_REF" | tail -n1)
+base_id=$(create_scan "$BASE_DIR" js "$BASE_REF" | tail -n1)
 echo "Base scan: $base_id"
 
 # The diff report is computed server-side; poll until it contains the before/after data.
