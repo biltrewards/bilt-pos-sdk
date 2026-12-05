@@ -127,6 +127,17 @@ loadScripts(document, 'script');</script>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#originalPoiTransactionTimestamp(java.time.Instant)" class="member-name-link">originalPoiTransactionTimestamp</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;originalPoiTransactionTimestamp)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RefundAllocation.Builder.html" title="class in com.bilt.pos.session.settlement">RefundAllocation.Builder</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#pointRedemptionAmount(java.math.BigDecimal)" class="member-name-link">pointRedemptionAmount</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a>&nbsp;pointRedemptionAmount)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">The whole amount of the point redemption, when known.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RefundAllocation.Builder.html" title="class in com.bilt.pos.session.settlement">RefundAllocation.Builder</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#pointRedemptionSource(com.bilt.pos.session.settlement.PointRedemptionSource)" class="member-name-link">pointRedemptionSource</a><wbr>(<a href="PointRedemptionSource.html" title="enum class in com.bilt.pos.session.settlement">PointRedemptionSource</a>&nbsp;pointRedemptionSource)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">How the sale took the points of a <a href="RefundAllocationType.html#POINT_REDEMPTION"><code>RefundAllocationType.POINT_REDEMPTION</code></a> allocation;
+ <a href="PointRedemptionSource.html#LOYALTY"><code>PointRedemptionSource.LOYALTY</code></a> when not set.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RefundAllocation.Builder.html" title="class in com.bilt.pos.session.settlement">RefundAllocation.Builder</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#storedValueCard(com.bilt.pos.session.storedvalue.StoredValueCard)" class="member-name-link">storedValueCard</a><wbr>(<a href="../storedvalue/StoredValueCard.html" title="class in com.bilt.pos.session.storedvalue">StoredValueCard</a>&nbsp;storedValueCard)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RefundAllocation.Builder.html" title="class in com.bilt.pos.session.settlement">RefundAllocation.Builder</a></code></div>
@@ -183,6 +194,21 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="memberId(java.lang.String)">
 <h3>memberId</h3>
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="RefundAllocation.Builder.html" title="class in com.bilt.pos.session.settlement">RefundAllocation.Builder</a></span>&nbsp;<span class="element-name">memberId</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;memberId)</span></div>
+</section>
+</li>
+<li>
+<section class="detail" id="pointRedemptionSource(com.bilt.pos.session.settlement.PointRedemptionSource)">
+<h3>pointRedemptionSource</h3>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="RefundAllocation.Builder.html" title="class in com.bilt.pos.session.settlement">RefundAllocation.Builder</a></span>&nbsp;<span class="element-name">pointRedemptionSource</span><wbr><span class="parameters">(<a href="PointRedemptionSource.html" title="enum class in com.bilt.pos.session.settlement">PointRedemptionSource</a>&nbsp;pointRedemptionSource)</span></div>
+<div class="block">How the sale took the points of a <a href="RefundAllocationType.html#POINT_REDEMPTION"><code>RefundAllocationType.POINT_REDEMPTION</code></a> allocation;
+ <a href="PointRedemptionSource.html#LOYALTY"><code>PointRedemptionSource.LOYALTY</code></a> when not set.</div>
+</section>
+</li>
+<li>
+<section class="detail" id="pointRedemptionAmount(java.math.BigDecimal)">
+<h3>pointRedemptionAmount</h3>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="RefundAllocation.Builder.html" title="class in com.bilt.pos.session.settlement">RefundAllocation.Builder</a></span>&nbsp;<span class="element-name">pointRedemptionAmount</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a>&nbsp;pointRedemptionAmount)</span></div>
+<div class="block">The whole amount of the point redemption, when known.</div>
 </section>
 </li>
 <li>

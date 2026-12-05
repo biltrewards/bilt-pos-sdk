@@ -25,14 +25,15 @@ public final class PoiRef {
   final Instant timestamp;
   // what the original movement moved, when known: a full reversal or refund returns this much
   final BigDecimal amount;
-  // the part of amount that was Bilt rewards, when known
-  final BigDecimal biltRewardsAmount;
+  // the part of amount that was points, when known
+  final BigDecimal pointRedemptionAmount;
 
-  private PoiRef(String txnId, Instant timestamp, BigDecimal amount, BigDecimal biltRewardsAmount) {
+  private PoiRef(
+      String txnId, Instant timestamp, BigDecimal amount, BigDecimal pointRedemptionAmount) {
     this.txnId = txnId;
     this.timestamp = timestamp;
     this.amount = amount;
-    this.biltRewardsAmount = biltRewardsAmount;
+    this.pointRedemptionAmount = pointRedemptionAmount;
   }
 
   /** The reference, or {@code null} when the sale has no such leg. */
@@ -46,11 +47,11 @@ public final class PoiRef {
   }
 
   /**
-   * The reference of a card payment whose {@code amount} includes {@code biltRewardsAmount} of Bilt
-   * rewards, or {@code null} without a reference.
+   * The reference of a card payment whose {@code amount} includes {@code pointRedemptionAmount} of
+   * points, or {@code null} without a reference.
    */
   public static PoiRef ofNullable(
-      String txnId, Instant timestamp, BigDecimal amount, BigDecimal biltRewardsAmount) {
-    return txnId == null ? null : new PoiRef(txnId, timestamp, amount, biltRewardsAmount);
+      String txnId, Instant timestamp, BigDecimal amount, BigDecimal pointRedemptionAmount) {
+    return txnId == null ? null : new PoiRef(txnId, timestamp, amount, pointRedemptionAmount);
   }
 }
