@@ -285,6 +285,64 @@ class TerminalShopperSessionRefundTest {
         "split refund itemization is sent on the first refund leg only");
   }
 
+  /** A RedemptionRefund's answer: what it gave back, in {@code unit}, and the points balance. */
+  private static String redemptionRefundOk(String poiTxn, double amount, String unit) {
+    return "{\"SaleToPOIResponse\":{\"LoyaltyResponse\":{"
+        + "\"Response\":{\"Result\":\"Success\"},"
+        + "\"POIData\":{\"POITransactionID\":{\"TransactionID\":\""
+        + poiTxn
+        + "\","
+        + "\"TimeStamp\":\"2026-07-20T10:00:01Z\"}},"
+        + "\"LoyaltyResult\":[{\"CurrentBalance\":4200,"
+        + "\"LoyaltyAmount\":{\"AmountValue\":"
+        + amount
+        + ",\"Currency\":\"USD\",\"LoyaltyUnit\":\""
+        + unit
+        + "\"}}]}}}";
+  }
+
+  private SettlementMovement refundPointRedemption(String answer) throws Exception {
+    TerminalShopperSession session = session();
+    session
+        .basket()
+        .addItem(BasketItem.returnItem("RET-1", "Returned item", 1, new BigDecimal("12.50")));
+    server.enqueue(new MockResponse().setBody(answer));
+
+    SettlementResult result =
+        session
+            .settle(
+                SettlementOptions.builder()
+                    .addRefund(
+                        RefundAllocation.pointRedemption(
+                            new BigDecimal("12.50"), "POI-ORIG-RED", ORIGINAL_TIMESTAMP, "M-1"))
+                    .build())
+            .get();
+
+    assertTrue(result.isSuccess());
+    assertEquals(1, result.getMovements().size());
+    SettlementMovement movement = result.getMovements().get(0);
+    assertEquals(SettlementStep.POINT_REDEMPTION_REFUND, movement.getStep());
+    assertEquals(Integer.valueOf(4200), movement.getPointBalance());
+    return movement;
+  }
+
+  @Test
+  void aRedemptionRefundsMoneyAmountIsNotCountedAsPoints() throws Exception {
+    SettlementMovement movement =
+        refundPointRedemption(redemptionRefundOk("POI-RED-REF-1", 12.50, "Monetary"));
+
+    assertEquals(0, new BigDecimal("12.50").compareTo(movement.getAmount()));
+    assertEquals(Integer.valueOf(0), movement.getPoints(), "$12.50 is not 13 points");
+  }
+
+  @Test
+  void aRedemptionRefundsPointAmountIsItsPoints() throws Exception {
+    SettlementMovement movement =
+        refundPointRedemption(redemptionRefundOk("POI-RED-REF-1", 1250, "Point"));
+
+    assertEquals(Integer.valueOf(1250), movement.getPoints());
+  }
+
   @Test
   void settlementCanIssueStoreCreditByLoadingStoredValueCard() throws Exception {
     TerminalShopperSession session = session();
