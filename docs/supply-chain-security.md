@@ -93,12 +93,13 @@ platform-security approval.
 
 ## Accepted-risk exceptions (baseline, 2026-12-01)
 
-The first full-repo Socket scan surfaced CVE alerts whose advisories have
-**no fixed upstream release** — bumping the version would clear nothing.
+The first full-repo Socket scan surfaced CVE alerts whose advisories then
+had **no fixed upstream release** — bumping the version would clear nothing.
 These were reviewed and accepted as `tolerable_risk` alert resolutions
 scoped to this repository, each with the rationale below. They are
 suppressed only here, and each must be re-checked when upstream ships a
-fixing release.
+fixing release. Entries whose fixed versions have since landed move to
+[Resolved baseline exceptions](#resolved-baseline-exceptions).
 
 | Package | Flagged versions | Advisory | Why tolerable |
 |---|---|---|---|
@@ -111,8 +112,13 @@ fixing release.
 | netty-handler (maven) | 4.1.93, 4.1.110 | GHSA-3qp7, GHSA-c4c3, GHSA-c653, GHSA-4g8c, GHSA-x4gw | TLS/SNI issues; the repo builds no netty SslContext/SslHandler/SSLEngine |
 | bcprov-jdk18on (maven) | 1.80.2 | GHSA-9pwp, GHSA-qp49 | Cert name-constraints bypass + ASN.1 nesting DoS; still flagged on 1.83 |
 | bcpg-jdk18on (maven) | 1.80 | GHSA-cj8j | Uncontrolled resource consumption; unfixed on 1.83 |
-| activesupport (gem) | 8.1.2.1 | GHSA-2w9f, GHSA-8474 | docs-site Jekyll tooling only, never shipped |
-| rubyzip (gem) | 2.4.1 | GHSA-47m2 | Path traversal; docs tooling only, never shipped |
+
+### Resolved baseline exceptions
+
+| Package | Former flagged version | Advisory | Resolution |
+|---|---|---|---|
+| activesupport (gem) | 8.1.2.1 | GHSA-2w9f, GHSA-8474 | Fixed upstream; upgraded to 8.1.4.1 in #223 |
+| rubyzip (gem) | 2.4.1 | GHSA-47m2 | Fixed upstream; upgraded to 3.7.1 in #223 |
 
 **Re-check rule:** when Socket flags that an advisory above gained a fixed
 upstream release (or a routine dependency bump clears it), remove the
