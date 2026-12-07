@@ -59,6 +59,10 @@ jobs:
               "$RUNNER_TEMP/socket-base" \
               "${{ github.event.pull_request.number }}" "$HEAD_REF" "$BASE_REF"
           else
+            # Push to main: refresh the baseline scan the PR diffs compare
+            # against. It reports the full dependency set but never fails —
+            # blocking is the PR gate (new packages) and the release gate
+            # (full set) in scripts/npm-release-scan.sh.
             args=(scan create js --repo bilt-pos-sdk --org biltrewards-t7zar --json
               --branch "${{ github.ref_name }}" --default-branch)
             create_out=$("$SOCKET" "${args[@]}")
@@ -71,13 +75,7 @@ jobs:
             echo "$create_out" | jq -r '"Socket scan \(.data.id): \(.data.html_report_url // "no report URL")"'
             report_out=$("$SOCKET" scan report "$scan_id" --org biltrewards-t7zar \
               --report-level error --short --json || true)
-            echo "$report_out" | jq -r '"Healthy: \(.data.healthy)"'
-            if ! echo "$report_out" | jq -e '.data.healthy' >/dev/null; then
-              "$SOCKET" scan report "$scan_id" --org biltrewards-t7zar \
-                --report-level error --json || true
-              echo "::error::Socket report is unhealthy (block-level alerts above)"
-              exit 1
-            fi
+            echo "$report_out" | jq -r '"Healthy: \(.data.healthy) (reported only; pushes never gate)"'
           fi
 
       - name: Lint the Session Protocol spec
