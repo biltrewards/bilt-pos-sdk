@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 # Scans @biltorg/* tarballs from the bilt Artifact Registry npm repo (lifecycle-script
-# check, osv-scanner, npm audit) and stages the passing ones for the publish-npmjs
-# job: <work-dir>/out/packages.txt ("<spec> <filename>" per line) plus the tarballs.
-# Already-published versions are skipped, making re-runs idempotent. Artifact
-# Registry does not scan standalone npm packages, so these checks are the gate.
+# check, osv-scanner, npm audit, Socket) and stages the passing ones for the
+# publish-npmjs job: <work-dir>/out/packages.txt ("<spec> <filename>" per line) plus
+# the tarballs. Already-published versions are skipped, making re-runs idempotent.
+# Artifact Registry does not scan standalone npm packages, so these checks are the
+# gate. Socket adds the malware/typosquat/provenance coverage osv-scanner lacks: it
+# scans each package's generated dependency manifest and fails on any alert the
+# org's Socket policy marks as error (block).
 #
 # Usage: npm-release-scan.sh <work-dir>
-# Required env: PACKAGES (comma-separated name@version specs).
+# Required env: PACKAGES (comma-separated name@version specs), SOCKET_CLI_API_TOKEN
+# (the repo secret SOCKET_API_KEY_CI; a Socket API key with full-scans:create).
 set -euo pipefail
 
 AR_REGISTRY=https://us-central1-npm.pkg.dev/single-scholar-280421/bilt/
@@ -65,6 +69,11 @@ curl -fsSL -o "$OSV_SCANNER" \
   "https://github.com/google/osv-scanner/releases/download/${OSV_VERSION}/osv-scanner_linux_amd64"
 echo "${OSV_SHA256}  $OSV_SCANNER" | sha256sum -c -
 chmod +x "$OSV_SCANNER"
+
+# --- install the Socket CLI (pinned + checksum-verified) ---
+: "${SOCKET_CLI_API_TOKEN:?SOCKET_CLI_API_TOKEN is required for the Socket release scan}"
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+SOCKET_CLI=$("$SCRIPT_DIR/install-socket-cli.sh" "$WORK_DIR/socket-cli")
 
 already_published() {
   npm view "$1" version --userconfig "$NPMJS_PUBLIC_RC" 2>/dev/null || true
@@ -158,6 +167,11 @@ for i in "${!SPECS[@]}"; do
     cd "$pkg_dir/lock"
     npm audit --omit=dev --audit-level=critical --userconfig "$NPMJS_PUBLIC_RC"
   )
+
+  # Socket full-scan of the package's dependency manifest. `socket ci` scans
+  # its cwd and exits non-zero when the scan does not pass the org's security
+  # policy (error/block-level alerts), gating the publish.
+  (cd "$pkg_dir/lock" && "$SOCKET_CLI" ci)
 
   TARBALL[$spec]=$tarball
 done

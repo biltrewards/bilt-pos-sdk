@@ -86,7 +86,11 @@ jobs:
       - name: Publish to Artifact Registry
         run: pnpm -r publish --no-git-checks
 
+      # SOCKET_API_KEY_CI is a Socket API key scoped to CI scans; the scan step
+      # fails closed when it is missing or Socket reports a block-level alert.
       - name: Scan the published tarballs
+        env:
+          SOCKET_CLI_API_TOKEN: ${{ secrets.SOCKET_API_KEY_CI }}
         run: |
           PACKAGES="$(jq -r 'select(.private != true) | "\(.name)@\(.version)"' "$GITHUB_WORKSPACE"/js/packages/*/package.json | paste -sd, -)"
           export PACKAGES
