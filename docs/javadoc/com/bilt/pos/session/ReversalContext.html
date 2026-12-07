@@ -107,6 +107,12 @@ loadScripts(document, 'script');</script>
 <div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(com.bilt.pos.session.ReversalStep,java.lang.String)" class="member-name-link">ReversalContext</a><wbr>(<a href="ReversalStep.html" title="enum class in com.bilt.pos.session">ReversalStep</a>&nbsp;step,
  <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;serviceId)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(com.bilt.pos.session.ReversalStep,java.lang.String,com.bilt.pos.session.settlement.PointRedemptionSource)" class="member-name-link">ReversalContext</a><wbr>(<a href="ReversalStep.html" title="enum class in com.bilt.pos.session">ReversalStep</a>&nbsp;step,
+ <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;serviceId,
+ <a href="settlement/PointRedemptionSource.html" title="enum class in com.bilt.pos.session.settlement">PointRedemptionSource</a>&nbsp;pointRedemptionSource)</code></div>
+<div class="col-last odd-row-color">
+<div class="block">The context of a leg of <code>step</code>, with a <a href="ReversalStep.html#REDEMPTION"><code>ReversalStep.REDEMPTION</code></a>'s source.</div>
+</div>
 </div>
 </section>
 </li>
@@ -121,16 +127,24 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getServiceId()" class="member-name-link">getServiceId</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="settlement/PointRedemptionSource.html" title="enum class in com.bilt.pos.session.settlement">PointRedemptionSource</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getPointRedemptionSource()" class="member-name-link">getPointRedemptionSource</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">How the <a href="ReversalStep.html#REDEMPTION"><code>ReversalStep.REDEMPTION</code></a> about to be sent was made: <code>LOYALTY</code> for the
+ explicit redemption (<code>LoyaltyRequest</code> <code>RedemptionRefund</code>), <code>PAYMENT</code> for
+ points the terminal spent as a payment (<code>ReversalRequest</code> or <code>
+ PaymentRequest(Refund)</code>).</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getServiceId()" class="member-name-link">getServiceId</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">The Nexo <code>ServiceID</code> this leg's terminal request will be sent with — minted for this
  attempt before the handler runs, so the register can record it before anything is sent and
  resolve the request with Transaction Status after a crash.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ReversalStep.html" title="enum class in com.bilt.pos.session">ReversalStep</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getStep()" class="member-name-link">getStep</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ReversalStep.html" title="enum class in com.bilt.pos.session">ReversalStep</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getStep()" class="member-name-link">getStep</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">The leg about to be sent.</div>
 </div>
 </div>
@@ -157,6 +171,15 @@ loadScripts(document, 'script');</script>
  <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;serviceId)</span></div>
 </section>
 </li>
+<li>
+<section class="detail" id="&lt;init&gt;(com.bilt.pos.session.ReversalStep,java.lang.String,com.bilt.pos.session.settlement.PointRedemptionSource)">
+<h3>ReversalContext</h3>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ReversalContext</span><wbr><span class="parameters">(<a href="ReversalStep.html" title="enum class in com.bilt.pos.session">ReversalStep</a>&nbsp;step,
+ <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;serviceId,
+ <a href="settlement/PointRedemptionSource.html" title="enum class in com.bilt.pos.session.settlement">PointRedemptionSource</a>&nbsp;pointRedemptionSource)</span></div>
+<div class="block">The context of a leg of <code>step</code>, with a <a href="ReversalStep.html#REDEMPTION"><code>ReversalStep.REDEMPTION</code></a>'s source.</div>
+</section>
+</li>
 </ul>
 </section>
 </li>
@@ -180,6 +203,16 @@ loadScripts(document, 'script');</script>
  attempt before the handler runs, so the register can record it before anything is sent and
  resolve the request with Transaction Status after a crash. Each retry of a leg mints a new id
  and calls the handler again.</div>
+</section>
+</li>
+<li>
+<section class="detail" id="getPointRedemptionSource()">
+<h3>getPointRedemptionSource</h3>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="settlement/PointRedemptionSource.html" title="enum class in com.bilt.pos.session.settlement">PointRedemptionSource</a></span>&nbsp;<span class="element-name">getPointRedemptionSource</span>()</div>
+<div class="block">How the <a href="ReversalStep.html#REDEMPTION"><code>ReversalStep.REDEMPTION</code></a> about to be sent was made: <code>LOYALTY</code> for the
+ explicit redemption (<code>LoyaltyRequest</code> <code>RedemptionRefund</code>), <code>PAYMENT</code> for
+ points the terminal spent as a payment (<code>ReversalRequest</code> or <code>
+ PaymentRequest(Refund)</code>). <code>null</code> for every other step.</div>
 </section>
 </li>
 </ul>

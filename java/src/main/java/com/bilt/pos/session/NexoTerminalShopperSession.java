@@ -63,10 +63,11 @@ import com.bilt.pos.session.internal.SaleItemMapper;
 import com.bilt.pos.session.internal.SessionSignalCodec;
 import com.bilt.pos.session.internal.StoredValueManager;
 import com.bilt.pos.session.internal.Wire;
-import com.bilt.pos.session.settlement.BiltRewardsPaymentRecord;
 import com.bilt.pos.session.settlement.CardPaymentRecord;
 import com.bilt.pos.session.settlement.CommittedStep;
 import com.bilt.pos.session.settlement.OriginalSaleRecord;
+import com.bilt.pos.session.settlement.PointRedemptionRecord;
+import com.bilt.pos.session.settlement.PointRedemptionSource;
 import com.bilt.pos.session.settlement.RefundAllocation;
 import com.bilt.pos.session.settlement.RefundAllocationType;
 import com.bilt.pos.session.settlement.SettlementContext;
@@ -167,6 +168,8 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
   // may continue only with the same allocation prefix.
   private volatile List<RefundAllocation> committedRefundAllocations = List.of();
   private volatile List<SettlementMovement> committedRefundMovements = List.of();
+  // warnings the committed refund allocations raised, kept for the retry's result
+  private volatile List<String> committedRefundWarnings = List.of();
   // Prior-sale voids do not use this session's latest settlement record or
   // guards, but they still need resume state when one movement reversed and
   // a later one failed. The target record prevents applying that progress
@@ -910,6 +913,7 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
       validateCommittedRefundRetry(refunds);
       List<RefundAllocation> pendingAllocations =
           refunds.subList(committedRefundCount, refunds.size());
+      List<String> refundWarnings = new ArrayList<>(committedRefundWarnings);
       refundMovements.addAll(
           executeRefundAllocations(
               flow,
@@ -917,14 +921,16 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
               pendingAllocations,
               committedRefundSteps,
               hasItemizedRefundAllocation(refunds.subList(0, committedRefundCount)),
-              netSettlement && refundAmount.signum() > 0));
+              netSettlement && refundAmount.signum() > 0,
+              refundWarnings));
       request.priorSteps = committedRefundSteps;
       request.priorMovements = List.copyOf(refundMovements);
       boolean chargeSideWork =
           request.basket.getGrandTotal().signum() > 0 || !options.getFulfillments().isEmpty();
       SettlementResult purchaseResult = chargeSideWork ? paymentOrchestrator.run(request) : null;
       SettlementResult result =
-          combineSettlementResult(fullBasket, purchaseResult, refundMovements, netSettlement);
+          combineSettlementResult(
+              fullBasket, purchaseResult, refundMovements, netSettlement, refundWarnings);
       showFinalSettlement(result.getFinalBasket());
       lock.lock();
       try {
@@ -969,7 +975,8 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
       List<RefundAllocation> allocations,
       List<CommittedStep> committedSteps,
       boolean refundSaleItemsAlreadySent,
-      boolean netRefund) {
+      boolean netRefund,
+      List<String> warnings) {
     List<SettlementMovement> movements = new ArrayList<>();
     Function<SettlementContext, String> beforeStep = flow.beforeStepHandler();
     Consumer<SettlementMovement> onMovement = flow.movementHandler();
@@ -986,7 +993,7 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
             new SessionError(SessionErrorCode.ABORTED, "the settlement was aborted"));
       }
       SettlementStep step = refundStep(allocation.getType());
-      MessageCategoryType category = refundCategory(allocation.getType());
+      MessageCategoryType category = refundCategory(allocation);
       String serviceId = category == null ? null : factory.mintServiceId(category);
       TransactionIdentificationType saleTransaction =
           SettlementContext.resolveSaleTransactionId(
@@ -997,7 +1004,7 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
       // retrying settle() with the same committed allocation prefix.
       List<SaleItem> saleItems = null;
       if (!refundSaleItemsSent
-          && carriesRefundSaleItems(allocation.getType())
+          && carriesRefundSaleItems(allocation)
           && !refundSaleItems.isEmpty()) {
         // Allocations are tender-level, not line-level. Carry the
         // complete return itemization once, on the first refund
@@ -1006,8 +1013,10 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
         saleItems = refundSaleItems;
         refundSaleItemsSent = true;
       }
+      List<String> allocationWarnings = new ArrayList<>();
       SettlementMovement movement =
-          executeRefundAllocation(allocation, step, saleTransaction, serviceId, saleItems);
+          executeRefundAllocation(
+              allocation, step, saleTransaction, serviceId, saleItems, allocationWarnings);
       movements.add(movement);
       committedSteps.add(
           new CommittedStep(
@@ -1016,12 +1025,41 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
               movement.getPoiTransactionId(),
               movement.getPoiTransactionTimestamp(),
               true));
-      recordCommittedRefundAllocation(allocation, movement);
+      recordCommittedRefundAllocation(allocation, movement, allocationWarnings);
+      warnings.addAll(allocationWarnings);
       if (onMovement != null) {
         onMovement.accept(movement);
       }
+      requireRefundedAsAllocated(allocation, movement);
     }
     return movements;
+  }
+
+  /**
+   * A point redemption refund the terminal answered for another amount than the allocation asked:
+   * an older terminal ignores a loyalty refund's amount and reverses the whole redemption, and a
+   * points payment's refund can return all the points left once it exceeds the card part. The
+   * points have moved anyway, so the movement is committed and counts what the terminal reported,
+   * and the settlement fails with {@code INVALID_STATE} for the register to reconcile.
+   */
+  private static void requireRefundedAsAllocated(
+      RefundAllocation allocation, SettlementMovement movement) {
+    if (allocation.getType() != RefundAllocationType.POINT_REDEMPTION
+        || movement.getAmount().compareTo(allocation.getAmount()) == 0) {
+      return;
+    }
+    throw new SessionException(
+        new SessionError(
+            SessionErrorCode.INVALID_STATE,
+            "the point redemption "
+                + allocation.getOriginalPoiTransactionId()
+                + " was refunded for "
+                + movement.getAmount()
+                + ", not the "
+                + allocation.getAmount()
+                + " allocated; the refund is committed for "
+                + movement.getAmount()
+                + " — reconcile the difference with the shopper"));
   }
 
   private SettlementMovement executeRefundAllocation(
@@ -1029,7 +1067,8 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
       SettlementStep step,
       TransactionIdentificationType saleTransaction,
       String serviceId,
-      List<SaleItem> saleItems) {
+      List<SaleItem> saleItems,
+      List<String> warnings) {
     switch (allocation.getType()) {
       case CARD:
       case STORED_VALUE:
@@ -1049,11 +1088,11 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
                   () -> {},
                   () -> {},
                   serviceId);
-          // the rewards part a card refund reported returning; a movement carries none as null
-          BigDecimal cardRewards =
+          // the points part a card refund reported returning; a movement carries none as null
+          BigDecimal cardPoints =
               card.getCardRefunds().isEmpty()
                   ? null
-                  : card.getCardRefunds().get(0).getBiltRewardsAmount();
+                  : card.getCardRefunds().get(0).getPointRedemptionAmount();
           return refundMovement(
                   step,
                   allocation,
@@ -1065,46 +1104,9 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
                   null,
                   null)
               .toBuilder()
-              .biltRewardsAmount(
-                  cardRewards == null || cardRewards.signum() <= 0 ? null : cardRewards)
+              .pointRedemptionAmount(
+                  cardPoints == null || cardPoints.signum() <= 0 ? null : cardPoints)
               .build();
-        }
-      case BILT_REWARDS:
-        {
-          RefundResult rewards =
-              reversalManager.refund(
-                  allocation.getAmount(),
-                  saleItems,
-                  List.of(
-                      new ReversalMovement(
-                          ReversalStep.BILT_REWARDS,
-                          allocation.getOriginalPoiTransactionId(),
-                          allocation.getOriginalPoiTransactionTimestamp(),
-                          allocation.getAmount(),
-                          TenderType.BILT_REWARDS)),
-                  List.of(),
-                  null,
-                  null,
-                  allocation.getMemberId(),
-                  saleTransaction,
-                  null,
-                  null,
-                  original -> {},
-                  () -> {},
-                  serviceId);
-          SettlementMovement movement =
-              refundMovement(
-                  step,
-                  allocation,
-                  saleTransaction,
-                  serviceId,
-                  rewards.getRefundedAmount(),
-                  rewards.getPoiTransactionId(),
-                  rewards.getPoiTransactionTimestamp(),
-                  null,
-                  null);
-          // all of a Bilt rewards refund went back to rewards
-          return movement.toBuilder().biltRewardsAmount(movement.getAmount()).build();
         }
       case STORE_CREDIT:
         StoredValueOperationResult storeCredit =
@@ -1138,6 +1140,40 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
             null,
             null);
       case POINT_REDEMPTION:
+        if (allocation.getPointRedemptionSource() == PointRedemptionSource.PAYMENT) {
+          // points taken as a payment: a PaymentRequest(Refund) of the amount, by its reference
+          RefundResult refund =
+              reversalManager.refund(
+                  allocation.getAmount(),
+                  saleItems,
+                  List.of(
+                      ReversalMovement.pointRedemptionPayment(
+                              allocation.getOriginalPoiTransactionId(),
+                              allocation.getOriginalPoiTransactionTimestamp(),
+                              allocation.getPointRedemptionAmount())
+                          .withAmount(allocation.getAmount())),
+                  List.of(),
+                  null,
+                  null,
+                  null,
+                  saleTransaction,
+                  null,
+                  null,
+                  original -> {},
+                  () -> {},
+                  serviceId);
+          return refundMovement(
+              step,
+              allocation,
+              saleTransaction,
+              serviceId,
+              refund.getRefundedAmount(),
+              refund.getPoiTransactionId(),
+              refund.getPoiTransactionTimestamp(),
+              null,
+              null);
+        }
+        // the allocation's amount: the terminal decides whether it can return part of it
         VoidResult points =
             reversalManager.refundLoyalty(
                 ReversalStep.REDEMPTION,
@@ -1145,7 +1181,16 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
                 allocation.getOriginalPoiTransactionTimestamp(),
                 allocation.getMemberId(),
                 saleTransaction,
-                serviceId);
+                serviceId,
+                allocation.getAmount());
+        if (points.getReversedAmount() == null) {
+          warnings.add(
+              "the terminal did not report the amount the loyalty redemption "
+                  + allocation.getOriginalPoiTransactionId()
+                  + " returned; it was counted as the "
+                  + allocation.getAmount()
+                  + " allocated");
+        }
         return refundMovement(
             step,
             allocation,
@@ -1202,17 +1247,20 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
 
   private static boolean hasItemizedRefundAllocation(List<RefundAllocation> allocations) {
     for (RefundAllocation allocation : allocations) {
-      if (carriesRefundSaleItems(allocation.getType())) {
+      if (carriesRefundSaleItems(allocation)) {
         return true;
       }
     }
     return false;
   }
 
-  private static boolean carriesRefundSaleItems(RefundAllocationType type) {
-    return type == RefundAllocationType.CARD
-        || type == RefundAllocationType.BILT_REWARDS
-        || type == RefundAllocationType.STORED_VALUE;
+  /**
+   * Whether the allocation sends a {@code PaymentRequest(Refund)}, which carries the sale items.
+   */
+  private static boolean carriesRefundSaleItems(RefundAllocation allocation) {
+    return allocation.getType() == RefundAllocationType.CARD
+        || allocation.getType() == RefundAllocationType.STORED_VALUE
+        || allocation.getPointRedemptionSource() == PointRedemptionSource.PAYMENT;
   }
 
   private static SettlementMovement refundMovement(
@@ -1241,10 +1289,12 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
   }
 
   /** The category of the terminal request a refund allocation sends, or {@code null} for none. */
-  private static MessageCategoryType refundCategory(RefundAllocationType type) {
-    switch (type) {
+  private static MessageCategoryType refundCategory(RefundAllocation allocation) {
+    if (allocation.getPointRedemptionSource() == PointRedemptionSource.PAYMENT) {
+      return MessageCategoryType.PAYMENT;
+    }
+    switch (allocation.getType()) {
       case CARD:
-      case BILT_REWARDS:
       case STORED_VALUE:
         return MessageCategoryType.PAYMENT;
       case STORE_CREDIT:
@@ -1261,7 +1311,6 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
   private static SettlementStep refundStep(RefundAllocationType type) {
     switch (type) {
       case CARD:
-      case BILT_REWARDS:
         return SettlementStep.CARD_REFUND;
       case STORED_VALUE:
       case STORE_CREDIT:
@@ -1386,9 +1435,14 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
   }
 
   private void recordCommittedRefundAllocation(
-      RefundAllocation allocation, SettlementMovement movement) {
+      RefundAllocation allocation, SettlementMovement movement, List<String> warnings) {
     lock.lock();
     try {
+      if (!warnings.isEmpty()) {
+        List<String> kept = new ArrayList<>(committedRefundWarnings);
+        kept.addAll(warnings);
+        committedRefundWarnings = List.copyOf(kept);
+      }
       List<RefundAllocation> allocations = new ArrayList<>(committedRefundAllocations);
       allocations.add(allocation);
       committedRefundAllocations = List.copyOf(allocations);
@@ -1404,6 +1458,7 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
   private void clearCommittedRefundAllocations() {
     committedRefundAllocations = List.of();
     committedRefundMovements = List.of();
+    committedRefundWarnings = List.of();
   }
 
   private static List<CommittedStep> committedRefundSteps(List<SettlementMovement> movements) {
@@ -1424,38 +1479,45 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
       Basket fullBasket,
       SettlementResult purchase,
       List<SettlementMovement> refundMovements,
-      boolean netSettlement) {
+      boolean netSettlement,
+      List<String> refundWarnings) {
     List<SettlementMovement> movements = new ArrayList<>(refundMovements);
     if (purchase != null) {
       movements.addAll(purchase.getMovements());
     }
-    // a card refund's Bilt rewards part, and a rewards allocation whole, went back to rewards
-    BigDecimal biltRewardsRefunded = BigDecimal.ZERO;
+    // the points part a card refund reported returning went back as points, not card money
+    BigDecimal cardPointsRefunded = BigDecimal.ZERO;
     for (SettlementMovement movement : refundMovements) {
       if (movement.getStep() == SettlementStep.CARD_REFUND
-          && movement.getBiltRewardsAmount() != null) {
-        biltRewardsRefunded = biltRewardsRefunded.add(movement.getBiltRewardsAmount());
+          && movement.getPointRedemptionAmount() != null) {
+        cardPointsRefunded = cardPointsRefunded.add(movement.getPointRedemptionAmount());
       }
     }
     BigDecimal cardRefunded =
-        sumMovements(refundMovements, SettlementStep.CARD_REFUND).subtract(biltRewardsRefunded);
+        sumMovements(refundMovements, SettlementStep.CARD_REFUND).subtract(cardPointsRefunded);
+    // point redemption refunds of both kinds, and the points part of card refunds
+    BigDecimal pointRedemptionRefunded =
+        sumMovements(refundMovements, SettlementStep.POINT_REDEMPTION_REFUND)
+            .add(cardPointsRefunded);
     BigDecimal storedValueRefunded =
         sumMovements(refundMovements, SettlementStep.STORED_VALUE_REFUND);
     BigDecimal externalRefunded = sumMovements(refundMovements, SettlementStep.EXTERNAL_REFUND);
     BigDecimal loyaltyRefunded =
-        sumMovements(refundMovements, SettlementStep.POINT_REDEMPTION_REFUND)
-            .add(sumMovements(refundMovements, SettlementStep.REBATE_REFUND));
+        pointRedemptionRefunded.add(sumMovements(refundMovements, SettlementStep.REBATE_REFUND));
     Basket finalBasket =
         purchase == null
             ? fullBasket
             : netSettlement
                 ? purchase.getFinalBasket()
                 : fullBasket.withSettledChargePortion(purchase.getFinalBasket());
-    return (purchase == null ? SettlementResult.builder() : purchase.toBuilder())
+    SettlementResult.Builder result =
+        purchase == null ? SettlementResult.builder() : purchase.toBuilder();
+    refundWarnings.forEach(result::warning);
+    return result
         .success(true)
         .finalBasket(finalBasket)
         .cardRefundedAmount(cardRefunded)
-        .biltRewardsRefundedAmount(biltRewardsRefunded)
+        .pointRedemptionRefundedAmount(pointRedemptionRefunded)
         .storedValueRefundedAmount(storedValueRefunded)
         .externalRefundedAmount(externalRefunded)
         .loyaltyRefundedAmount(loyaltyRefunded)
@@ -1525,22 +1587,23 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
       guards.requireNoReversedMoneyLeg();
     }
     OriginalSaleRecord paid = linked ? lastSettlementRecord : NO_SETTLEMENT;
-    // a linked refund returns the card payments and the Bilt rewards payments; a gift-card-only
-    // sale has neither, and its refund returns the stored value payment, as it always did. The
-    // rewards payments come first here so that, sent newest first, they follow the cards as in a
-    // void
+    // a linked refund returns the card payments and the points taken as payments; a
+    // gift-card-only sale has neither, and its refund returns the stored value payment, as it
+    // always did. The explicit loyalty redemption is reversed by voidTransaction(), not refunded
+    // here. The points payments come first here so that, sent newest first, they follow the cards
+    // as in a void
     List<ReversalMovement> targets = new ArrayList<>();
-    for (BiltRewardsPaymentRecord payment : paid.getBiltRewardsPayments()) {
-      targets.add(
-          new ReversalMovement(
-              ReversalStep.BILT_REWARDS,
-              payment.getPoiTransactionId(),
-              payment.getPoiTransactionTimestamp(),
-              payment.getAmount(),
-              TenderType.BILT_REWARDS));
+    for (PointRedemptionRecord redemption : paid.getPointRedemptions()) {
+      if (redemption.getSource() == PointRedemptionSource.PAYMENT) {
+        targets.add(
+            ReversalMovement.pointRedemptionPayment(
+                redemption.getPoiTransactionId(),
+                redemption.getPoiTransactionTimestamp(),
+                redemption.getAmount()));
+      }
     }
     for (CardPaymentRecord payment : paid.getCardPayments()) {
-      // the record leaves the rewards part out when the card paid it all
+      // the record leaves the points part out when the card paid it all
       targets.add(
           new ReversalMovement(
                   ReversalStep.CARD,
@@ -1548,10 +1611,10 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
                   payment.getPoiTransactionTimestamp(),
                   payment.getAmount(),
                   TenderType.CARD)
-              .withBiltRewards(
-                  payment.getBiltRewardsAmount() == null
+              .withPointRedemption(
+                  payment.getPointRedemptionAmount() == null
                       ? BigDecimal.ZERO
-                      : payment.getBiltRewardsAmount()));
+                      : payment.getPointRedemptionAmount()));
     }
     if (targets.isEmpty() && paid.getStoredValuePoiTransactionId() != null) {
       targets.add(
@@ -1572,23 +1635,23 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
       throw invalidState(
           "refund(amount) cannot choose between the "
               + targets.size()
-              + (paid.getBiltRewardsPayments().isEmpty()
-                  ? " card payments"
-                  : " card and Bilt rewards payments")
+              + (targets.stream().anyMatch(target -> target.getStep() == ReversalStep.REDEMPTION)
+                  ? " card payments and point redemptions"
+                  : " card payments")
               + " of this payment; refund() refunds every one in full, or "
               + "settle() with return lines and a RefundAllocation.card(amount, "
-              + "poiTransactionId, timestamp) per card payment (RefundAllocation.biltRewards "
-              + "for a Bilt rewards payment) refunds part of them");
+              + "poiTransactionId, timestamp) per card payment (RefundAllocation.pointRedemption("
+              + "amount, redemption) for a point redemption) refunds part of them");
     }
     boolean awardReversed = linked && guards.awardReversed();
     // a full refund sends one refund per card payment, newest first like a void, and skips
     // those an earlier full refund already returned
     List<ReversalMovement> originals = new ArrayList<>();
     if (!linked) {
-      // an unlinked refund returns to a card presented now: no rewards the SDK knows of
+      // an unlinked refund returns to a card presented now: no points the SDK knows of
       originals.add(
           new ReversalMovement(ReversalStep.CARD, null, null, amount, TenderType.CARD)
-              .withBiltRewards(BigDecimal.ZERO));
+              .withPointRedemption(BigDecimal.ZERO));
     }
     for (int i = targets.size() - 1; linked && i >= 0; i--) {
       ReversalMovement target = targets.get(i);
@@ -1823,13 +1886,14 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
     return ReversalMovement.ofSale(
         originalSale.getStoredValueLoads(),
         cardRefs(originalSale),
-        biltRewardsRefs(originalSale),
+        pointRedemptionRefs(originalSale),
         PoiRef.ofNullable(
             originalSale.getStoredValuePoiTransactionId(),
             originalSale.getStoredValuePoiTransactionTimestamp()),
         PoiRef.ofNullable(
             originalSale.getRedemptionPoiTransactionId(),
-            originalSale.getRedemptionPoiTransactionTimestamp()),
+            originalSale.getRedemptionPoiTransactionTimestamp(),
+            originalSale.getRedemptionAmount()),
         PoiRef.ofNullable(
             originalSale.getRebatePoiTransactionId(),
             originalSale.getRebatePoiTransactionTimestamp()),
@@ -1847,20 +1911,22 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
               payment.getPoiTransactionId(),
               payment.getPoiTransactionTimestamp(),
               payment.getAmount(),
-              payment.getBiltRewardsAmount()));
+              payment.getPointRedemptionAmount()));
     }
     return cards;
   }
 
-  /** The sale's Bilt rewards payments as POI references, in the order they were made. */
-  private static List<PoiRef> biltRewardsRefs(OriginalSaleRecord originalSale) {
+  /** The points the sale took as payments, as POI references, in the order they were made. */
+  private static List<PoiRef> pointRedemptionRefs(OriginalSaleRecord originalSale) {
     List<PoiRef> payments = new ArrayList<>();
-    for (BiltRewardsPaymentRecord payment : originalSale.getBiltRewardsPayments()) {
-      payments.add(
-          PoiRef.ofNullable(
-              payment.getPoiTransactionId(),
-              payment.getPoiTransactionTimestamp(),
-              payment.getAmount()));
+    for (PointRedemptionRecord redemption : originalSale.getPointRedemptions()) {
+      if (redemption.getSource() == PointRedemptionSource.PAYMENT) {
+        payments.add(
+            PoiRef.ofNullable(
+                redemption.getPoiTransactionId(),
+                redemption.getPoiTransactionTimestamp(),
+                redemption.getAmount()));
+      }
     }
     return payments;
   }
@@ -2367,6 +2433,7 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
         standingMovements = List.of();
         committedRefundAllocations = List.of();
         committedRefundMovements = List.of();
+        committedRefundWarnings = List.of();
         lastPaymentVoidIncomplete = false;
         lastPaymentRefundIncomplete = false;
         guards.reset();
