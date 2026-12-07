@@ -60,7 +60,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           # The Socket manifest tool (Coana) needs Node >= 22.13, newer than js/.nvmrc.
-          node-version: 22
+          node-version: ^22.13
 
       # Gate the signed publish on Socket: scan the resolved Gradle dependency
       # graph and fail before anything is signed or uploaded when a dependency
