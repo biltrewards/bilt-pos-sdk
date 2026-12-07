@@ -71,7 +71,7 @@ jobs:
         run: |
           npm install --global socket@1.18.1
           socket manifest gradle "$GITHUB_WORKSPACE"
-          socket scan create "$GITHUB_WORKSPACE/gradle.socket.facts.json" --report --repo biltrewards/bilt-pos-sdk --commit-hash "$GITHUB_SHA"
+          socket scan create "$GITHUB_WORKSPACE/gradle.socket.facts.json" --report --repo biltrewards/bilt-pos-sdk --commit-hash "$GITHUB_SHA" --org biltrewards-t7zar --no-interactive
 
       - name: Publish to Maven Central
         if: github.event_name != 'workflow_dispatch' || !inputs.scan_only
