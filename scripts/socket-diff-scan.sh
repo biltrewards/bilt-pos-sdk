@@ -37,25 +37,36 @@ echo "Head scan: $head_id"
 # full-scans/diff API hangs indefinitely (0 bytes after 5 min) on these
 # scans, so polling it cannot be part of the gate.
 added_file=$(mktemp)
-python3 - "$BASE_DIR/js/pnpm-lock.yaml" "$HEAD_DIR/pnpm-lock.yaml" >"$added_file" <<'PY'
-import sys, yaml
+node - "$BASE_DIR/js/pnpm-lock.yaml" "$GITHUB_WORKSPACE/$HEAD_DIR/pnpm-lock.yaml" >"$added_file" <<'JS'
+const fs = require("fs");
+// js-yaml ships as a transitive dev dep; pnpm only links direct deps at
+// js/node_modules/<name>, so resolve it inside .pnpm by name prefix.
+const pnpmDir = process.env.GITHUB_WORKSPACE + "/js/node_modules/.pnpm";
+const yamlDir = fs.readdirSync(pnpmDir).find((d) => d.startsWith("js-yaml@"));
+if (!yamlDir) {
+  console.error("js-yaml not found under js/node_modules/.pnpm — is it still installed?");
+  process.exit(1);
+}
+const yaml = require(`${pnpmDir}/${yamlDir}/node_modules/js-yaml`);
 
-def resolved(path):
-    doc = yaml.safe_load(open(path)) or {}
-    out = set()
-    for key in (doc.get("packages") or {}):
-        out.add(key.split("(")[0].lstrip("/"))
-    for imp in (doc.get("importers") or {}).values():
-        for sec in ("dependencies", "devDependencies", "optionalDependencies"):
-            for name, dep in (imp.get(sec) or {}).items():
-                out.add("%s@%s" % (name, str(dep.get("version", "")).split("(")[0]))
-    return out
+const resolved = (path) => {
+  const doc = yaml.load(fs.readFileSync(path, "utf8")) || {};
+  const out = new Set();
+  for (const key of Object.keys(doc.packages || {}))
+    out.add(key.split("(")[0].replace(/^\//, ""));
+  for (const imp of Object.values(doc.importers || {}))
+    for (const sec of ["dependencies", "devDependencies", "optionalDependencies"])
+      for (const [name, dep] of Object.entries(imp[sec] || {}))
+        out.add(`${name}@${String(dep.version || "").split("(")[0]}`);
+  return out;
+};
 
-added = sorted(resolved(sys.argv[2]) - resolved(sys.argv[1]))
-print("\n".join(added))
-PY
-echo "Packages added by this PR: $(grep -c . "$added_file" || true)"
-sed 's/^/  added: /' "$added_file"
+const base = resolved(process.argv[2]);
+const added = [...resolved(process.argv[3])].filter((p) => !base.has(p)).sort();
+console.log(JSON.stringify(added));
+JS
+echo "Packages added by this PR: $(jq length <"$added_file")"
+jq -r '.[] | "  added: \(.)"' <"$added_file"
 
 # Block-level alerts on the head scan, reduced to pkg@version. The report
 # nests alerts under .data.alerts as {ecosystem: {package: {version: ...}}};
