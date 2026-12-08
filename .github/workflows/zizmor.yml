@@ -40,4 +40,5 @@ jobs:
           "$RUNNER_TEMP/zizmor" --version
 
       - name: Audit workflows
-        run: "$RUNNER_TEMP/zizmor" --min-severity medium .github/workflows
+        run: |
+          "$RUNNER_TEMP/zizmor" --min-severity medium .github/workflows
