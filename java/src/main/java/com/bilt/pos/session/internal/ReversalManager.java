@@ -44,8 +44,10 @@ import com.bilt.pos.session.TenderAmount;
 import com.bilt.pos.session.TenderMovement;
 import com.bilt.pos.session.TenderType;
 import com.bilt.pos.session.VoidResult;
+import com.bilt.pos.session.settlement.PointRedemptionSource;
 import com.bilt.pos.session.storedvalue.StoredValueOperationResult;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -205,8 +207,10 @@ public final class ReversalManager {
       Consumer<ReversedMovement> onRefunded,
       Runnable onAwardReversed,
       String refundServiceId) {
-    // the tender refund anchors the flow, so the award is best-effort
+    // the tender refund anchors the flow, so the award is best-effort; every tender leg, points
+    // taken as a payment included, is money and aborts
     StepDecider effective = decider != null ? decider : defaultPolicy(true);
+    StepDecider tenderDecider = decider != null ? decider : MONEY_POLICY;
     SessionException[] lastFailure = new SessionException[1];
     String[] presetServiceId = {refundServiceId};
     List<PaymentResponse> refunded = new ArrayList<>();
@@ -220,7 +224,7 @@ public final class ReversalManager {
             effective.decide(
                 step, Wire.withReversedMovements(error, List.copyOf(refundedMovements)));
     List<TenderMovement> cardRefunds = new ArrayList<>();
-    List<TenderMovement> biltRewardsRefunds = new ArrayList<>();
+    List<TenderMovement> pointRedemptionRefunds = new ArrayList<>();
     List<TenderAmount> byTender = new ArrayList<>();
     // the first refund's receipts, parsed once for its entry and the single-value fields
     Receipt[] firstReceipts = null;
@@ -229,10 +233,16 @@ public final class ReversalManager {
       String originalPoiTxnId = original.poiTransactionId;
       Instant originalPoiTimestamp = original.poiTransactionTimestamp;
       String[] sentServiceId = new String[1];
+      StepDecider tenderProgressAware =
+          (step, error) ->
+              tenderDecider.decide(
+                  step,
+                  Wire.withReversedMovements(
+                      error, List.copyOf(refundedMovements), original.getPointRedemptionSource()));
       PaymentResponse body =
           runStep(
               original.getStep(),
-              progressAware,
+              tenderProgressAware,
               decider == null,
               () -> {
                 String serviceId = presetServiceId[0];
@@ -240,8 +250,7 @@ public final class ReversalManager {
                 sentServiceId[0] =
                     serviceId != null
                         ? serviceId
-                        : mintServiceId(
-                            original.getStep(), MessageCategoryType.PAYMENT, beforeStep);
+                        : mintServiceId(original, MessageCategoryType.PAYMENT, beforeStep);
                 return sendRefund(
                     amount,
                     saleItems,
@@ -283,24 +292,28 @@ public final class ReversalManager {
         refundedOriginals.add(String.valueOf(originalPoiTxnId));
         ReversedMovement refund =
             originalPoiTxnId != null && sentServiceId[0] != null
-                ? new ReversedMovement(original.getStep(), originalPoiTxnId, sentServiceId[0])
+                ? new ReversedMovement(
+                    original.getStep(),
+                    originalPoiTxnId,
+                    sentServiceId[0],
+                    original.getPointRedemptionSource())
                 : null;
         if (refund != null) {
           refundedMovements.add(refund);
         }
-        // a full refund returns a card payment's rewards part too; a partial one only what the
-        // terminal reports returning to rewards
-        BigDecimal biltRewards =
-            biltRewardsPart(
+        // a full refund returns a card payment's points part too; a partial one only what the
+        // terminal reports returning to points
+        BigDecimal pointRedemption =
+            pointRedemptionPart(
                 original, body.getResponse(), legAmount, original.returnsWhole(legAmount));
-        addByTender(byTender, original, legAmount, biltRewards);
-        if (original.tender == TenderType.CARD || original.tender == TenderType.BILT_REWARDS) {
+        addByTender(byTender, original, legAmount, pointRedemption);
+        if (original.tender == TenderType.CARD || original.tender == TenderType.POINT_REDEMPTION) {
           TenderMovement tenderRefund =
               TenderMovement.builder()
                   .tenderType(original.tender)
                   .originalPoiTransactionId(originalPoiTxnId)
                   .amount(legAmount)
-                  .biltRewardsAmount(biltRewards)
+                  .pointRedemptionAmount(pointRedemption)
                   .poiTransactionId(Wire.txnId(body.getPoiData()))
                   .poiTransactionTimestamp(Wire.txnTimestamp(body.getPoiData()))
                   .approvalCode(Wire.approvalCode(body))
@@ -311,7 +324,7 @@ public final class ReversalManager {
           if (original.tender == TenderType.CARD) {
             cardRefunds.add(tenderRefund);
           } else {
-            biltRewardsRefunds.add(tenderRefund);
+            pointRedemptionRefunds.add(tenderRefund);
           }
         }
         onRefunded.accept(refund);
@@ -376,7 +389,7 @@ public final class ReversalManager {
         .success(true)
         .refundedAmount(sum(byTender))
         .cardRefunds(cardRefunds)
-        .biltRewardsRefunds(biltRewardsRefunds)
+        .pointRedemptionRefunds(pointRedemptionRefunds)
         .refundedAmountByTender(byTender)
         .approvalCode(Wire.approvalCode(first))
         .poiTransactionId(Wire.txnId(first.getPoiData()))
@@ -411,26 +424,26 @@ public final class ReversalManager {
   }
 
   /**
-   * The part of what one tender leg returned that went back to Bilt rewards: zero for none, {@code
-   * null} when it is not known. A Bilt rewards payment returns its whole amount to rewards, and a
-   * stored value payment none. For a card leg it is what the terminal reported ({@code
-   * biltRewardsAmount}); without that, none when the payment had no rewards part, and its recorded
-   * rewards part when the leg returned the payment whole ({@code whole}). Part of a payment with
-   * rewards in it, unreported, is unknown: the terminal decides how a partial refund splits.
+   * The part of what one tender leg returned that went back as points: zero for none, {@code null}
+   * when it is not known. A point redemption returns its whole amount as points, and a stored value
+   * payment none. For a card leg it is what the terminal reported ({@code pointRedemptionAmount});
+   * without that, none when the payment had no points part, and its recorded points part when the
+   * leg returned the payment whole ({@code whole}). Part of a payment with points in it,
+   * unreported, is unknown: the terminal decides how a partial refund splits.
    */
-  private static BigDecimal biltRewardsPart(
+  private static BigDecimal pointRedemptionPart(
       ReversalMovement leg, Response response, BigDecimal amount, boolean whole) {
-    if (leg.tender == TenderType.BILT_REWARDS) {
+    if (leg.tender == TenderType.POINT_REDEMPTION) {
       return amount;
     }
     if (leg.tender != TenderType.CARD) {
       return BigDecimal.ZERO;
     }
-    BigDecimal reported = BiltRewards.parse(response, amount);
+    BigDecimal reported = PointRedemptionAmount.parse(response, amount);
     if (reported != null) {
       return reported;
     }
-    BigDecimal recorded = leg.biltRewardsAmount;
+    BigDecimal recorded = leg.pointRedemptionAmount;
     if (recorded == null || recorded.signum() == 0) {
       return recorded;
     }
@@ -438,24 +451,25 @@ public final class ReversalManager {
   }
 
   /**
-   * Adds one tender leg to a per-tender breakdown: a card leg with a rewards part as two entries
-   * with its reference, the card part under {@code CARD} and the rewards part under {@code
-   * BILT_REWARDS}.
+   * Adds one tender leg to a per-tender breakdown: a card leg with a points part as two entries
+   * with its reference, the card part under {@code CARD} and the points part under {@code
+   * POINT_REDEMPTION}.
    */
   private static void addByTender(
       List<TenderAmount> byTender,
       ReversalMovement leg,
       BigDecimal amount,
-      BigDecimal biltRewards) {
+      BigDecimal pointRedemption) {
     if (leg.tender == TenderType.CARD
-        && biltRewards != null
-        && biltRewards.signum() > 0
+        && pointRedemption != null
+        && pointRedemption.signum() > 0
         && amount != null) {
-      BigDecimal card = amount.subtract(biltRewards);
+      BigDecimal card = amount.subtract(pointRedemption);
       if (card.signum() > 0) {
         byTender.add(new TenderAmount(TenderType.CARD, leg.poiTransactionId, card));
       }
-      byTender.add(new TenderAmount(TenderType.BILT_REWARDS, leg.poiTransactionId, biltRewards));
+      byTender.add(
+          new TenderAmount(TenderType.POINT_REDEMPTION, leg.poiTransactionId, pointRedemption));
       return;
     }
     byTender.add(new TenderAmount(leg.tender, leg.poiTransactionId, amount));
@@ -520,8 +534,8 @@ public final class ReversalManager {
   }
 
   /**
-   * Runs a single loyalty refund movement, sent with {@code serviceId} (minted by {@link
-   * NexoMessageFactory#mintServiceId}), and returns its parsed reversal result.
+   * Runs a single loyalty refund movement for all of it, sent with {@code serviceId} (minted by
+   * {@link NexoMessageFactory#mintServiceId}), and returns its parsed reversal result.
    */
   public VoidResult refundLoyalty(
       ReversalStep step,
@@ -530,18 +544,41 @@ public final class ReversalManager {
       String memberId,
       TransactionIdentificationType saleTransaction,
       String serviceId) {
+    return refundLoyalty(
+        step, originalPoiTxnId, originalPoiTimestamp, memberId, saleTransaction, serviceId, null);
+  }
+
+  /**
+   * {@link #refundLoyalty(ReversalStep, String, Instant, String, TransactionIdentificationType,
+   * String)} asking the terminal to return {@code amount} of the movement ({@code
+   * LoyaltyTransaction.TotalAmount}, in the session's currency); {@code null} asks for all of it.
+   * The terminal decides: it may refuse a part, and a terminal that ignores the amount returns
+   * everything, which the reversal result reports.
+   */
+  public VoidResult refundLoyalty(
+      ReversalStep step,
+      String originalPoiTxnId,
+      Instant originalPoiTimestamp,
+      String memberId,
+      TransactionIdentificationType saleTransaction,
+      String serviceId,
+      BigDecimal amount) {
     LoyaltyTransactionTypeEnum refundType = LOYALTY_REFUND_TYPES.get(step);
-    if (refundType == null || isMoneyLeg(step)) {
+    if (refundType == null || step == ReversalStep.CARD || step == ReversalStep.STORED_VALUE) {
       throw new IllegalArgumentException(step + " is not a loyalty refund movement");
     }
-    LoyaltyResponse body =
-        loyaltyRefund(
-            refundType,
-            originalPoiTxnId,
-            originalPoiTimestamp,
-            memberId,
-            saleTransaction,
-            serviceId);
+    SaleToPOIRequest request =
+        exchange
+            .factory()
+            .loyaltyRefundRequest(
+                refundType,
+                Wire.originalTransaction(originalPoiTxnId, originalPoiTimestamp),
+                memberId,
+                saleTransaction,
+                serviceId,
+                amount,
+                amount == null ? null : currency);
+    LoyaltyResponse body = sendLoyaltyRefund(request);
     LoyaltyReversal reversal = parseReversal(body);
     return VoidResult.builder()
         .success(true)
@@ -583,11 +620,8 @@ public final class ReversalManager {
       StepDecider decider,
       Consumer<ReversalContext> beforeStep,
       Set<ReversalMovement.Key> reversedMovements) {
-    StepDecider effective =
-        decider != null
-            ? decider
-            : defaultPolicy(
-                movements.stream().anyMatch(movement -> isMoneyLeg(movement.getStep())));
+    boolean moneyAnchored = movements.stream().anyMatch(ReversalMovement::isMoneyLeg);
+    StepDecider loyaltyPolicy = defaultPolicy(moneyAnchored);
     boolean priorProgress = !reversedMovements.isEmpty();
     List<ReversalMovement> remaining =
         movements.stream()
@@ -598,37 +632,44 @@ public final class ReversalManager {
     }
     List<MoneyLeg> money = new ArrayList<>();
     Map<ReversalStep, LoyaltyResponse> loyalty = new EnumMap<>(ReversalStep.class);
+    // the loyalty movements reversed, for the explicit redemption's tender entry
+    Map<ReversalStep, LoyaltyLeg> loyaltyLegs = new EnumMap<>(ReversalStep.class);
     List<StoredValueOperationResult> storedValueLoads = new ArrayList<>();
     List<ReversedMovement> reversed = new ArrayList<>();
     List<ReversalMovement> skippedMoneyLegs = new ArrayList<>();
     SessionException[] lastFailure = new SessionException[1];
     SessionException[] moneyFailure = new SessionException[1];
-    StepDecider progressAware =
-        (step, error) ->
-            effective.decide(step, Wire.withReversedMovements(error, List.copyOf(reversed)));
-
     for (ReversalMovement movement : remaining) {
+      // a money leg aborts by default; a loyalty movement follows the loyalty policy
+      StepDecider legDecider =
+          decider != null ? decider : movement.isMoneyLeg() ? MONEY_POLICY : loyaltyPolicy;
+      StepDecider progressAware =
+          (step, error) ->
+              legDecider.decide(
+                  step,
+                  Wire.withReversedMovements(
+                      error, List.copyOf(reversed), movement.getPointRedemptionSource()));
       String sentServiceId =
           runStep(
               movement.getStep(),
               progressAware,
               decider == null,
               () -> {
-                String serviceId =
-                    mintServiceId(movement.getStep(), category(movement.getStep()), beforeStep);
+                String serviceId = mintServiceId(movement, category(movement), beforeStep);
                 execute(
                     movement,
                     memberId,
                     saleTransaction,
                     money,
                     loyalty,
+                    loyaltyLegs,
                     storedValueLoads,
                     serviceId);
                 return serviceId;
               },
               e -> {
                 lastFailure[0] = e;
-                if (isMoneyLeg(movement.getStep())) {
+                if (movement.isMoneyLeg()) {
                   skippedMoneyLegs.add(movement);
                   moneyFailure[0] = e;
                 }
@@ -638,16 +679,18 @@ public final class ReversalManager {
                         + movement.poiTransactionId
                         + " skipped, the movement "
                         + "is still standing"
-                        + (isMoneyLeg(movement.getStep())
-                            ? ""
-                            : " (terminal may retry loyalty via SAF)")
+                        + (movement.isMoneyLeg() ? "" : " (terminal may retry loyalty via SAF)")
                         + ": "
                         + e.getError());
               },
               e -> abortError(reversed, movement, e));
       if (sentServiceId != null) {
         reversed.add(
-            new ReversedMovement(movement.getStep(), movement.poiTransactionId, sentServiceId));
+            new ReversedMovement(
+                movement.getStep(),
+                movement.poiTransactionId,
+                sentServiceId,
+                movement.getPointRedemptionSource()));
         reversedMovements.add(movement.key());
       }
     }
@@ -671,7 +714,7 @@ public final class ReversalManager {
       // skip in a single-attempt void
       return VoidResult.builder().success(true).build();
     }
-    return buildVoidResult(money, loyalty, storedValueLoads, reversed);
+    return buildVoidResult(money, loyalty, loyaltyLegs, storedValueLoads, reversed);
   }
 
   /**
@@ -682,7 +725,7 @@ public final class ReversalManager {
       List<ReversalMovement> skipped, List<ReversedMovement> reversed, SessionException cause) {
     String legs =
         skipped.stream()
-            .map(movement -> label(movement.getStep()) + " " + movement.poiTransactionId)
+            .map(movement -> label(movement) + " " + movement.poiTransactionId)
             .collect(Collectors.joining(" and "));
     return new SessionException(
         Wire.annotated(
@@ -704,6 +747,7 @@ public final class ReversalManager {
       TransactionIdentificationType saleTransaction,
       List<MoneyLeg> money,
       Map<ReversalStep, LoyaltyResponse> loyalty,
+      Map<ReversalStep, LoyaltyLeg> loyaltyLegs,
       List<StoredValueOperationResult> storedValueLoads,
       String serviceId) {
     ReversalStep step = movement.getStep();
@@ -719,7 +763,7 @@ public final class ReversalManager {
               serviceId));
       return;
     }
-    if (isMoneyLeg(step)) {
+    if (movement.isMoneyLeg()) {
       ReversalResponse response =
           reverse(
               movement.poiTransactionId,
@@ -734,15 +778,37 @@ public final class ReversalManager {
     if (refundType == null) {
       throw new IllegalArgumentException(step + " is not a void movement");
     }
-    loyalty.put(
-        step,
+    LoyaltyResponse response =
         loyaltyRefund(
             refundType,
             movement.poiTransactionId,
             movement.poiTransactionTimestamp,
             memberId,
             saleTransaction,
-            serviceId));
+            serviceId);
+    loyalty.put(step, response);
+    loyaltyLegs.put(step, new LoyaltyLeg(movement, response, serviceId));
+  }
+
+  /** One loyalty reversal this attempt sent: the movement, the terminal's answer, its ServiceID. */
+  private static final class LoyaltyLeg {
+    final ReversalMovement movement;
+    final LoyaltyResponse response;
+    final String serviceId;
+
+    LoyaltyLeg(ReversalMovement movement, LoyaltyResponse response, String serviceId) {
+      this.movement = movement;
+      this.response = response;
+      this.serviceId = serviceId;
+    }
+
+    /** What it returned: the monetary amount reported, else the original movement's, else null. */
+    BigDecimal amount() {
+      BigDecimal reported = sumLoyaltyAmounts(response);
+      return reported != null && reported.signum() != 0
+          ? reported.setScale(2, RoundingMode.HALF_UP)
+          : movement.amount;
+    }
   }
 
   /** One tender reversal this attempt sent: the movement, the terminal's answer, its ServiceID. */
@@ -771,13 +837,15 @@ public final class ReversalManager {
   }
 
   /**
-   * The void's outcome. Every tender leg reversed is listed by tender, and each card payment with
-   * its receipts; the amount sums the tender legs. The single reference and receipts describe the
-   * first tender leg this attempt reversed — the newest card payment, else the stored value leg.
+   * The void's outcome. Every tender leg reversed is listed by tender, the explicit redemption
+   * included (a point redemption, sent after the money legs), and each card payment with its
+   * receipts; the amount sums the tender legs. The single reference and receipts describe the first
+   * money leg this attempt reversed — the newest card payment, else the stored value leg.
    */
   private static VoidResult buildVoidResult(
       List<MoneyLeg> money,
       Map<ReversalStep, LoyaltyResponse> loyalty,
+      Map<ReversalStep, LoyaltyLeg> loyaltyLegs,
       List<StoredValueOperationResult> storedValueLoads,
       List<ReversedMovement> reversed) {
     LoyaltyResponse awardLeg = loyalty.get(ReversalStep.AWARD);
@@ -785,19 +853,19 @@ public final class ReversalManager {
 
     List<TenderAmount> byTender = new ArrayList<>();
     List<TenderMovement> cardReversals = new ArrayList<>();
-    List<TenderMovement> biltRewardsReversals = new ArrayList<>();
+    List<TenderMovement> pointRedemptionReversals = new ArrayList<>();
     TenderMovement storedValueReversal = null;
     for (MoneyLeg leg : money) {
       BigDecimal amount = leg.amount();
-      BigDecimal biltRewards =
-          biltRewardsPart(leg.movement, leg.response.getResponse(), amount, true);
-      addByTender(byTender, leg.movement, amount, biltRewards);
+      BigDecimal pointRedemption =
+          pointRedemptionPart(leg.movement, leg.response.getResponse(), amount, true);
+      addByTender(byTender, leg.movement, amount, pointRedemption);
       TenderMovement movement =
           TenderMovement.builder()
               .tenderType(leg.movement.tender)
               .originalPoiTransactionId(leg.movement.poiTransactionId)
               .amount(amount)
-              .biltRewardsAmount(biltRewards)
+              .pointRedemptionAmount(pointRedemption)
               .poiTransactionId(Wire.txnId(leg.response.getPoiData()))
               .poiTransactionTimestamp(Wire.txnTimestamp(leg.response.getPoiData()))
               .serviceId(leg.serviceId)
@@ -806,23 +874,42 @@ public final class ReversalManager {
               .build();
       if (leg.movement.tender == TenderType.CARD) {
         cardReversals.add(movement);
-      } else if (leg.movement.tender == TenderType.BILT_REWARDS) {
-        biltRewardsReversals.add(movement);
+      } else if (leg.movement.tender == TenderType.POINT_REDEMPTION) {
+        pointRedemptionReversals.add(movement);
       } else {
         // a sale has at most one stored value payment
         storedValueReversal = movement;
       }
     }
 
+    // the explicit redemption is a tender too: the points it returns, as the terminal reports or
+    // the sale recorded them
+    LoyaltyLeg redemption = loyaltyLegs.get(ReversalStep.REDEMPTION);
+    if (redemption != null) {
+      BigDecimal amount = redemption.amount();
+      byTender.add(
+          new TenderAmount(
+              TenderType.POINT_REDEMPTION, redemption.movement.poiTransactionId, amount));
+      pointRedemptionReversals.add(
+          TenderMovement.builder()
+              .tenderType(TenderType.POINT_REDEMPTION)
+              .originalPoiTransactionId(redemption.movement.poiTransactionId)
+              .amount(amount)
+              .pointRedemptionAmount(amount)
+              .poiTransactionId(Wire.txnId(redemption.response.getPoiData()))
+              .poiTransactionTimestamp(Wire.txnTimestamp(redemption.response.getPoiData()))
+              .serviceId(redemption.serviceId)
+              .build());
+    }
+
     // the reversed amount is what the tender legs return; a void with no
-    // tender legs reports the monetary value of the loyalty refunds
-    BigDecimal loyaltyAmount =
-        sumLoyaltyAmounts(loyalty.get(ReversalStep.REDEMPTION), loyalty.get(ReversalStep.REBATE));
+    // tender leg reports the monetary value of the rebate refund
+    BigDecimal rebateAmount = sumLoyaltyAmounts(loyalty.get(ReversalStep.REBATE));
     BigDecimal reversedAmount =
-        !money.isEmpty()
+        !byTender.isEmpty()
             ? sum(byTender)
-            : loyaltyAmount != null && loyaltyAmount.signum() != 0
-                ? loyaltyAmount
+            : rebateAmount != null && rebateAmount.signum() != 0
+                ? rebateAmount
                 : sumStoredValueAmounts(storedValueLoads);
 
     VoidResult.Builder result =
@@ -830,7 +917,7 @@ public final class ReversalManager {
             .success(true)
             .reversedAmount(reversedAmount)
             .cardReversals(cardReversals)
-            .biltRewardsReversals(biltRewardsReversals)
+            .pointRedemptionReversals(pointRedemptionReversals)
             .storedValueReversal(storedValueReversal)
             .reversedAmountByTender(byTender)
             .pointsReversed(points.pointsReversed)
@@ -943,11 +1030,17 @@ public final class ReversalManager {
         case REBATE:
         case AWARD:
           return moneyAnchored ? ReversalDecision.SKIP : ReversalDecision.ABORT;
-        default: // Stored value load, card, Bilt rewards, or stored value tender
+        default: // Stored value load, card, or stored value tender
           return ReversalDecision.ABORT;
       }
     };
   }
+
+  /**
+   * The default decision for a money leg, whatever its step: points taken as a payment have no
+   * store-and-forward retry either, so a failed reversal or refund of them aborts.
+   */
+  private static final StepDecider MONEY_POLICY = (step, error) -> ReversalDecision.ABORT;
 
   /**
    * Mints the leg's {@code ServiceID} and hands it to {@code beforeStep} before anything is sent. A
@@ -955,10 +1048,31 @@ public final class ReversalManager {
    */
   private String mintServiceId(
       ReversalStep step, MessageCategoryType category, Consumer<ReversalContext> beforeStep) {
+    return mintServiceId(
+        step,
+        step == ReversalStep.REDEMPTION ? PointRedemptionSource.LOYALTY : null,
+        category,
+        beforeStep);
+  }
+
+  /** {@link #mintServiceId} for {@code movement}, whose context carries a redemption's source. */
+  private String mintServiceId(
+      ReversalMovement movement,
+      MessageCategoryType category,
+      Consumer<ReversalContext> beforeStep) {
+    return mintServiceId(
+        movement.getStep(), movement.getPointRedemptionSource(), category, beforeStep);
+  }
+
+  private String mintServiceId(
+      ReversalStep step,
+      PointRedemptionSource source,
+      MessageCategoryType category,
+      Consumer<ReversalContext> beforeStep) {
     try {
       String serviceId = exchange.factory().mintServiceId(category);
       if (beforeStep != null) {
-        beforeStep.accept(new ReversalContext(step, serviceId));
+        beforeStep.accept(new ReversalContext(step, serviceId, source));
       }
       return serviceId;
     } catch (SessionException e) {
@@ -972,24 +1086,12 @@ public final class ReversalManager {
   }
 
   /** The category of the wire request a void leg sends. */
-  private static MessageCategoryType category(ReversalStep step) {
-    switch (step) {
-      case STORED_VALUE_LOAD:
-        return MessageCategoryType.STORED_VALUE;
-      case CARD:
-      case BILT_REWARDS:
-      case STORED_VALUE:
-        return MessageCategoryType.REVERSAL;
-      default: // Redemption, rebate, or award refund
-        return MessageCategoryType.LOYALTY;
+  private static MessageCategoryType category(ReversalMovement movement) {
+    if (movement.getStep() == ReversalStep.STORED_VALUE_LOAD) {
+      return MessageCategoryType.STORED_VALUE;
     }
-  }
-
-  private static boolean isMoneyLeg(ReversalStep step) {
-    return step == ReversalStep.STORED_VALUE_LOAD
-        || step == ReversalStep.CARD
-        || step == ReversalStep.BILT_REWARDS
-        || step == ReversalStep.STORED_VALUE;
+    // a money leg is a ReversalRequest; the rest are loyalty refunds
+    return movement.isMoneyLeg() ? MessageCategoryType.REVERSAL : MessageCategoryType.LOYALTY;
   }
 
   /**
@@ -1003,7 +1105,11 @@ public final class ReversalManager {
     }
     String done =
         reversed.stream()
-            .map(movement -> label(movement.getStep()) + " " + movement.getPoiTransactionId())
+            .map(
+                movement ->
+                    label(movement.getStep(), movement.getPointRedemptionSource())
+                        + " "
+                        + movement.getPoiTransactionId())
             .collect(Collectors.joining(" and "));
     return new SessionException(
         Wire.annotated(
@@ -1011,7 +1117,7 @@ public final class ReversalManager {
             done
                 + (reversed.size() == 1 ? " was" : " were")
                 + " reversed but "
-                + label(failed.getStep())
+                + label(failed)
                 + " "
                 + failed.poiTransactionId
                 + " was not: "
@@ -1020,20 +1126,24 @@ public final class ReversalManager {
             List.copyOf(reversed)));
   }
 
-  private static String label(ReversalStep step) {
+  private static String label(ReversalMovement movement) {
+    return label(movement.getStep(), movement.getPointRedemptionSource());
+  }
+
+  private static String label(ReversalStep step, PointRedemptionSource source) {
     switch (step) {
       case STORED_VALUE_LOAD:
         return "the stored value load";
       case STORED_VALUE:
         return "the stored value leg";
       case REDEMPTION:
-        return "the redemption";
+        return source == PointRedemptionSource.PAYMENT
+            ? "the point redemption payment"
+            : "the redemption";
       case REBATE:
         return "the rebate";
       case AWARD:
         return "the award";
-      case BILT_REWARDS:
-        return "the Bilt rewards payment";
       default:
         return "the card leg";
     }
@@ -1058,6 +1168,10 @@ public final class ReversalManager {
                 memberId,
                 saleTransaction,
                 serviceId);
+    return sendLoyaltyRefund(request);
+  }
+
+  private LoyaltyResponse sendLoyaltyRefund(SaleToPOIRequest request) {
     SaleToPOIResponse response = exchange.sendExpectingBody(MessageCategoryType.LOYALTY, request);
     LoyaltyResponse body = response.getLoyaltyResponse();
     if (body == null) {

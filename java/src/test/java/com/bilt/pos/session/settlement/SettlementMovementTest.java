@@ -28,7 +28,7 @@ class SettlementMovementTest {
             .externalTenderType("CASH")
             .externalReference("DRAWER-1")
             .reversedMovement(reversed)
-            .biltRewardsAmount(new BigDecimal("2.00"))
+            .pointRedemptionAmount(new BigDecimal("2.00"))
             .build();
 
     SettlementMovement copy = movement.toBuilder().build();
@@ -47,6 +47,6 @@ class SettlementMovementTest {
     assertEquals("CASH", copy.getExternalTenderType());
     assertEquals("DRAWER-1", copy.getExternalReference());
     assertSame(reversed, copy.getReversedMovement());
-    assertEquals(new BigDecimal("2.00"), copy.getBiltRewardsAmount());
+    assertEquals(new BigDecimal("2.00"), copy.getPointRedemptionAmount());
   }
 }

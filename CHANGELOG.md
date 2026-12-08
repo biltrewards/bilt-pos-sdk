@@ -7,6 +7,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.55.0]
+
+One point redemption concept for explicit and implicit loyalty. Points the member redeemed for money are a point redemption whether the settlement's own loyalty Redemption step made it or the terminal spent the points inside a payment (0.54.0). The only place the two kinds differ is the `PointRedemptionRecord` the register stores, which decides the terminal request that returns the points.
+
+### Changed
+
+- **Breaking:** the 0.54.0 "Bilt rewards" names are replaced, with no aliases (no terminal sends the old key yet):
+  - `TenderType.BILT_REWARDS` is `TenderType.POINT_REDEMPTION`.
+  - `ReversalStep.BILT_REWARDS` and `RefundAllocationType.BILT_REWARDS` are removed: `ReversalStep.REDEMPTION` and `RefundAllocationType.POINT_REDEMPTION` cover both kinds.
+  - `BiltRewardsPaymentResult` is `settlement.PointRedemption`, and `BiltRewardsPaymentRecord` is `PointRedemptionRecord`.
+  - `RefundAllocation.biltRewards(...)` is `RefundAllocation.pointRedemption(amount, record)`.
+  - Every `getBiltRewards...()` and builder `biltRewards...(...)` is `getPointRedemption...()` / `pointRedemption...(...)`: the amounts, `getPointRedemptions()`, `getPointRedemptionReversals()` and `getPointRedemptionRefunds()`. `PartialCardApproval.isBiltRewards()` / `getBiltRewardsPayment()` are `isPointRedemption()` / `getPointRedemption()`.
+  - The terminal's `AdditionalResponse` key is `pointRedemptionAmount`, not `biltRewardsAmount`.
+- **Breaking:** the explicit loyalty redemption is a tender.
+  - It is listed in `SettlementResult.getPointRedemptions()` and counted in `getPointRedemptionAmount()`.
+  - A void reports it in `VoidResult.getPointRedemptionReversals()` and under `POINT_REDEMPTION` in `getReversedAmountByTender()`, so `getReversedAmount()` includes it: a void of a $60 card payment and a $10 redemption reports $70 reversed, where 0.54.0 reported $60. Its amount is what the terminal reports returning, else the record's `redemptionAmount`, else unknown (`null`, and the total `null`).
+  - A void with no tender leg left now reports the rebate reversal's value, where it used to add the redemption's to it.
+- **Breaking:** a refund of either kind of point redemption is a `POINT_REDEMPTION_REFUND` movement. `SettlementResult.getPointRedemptionRefundedAmount()` sums them with the points part of card refunds, and `getLoyaltyRefundedAmount()` now includes payment-kind redemption refunds and that points part as well.
+- A points payment (the `PAYMENT` kind) is a money leg: by default a failed reversal or refund of it aborts, and once reversed it blocks `refund()` until the void is finished. The explicit redemption stays a loyalty leg, skipped by default when a money leg anchors the void.
+
+### Added
+
+- `PointRedemptionRecord.loyalty(poiTransactionId, timestamp, amount, memberId)` and `PointRedemptionRecord.payment(poiTransactionId, timestamp, amount)`, with `getSource()` (`PointRedemptionSource.LOYALTY` / `PAYMENT`) for the register to persist. `loyalty(...)` requires the member; `payment(...)` needs none.
+- `OriginalSaleRecord.getPointRedemptions()` lists both kinds: the explicit redemption first, built from the `redemption...` fields when the record has a member, then the points payments. `OriginalSaleRecord.getRedemptionAmount()` and `Builder.redemptionAmount(...)` keep the explicit redemption's amount, and `toOriginalSaleRecord()` fills it. `Builder.addPointRedemption(...)` takes either kind.
+- `RefundAllocation.pointRedemption(amount, PointRedemptionRecord)` is the main entry point, and `pointRedemption(amount, OriginalSaleRecord)` needs exactly one redemption. A points payment is refunded with a `PaymentRequest(Refund)`, and an explicit redemption with a `LoyaltyRequest` RedemptionRefund for the amount. `RefundAllocation.getPointRedemptionSource()` and `getPointRedemptionAmount()`, with matching builder methods, carry the record's kind and amount.
+- `ReversalContext.getPointRedemptionSource()`, `ReversedMovement.getPointRedemptionSource()` and `SessionError.getPointRedemptionSource()` tell the two kinds of `REDEMPTION` apart in `beforeStep`, in the error an `onError` handler receives for a failed leg, and in persisted progress.
+- `SettlementOptions.Builder.build()` refuses two point redemption allocations against the same redemption: they would share the settlement's sale transaction, and the terminal would read them as one refund.
+- `Basket.getPointRedemptionTotal()` (was `getBiltRewardsTotal()`) holds the points the terminal spent as payment; the explicit redemption stays in `getPointDiscountTotal()`.
+
+### Fixed
+
+- A loyalty point redemption allocation now sends its amount: the RedemptionRefund carries `LoyaltyTransaction.TotalAmount` and `Currency`, where it used to ask for the whole redemption while counting only the allocation. The terminal decides whether a part can be returned; a refusal fails the allocation with nothing counted. A void still reverses the whole redemption and sends no amount.
+- Every point redemption allocation, of either kind, is checked against the amount the terminal reports returning. A different amount means the points moved anyway: for example, an older terminal that reverses the whole redemption, or the BILT program returning every point left once a refund passes the card part (a $1 refund of a $25 points payment returns $25). The settlement then fails with `INVALID_STATE`, with the refund committed for the reported amount. A loyalty refund answered with no amount counts the allocation's, with a warning.
+- A warning a committed refund allocation raised is kept for the result of a `settle()` retried after a later step failed, as the committed movement already was.
+- `RefundAllocation.pointRedemption(amount, originalSale)` on a sale whose points were spent inside a card payment is refused with a pointer to `RefundAllocation.card(...)`, which reports the points part the terminal returns.
+- Docs: the TerminalShopperSession guide's point redemption section and `docs/make-payment.md` describe one concept and the `pointRedemptionAmount` key.
+
 ## [0.54.1]
 
 ### Fixed
