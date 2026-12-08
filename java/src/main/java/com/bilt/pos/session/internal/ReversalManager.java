@@ -1204,16 +1204,21 @@ public final class ReversalManager {
 
   // ─── Response parsing ───
 
-  /** Points and balance reported by a loyalty reversal response. */
+  /**
+   * Points and balance reported by a loyalty reversal response. The points come only from a {@code
+   * Point} amount: a redemption refund reports the money it gave back as a {@code Monetary} amount,
+   * which is not a number of points.
+   */
   private static LoyaltyReversal parseReversal(LoyaltyResponse body) {
     LoyaltyResult result = Wire.firstLoyaltyResult(body);
     if (result == null) {
       return NO_REVERSAL;
     }
+    LoyaltyAmount amount = result.getLoyaltyAmount();
     int points =
-        result.getLoyaltyAmount() == null
+        amount == null || amount.getLoyaltyUnit() != LoyaltyUnitEnum.POINT
             ? 0
-            : (int) Math.round(result.getLoyaltyAmount().getAmountValue());
+            : (int) Math.round(amount.getAmountValue());
     int balance =
         result.getCurrentBalance() == null ? 0 : (int) Math.round(result.getCurrentBalance());
     return new LoyaltyReversal(points, balance);
