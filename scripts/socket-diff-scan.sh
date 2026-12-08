@@ -80,7 +80,7 @@ if ! jq -e 'select(.ok and (.data | type == "object"))' <<<"$report_out" >/dev/n
 fi
 
 new_alerts=$(jq --slurpfile added "$added_file" '
-  ($added | map(select(. != ""))) as $added
+  ($added[0] | map(select(. != ""))) as $added
   | (.data.alerts // {}) | to_entries[] | .key as $eco | .value
   | to_entries[] | .key as $pkg | .value
   | to_entries[] | "\($pkg)@\(.key)" as $ref
