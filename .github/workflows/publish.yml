@@ -21,6 +21,15 @@ jobs:
     environment: release
 
     steps:
+      # Audit mode only: records outbound connections without blocking them, so the
+      # egress destinations this publish needs can be enumerated before any enforce
+      # policy. Expected destinations: github.com (release/artifacts), repo.maven.apache.org
+      # and s01.oss.sonatype.org (Maven Central), registry.npmjs.org + socket.dev (Socket CLI),
+      # actions.githubusercontent.com / *.actions.githubusercontent.com (tool setup).
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
       - name: Only publish from a release tag
         if: github.event_name == 'workflow_dispatch' && !inputs.scan_only && !startsWith(github.ref, 'refs/tags/v')
         env:
@@ -55,9 +64,9 @@ jobs:
           # 21 to match build.yml; google-java-format needs it. The SDK still compiles to 11.
           java-version: 21
 
-      - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+      - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # zizmor: ignore[cache-poisoning] PLAT-2798 separately hardens the mutable publish cache (v4.4.4)
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # zizmor: ignore[cache-poisoning] PLAT-2798 separately hardens the mutable publish cache (v4.4.0)
         with:
           # The Socket manifest tool (Coana) needs Node >= 22.13, newer than js/.nvmrc.
           node-version: ^22.13
