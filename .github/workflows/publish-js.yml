@@ -34,11 +34,12 @@ jobs:
         with:
           package_json_file: js/package.json
 
+      # No dependency caching in a release workflow: a poisoned cache here ships in
+      # signed artifacts, so setup-node's package-manager cache stays off.
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: js/.nvmrc
-          cache: pnpm
-          cache-dependency-path: js/pnpm-lock.yaml
+          package-manager-cache: false
 
       - name: Install
         run: pnpm install --frozen-lockfile
@@ -127,6 +128,7 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
+          package-manager-cache: false
 
       - name: Publish to npmjs
         env:
