@@ -118,7 +118,11 @@ jobs:
   # job never unpacks or runs package code.
   publish-npmjs:
     needs: publish
-    runs-on: namespace-profile-small
+    # Documented exception to the Namespace runner profile: npm publish --provenance
+    # is only accepted from GitHub-hosted runners (npm rejects the sigstore bundle
+    # from self-hosted runners with HTTP 422), so this job cannot migrate while it
+    # publishes with provenance. See a38f4c9 / PR #184.
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: npmjs
     # id-token: write lets npm publish --provenance sign the sigstore attestation.
