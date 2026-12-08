@@ -5,20 +5,12 @@ GPG-signed Java/Android library on Maven Central. Because a compromised
 dependency would ship to every consumer, Socket scans our dependencies at
 three points, and the publish pipelines fail closed on blocking alerts.
 
-> [!NOTE]
-> The gates below describe the target state. Each one lands with its own pull
-> request — `socket.yml` trigger paths (#207), the npm gate (#208), the Maven
-> gate (#209) and the CVE bumps it depends on (#210); the hardened alert
-> policy is applied via a Socket repository label scoped to this repo. Until
-> those merge, a scan may not run — check the workflow files if unsure.
-
 ## What Socket scans
 
-- **Pull requests.** The Socket GitHub app runs a dependency-diff scan on any
-  PR that touches a dependency manifest. `socket.yml` limits this to the real
-  manifests: `js/pnpm-lock.yaml`, `js/**/package.json`, `**/build.gradle.kts`,
-  `gradle/libs.versions.toml`, `schema/package*.json`, `docs/Gemfile.lock`.
-  PRs that do not touch any of these manifests are not scanned.
+- **Pull requests.** The Socket GitHub app runs a dependency-diff scan on
+  every PR and posts `Socket Security: Pull Request Alerts`, which the org
+  ruleset requires. Socket only ingests dependency manifests and lockfiles,
+  so a PR that changes no dependencies produces an empty dependency diff.
 - **PR gate in CI.** `js.yml` also runs `socket scan create` +
   `scan report --report-level error` on each PR's `js/` tree against the
   default-branch baseline and fails the check on block-level alerts. Pushes
