@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.0]
+
+### Changed
+
+- `SettlementMovement.getPoints()` of a loyalty `POINT_REDEMPTION_REFUND` movement is the terminal's `pointsRestored` when it reports it, else the points of a `Point`-unit `LoyaltyAmount` (0.55.1), else `null`. A `Monetary` amount is money, not points, so a $12.50 refund is never 13 points.
+
+### Added
+
+- What the terminal reports about a refund of an explicit (loyalty) point redemption: `pointsRestored`, the points the refund gave back to the member, and `remainingRefundableAmount`, what is still refundable on the redemption after it, which the terminal sends in a successful `RedemptionRefund` response's `AdditionalResponse` (Base64-JSON). A `RefundAllocation.pointRedemption(...)` of a loyalty redemption reports them on its `POINT_REDEMPTION_REFUND` movement, as `SettlementMovement.getPoints()` and the new `getRemainingRefundableAmount()`; `voidTransaction()` reports them on the redemption's entry in `VoidResult.getPointRedemptionReversals()`, as the new `TenderMovement.getPointsRestored()` and `getRemainingRefundableAmount()`. `VoidResult.getPointsRestored()` and `getRemainingRefundableAmount()` are new too. Each is `null` when the terminal does not report it; points that expired since the redemption are not restored and not counted.
+
 ## [0.55.1]
 
 ### Fixed
