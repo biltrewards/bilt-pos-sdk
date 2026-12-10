@@ -26,6 +26,15 @@ jobs:
       GAR_REGISTRY: //us-central1-npm.pkg.dev/single-scholar-280421/bilt/
 
     steps:
+      # Audit mode only: records outbound connections without blocking them, so the
+      # egress destinations this publish needs can be enumerated before any enforce
+      # policy. Expected destinations: github.com, *.pkg.dev + oauth2.googleapis.com
+      # + accounts.google.com (Artifact Registry via WIF), registry.npmjs.org
+      # (metadata lookups), actions.githubusercontent.com (tool setup).
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
@@ -110,6 +119,10 @@ jobs:
   # job never unpacks or runs package code.
   publish-npmjs:
     needs: publish
+    # Documented exception to the Namespace runner profile: npm publish --provenance
+    # is only accepted from GitHub-hosted runners (npm rejects the sigstore bundle
+    # from self-hosted runners with HTTP 422), so this job cannot migrate while it
+    # publishes with provenance. See a38f4c9 / PR #184.
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: npmjs
@@ -119,6 +132,13 @@ jobs:
       id-token: write
 
     steps:
+      # Audit mode: records outbound connections. Expected destinations: github.com
+      # (artifact download), registry.npmjs.org (publish + provenance),
+      # fulcio.sigstore.dev + rekor.sigstore.dev (sigstore attestation).
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: npm-tarballs
