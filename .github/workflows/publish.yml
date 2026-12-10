@@ -15,7 +15,9 @@ permissions:
 
 jobs:
   publish:
-    runs-on: namespace-profile-small
+    # Medium, like build.yml/js.yml: `socket manifest gradle` runs a full Gradle
+    # build that OOM-crashed the daemon on the small profile.
+    runs-on: namespace-profile-medium
     timeout-minutes: 40
     # Repo admins add required reviewers and limit deploys to v* tags on this environment.
     environment: release
