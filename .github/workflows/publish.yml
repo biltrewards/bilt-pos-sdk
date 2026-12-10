@@ -74,9 +74,10 @@ jobs:
         env:
           SOCKET_SECURITY_API_KEY: ${{ secrets.SOCKET_API_KEY_CI }}
         run: |
-          npm install --global socket@1.18.1
-          socket manifest gradle "$GITHUB_WORKSPACE"
-          socket scan create "$GITHUB_WORKSPACE/gradle.socket.facts.json" --report --repo biltrewards/bilt-pos-sdk --commit-hash "$GITHUB_SHA"
+          SOCKET="$("$GITHUB_WORKSPACE/scripts/install-socket-cli.sh" "$RUNNER_TEMP/socket-cli")"
+          echo "Socket CLI version: $("$SOCKET" --version)"
+          "$SOCKET" manifest gradle "$GITHUB_WORKSPACE"
+          "$SOCKET" scan create "$GITHUB_WORKSPACE/gradle.socket.facts.json" --report --repo biltrewards/bilt-pos-sdk --commit-hash "$GITHUB_SHA"
 
       - name: Publish to Maven Central
         if: github.event_name != 'workflow_dispatch' || !inputs.scan_only
