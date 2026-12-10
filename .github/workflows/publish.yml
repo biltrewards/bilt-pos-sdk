@@ -77,7 +77,7 @@ jobs:
           SOCKET="$("$GITHUB_WORKSPACE/scripts/install-socket-cli.sh" "$RUNNER_TEMP/socket-cli")"
           echo "Socket CLI version: $("$SOCKET" --version)"
           "$SOCKET" manifest gradle "$GITHUB_WORKSPACE"
-          "$SOCKET" scan create "$GITHUB_WORKSPACE/gradle.socket.facts.json" --report --repo biltrewards/bilt-pos-sdk --commit-hash "$GITHUB_SHA"
+          "$SOCKET" scan create "$GITHUB_WORKSPACE/gradle.socket.facts.json" --report --repo bilt-pos-sdk --commit-hash "$GITHUB_SHA" --org biltrewards-t7zar --no-interactive
 
       - name: Publish to Maven Central
         if: github.event_name != 'workflow_dispatch' || !inputs.scan_only
