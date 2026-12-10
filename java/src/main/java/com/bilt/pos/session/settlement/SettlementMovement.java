@@ -42,6 +42,7 @@ public final class SettlementMovement {
   private final String externalReference;
   private final SettlementMovement reversedMovement;
   private final BigDecimal pointRedemptionAmount;
+  private final BigDecimal remainingRefundableAmount;
 
   private SettlementMovement(Builder builder) {
     this.step = builder.step;
@@ -58,6 +59,7 @@ public final class SettlementMovement {
     this.externalReference = builder.externalReference;
     this.reversedMovement = builder.reversedMovement;
     this.pointRedemptionAmount = builder.pointRedemptionAmount;
+    this.remainingRefundableAmount = builder.remainingRefundableAmount;
   }
 
   public static Builder builder() {
@@ -152,6 +154,18 @@ public final class SettlementMovement {
     return pointRedemptionAmount;
   }
 
+  /**
+   * What is still refundable on the redemption a {@code POINT_REDEMPTION_REFUND} movement refunded,
+   * after this refund, as the terminal reported it ({@code remainingRefundableAmount}): zero when
+   * the redemption is now fully refunded. {@code null} when the terminal did not report it, and on
+   * every other movement. {@link #getPoints()} on such a movement is the points the refund restored
+   * to the member ({@code pointsRestored}), else the points of a {@code Point}-unit amount the
+   * refund reported, else {@code null}.
+   */
+  public BigDecimal getRemainingRefundableAmount() {
+    return remainingRefundableAmount;
+  }
+
   /** Builder for {@link SettlementMovement}. */
   public static final class Builder {
 
@@ -169,6 +183,7 @@ public final class SettlementMovement {
     private String externalReference;
     private SettlementMovement reversedMovement;
     private BigDecimal pointRedemptionAmount;
+    private BigDecimal remainingRefundableAmount;
 
     private Builder() {}
 
@@ -187,6 +202,7 @@ public final class SettlementMovement {
       this.externalReference = movement.externalReference;
       this.reversedMovement = movement.reversedMovement;
       this.pointRedemptionAmount = movement.pointRedemptionAmount;
+      this.remainingRefundableAmount = movement.remainingRefundableAmount;
     }
 
     public Builder step(SettlementStep step) {
@@ -257,6 +273,11 @@ public final class SettlementMovement {
 
     public Builder pointRedemptionAmount(BigDecimal pointRedemptionAmount) {
       this.pointRedemptionAmount = pointRedemptionAmount;
+      return this;
+    }
+
+    public Builder remainingRefundableAmount(BigDecimal remainingRefundableAmount) {
+      this.remainingRefundableAmount = remainingRefundableAmount;
       return this;
     }
 

@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.0]
+
+### Changed
+
+- `SettlementMovement.getPoints()` of a loyalty `POINT_REDEMPTION_REFUND` movement is the terminal's `pointsRestored` when it reports it, else the points of a `Point`-unit `LoyaltyAmount` (0.55.1), else `null`. A `Monetary` amount is money, not points, so a $12.50 refund is never 13 points.
+
+### Added
+
+- What the terminal reports about a refund of an explicit (loyalty) point redemption: `pointsRestored`, the points the refund gave back to the member, and `remainingRefundableAmount`, what is still refundable on the redemption after it, which the terminal sends in a successful `RedemptionRefund` response's `AdditionalResponse` (Base64-JSON). A `RefundAllocation.pointRedemption(...)` of a loyalty redemption reports them on its `POINT_REDEMPTION_REFUND` movement, as `SettlementMovement.getPoints()` and the new `getRemainingRefundableAmount()`; `voidTransaction()` reports them on the redemption's entry in `VoidResult.getPointRedemptionReversals()`, as the new `TenderMovement.getPointsRestored()` and `getRemainingRefundableAmount()`. `VoidResult.getPointsRestored()` and `getRemainingRefundableAmount()` are new too. Each is `null` when the terminal does not report it; points that expired since the redemption are not restored and not counted.
+
+## [0.55.1]
+
+### Fixed
+
+- The points a loyalty refund reports (`VoidResult.getPointsReversed()`, `RefundResult.getPointsReversed()`, and `SettlementMovement.getPoints()` of a `POINT_REDEMPTION_REFUND`, `REBATE_REFUND` or `AWARD_REFUND` movement) now come only from a `LoyaltyAmount` in `Point` units. A redemption refund reports the money it gave back as a `Monetary` amount, and the SDK used to round that amount into a number of points: a $12.50 refund was reported as 13 points. A response without a `Point` amount now reports 0 points, as a response without any amount already did.
+
 ## [0.55.0]
 
 One point redemption concept for explicit and implicit loyalty. Points the member redeemed for money are a point redemption whether the settlement's own loyalty Redemption step made it or the terminal spent the points inside a payment (0.54.0). The only place the two kinds differ is the `PointRedemptionRecord` the register stores, which decides the terminal request that returns the points.

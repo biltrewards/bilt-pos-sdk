@@ -55,12 +55,17 @@ jobs:
           # 21 to match build.yml; google-java-format needs it. The SDK still compiles to 11.
           java-version: 21
 
+      # No dependency caching in a release workflow: a poisoned cache here ships in
+      # signed artifacts, so Gradle's cache is disabled and setup-node's stays off.
       - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+        with:
+          cache-disabled: true
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           # The Socket manifest tool (Coana) needs Node >= 22.13, newer than js/.nvmrc.
           node-version: ^22.13
+          package-manager-cache: false
 
       # Gate the signed publish on Socket: scan the resolved Gradle dependency
       # graph and fail before anything is signed or uploaded when a dependency
@@ -69,9 +74,10 @@ jobs:
         env:
           SOCKET_SECURITY_API_KEY: ${{ secrets.SOCKET_API_KEY_CI }}
         run: |
-          npm install --global socket@1.18.1
-          socket manifest gradle "$GITHUB_WORKSPACE"
-          socket scan create "$GITHUB_WORKSPACE/gradle.socket.facts.json" --report --repo bilt-pos-sdk --commit-hash "$GITHUB_SHA" --org biltrewards-t7zar --no-interactive
+          SOCKET="$("$GITHUB_WORKSPACE/scripts/install-socket-cli.sh" "$RUNNER_TEMP/socket-cli")"
+          echo "Socket CLI version: $("$SOCKET" --version)"
+          "$SOCKET" manifest gradle "$GITHUB_WORKSPACE"
+          "$SOCKET" scan create "$GITHUB_WORKSPACE/gradle.socket.facts.json" --report --repo bilt-pos-sdk --commit-hash "$GITHUB_SHA" --org biltrewards-t7zar --no-interactive
 
       - name: Publish to Maven Central
         if: github.event_name != 'workflow_dispatch' || !inputs.scan_only

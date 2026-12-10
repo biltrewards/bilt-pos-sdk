@@ -41,6 +41,8 @@ public final class VoidResult {
   private final Receipt merchantReceipt;
   private final int pointsReversed;
   private final int remainingPointBalance;
+  private final BigDecimal remainingRefundableAmount;
+  private final Integer pointsRestored;
 
   private VoidResult(Builder builder) {
     this.success = builder.success;
@@ -58,6 +60,8 @@ public final class VoidResult {
     this.merchantReceipt = builder.merchantReceipt;
     this.pointsReversed = builder.pointsReversed;
     this.remainingPointBalance = builder.remainingPointBalance;
+    this.remainingRefundableAmount = builder.remainingRefundableAmount;
+    this.pointsRestored = builder.pointsRestored;
   }
 
   public static Builder builder() {
@@ -159,7 +163,11 @@ public final class VoidResult {
     return reversedAmountByTender;
   }
 
-  /** Loyalty points reversed alongside the void; best-effort. */
+  /**
+   * Loyalty points reversed alongside the void; best-effort. For a refund of a loyalty point
+   * redemption, the points it restored to the member ({@code pointsRestored}), else the points of a
+   * {@code Point}-unit amount it reported, else 0.
+   */
   public int getPointsReversed() {
     return pointsReversed;
   }
@@ -167,6 +175,27 @@ public final class VoidResult {
   /** Member's balance after the reversal; {@code 0} when not reported. */
   public int getRemainingPointBalance() {
     return remainingPointBalance;
+  }
+
+  /**
+   * After a refund of a loyalty point redemption, what is still refundable on it, as the terminal
+   * reported it ({@code remainingRefundableAmount}): zero when the redemption is now fully
+   * refunded. {@code null} when the terminal did not report it, and for any other void or refund. A
+   * void reports it per redemption, in {@link #getPointRedemptionReversals()}.
+   */
+  public BigDecimal getRemainingRefundableAmount() {
+    return remainingRefundableAmount;
+  }
+
+  /**
+   * After a refund of a loyalty point redemption, the points it restored to the member, as the
+   * terminal reported them ({@code pointsRestored}). Points that expired since the redemption are
+   * not restored and not counted. {@code null} when the terminal did not report them, and for any
+   * other void or refund. A void reports them per redemption, in {@link
+   * #getPointRedemptionReversals()}.
+   */
+  public Integer getPointsRestored() {
+    return pointsRestored;
   }
 
   /** Builder for {@link VoidResult}. Intended for SDK use. */
@@ -185,6 +214,8 @@ public final class VoidResult {
     private Receipt merchantReceipt;
     private int pointsReversed;
     private int remainingPointBalance;
+    private BigDecimal remainingRefundableAmount;
+    private Integer pointsRestored;
 
     private Builder() {}
 
@@ -268,6 +299,16 @@ public final class VoidResult {
 
     public Builder remainingPointBalance(int remainingPointBalance) {
       this.remainingPointBalance = remainingPointBalance;
+      return this;
+    }
+
+    public Builder remainingRefundableAmount(BigDecimal remainingRefundableAmount) {
+      this.remainingRefundableAmount = remainingRefundableAmount;
+      return this;
+    }
+
+    public Builder pointsRestored(Integer pointsRestored) {
+      this.pointsRestored = pointsRestored;
       return this;
     }
 

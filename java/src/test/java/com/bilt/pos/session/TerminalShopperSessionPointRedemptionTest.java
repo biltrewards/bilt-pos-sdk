@@ -25,9 +25,11 @@ import com.bilt.pos.session.settlement.SettlementStep;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
@@ -810,6 +812,20 @@ class TerminalShopperSessionPointRedemptionTest {
         + "}}}";
   }
 
+  /**
+   * A RedemptionRefund's answer with the terminal's detail: {@code detailJson} Base64-encoded in
+   * the AdditionalResponse, as the terminal sends {@code pointsRestored} and {@code
+   * remainingRefundableAmount}.
+   */
+  private static String loyaltyRefundOk(String poiTxn, String monetary, String detailJson) {
+    String additional =
+        Base64.getEncoder().encodeToString(detailJson.getBytes(StandardCharsets.UTF_8));
+    return loyaltyRefundOk(poiTxn, monetary)
+        .replace(
+            "\"Response\":{\"Result\":\"Success\"}",
+            "\"Response\":{\"Result\":\"Success\",\"AdditionalResponse\":\"" + additional + "\"}");
+  }
+
   private static List<String> loyaltyRefundTypes(List<SaleToPOIRequest> requests) {
     return requests.stream()
         .filter(request -> request.getLoyaltyRequest() != null)
@@ -862,6 +878,22 @@ class TerminalShopperSessionPointRedemptionTest {
     assertEquals("RD-1", redemption.getOriginalPoiTransactionId());
     assertEquals("POI-LR-1", redemption.getPoiTransactionId());
     assertMoney("10.00", redemption.getAmount());
+  }
+
+  @Test
+  void aVoidReportsThePointsTheRedemptionRefundRestored() throws Exception {
+    enqueue(
+        reversalOk("POI-REV-1", 60.00),
+        loyaltyRefundOk(
+            "POI-LR-1", "10.00", "{\"pointsRestored\":1000,\"remainingRefundableAmount\":0.00}"));
+
+    VoidResult result = session.voidTransaction(cardAndRedemption(null)).get();
+
+    TenderMovement redemption = result.getPointRedemptionReversals().get(0);
+    assertEquals(Integer.valueOf(1000), redemption.getPointsRestored());
+    assertMoney("0.00", redemption.getRemainingRefundableAmount());
+    assertEquals(0, result.getPointsReversed(), "the void's points are the award's, not these");
+    assertNull(result.getCardReversals().get(0).getPointsRestored());
   }
 
   @Test
@@ -957,6 +989,46 @@ class TerminalShopperSessionPointRedemptionTest {
     assertMoney("20.00", loyaltyTotalAmount(request));
     assertEquals("USD", request.getLoyaltyRequest().getLoyaltyTransaction().getCurrency());
     assertMoney("20.00", result.getPointRedemptionRefundedAmount());
+    SettlementMovement movement = result.getMovements().get(0);
+    assertNull(movement.getPoints(), "the terminal reported no points restored: not known, not 0");
+    assertNull(
+        movement.getRemainingRefundableAmount(), "the terminal reported no remaining amount");
+  }
+
+  @Test
+  void aMalformedRedemptionRefundDetailIsNotKnown() throws Exception {
+    RefundAllocation allocation =
+        RefundAllocation.pointRedemption(
+            new BigDecimal("2.00"),
+            PointRedemptionRecord.loyalty("RD-1", null, new BigDecimal("3.50"), "M-1"));
+    enqueue(
+        loyaltyRefundOk(
+            "POI-LR-1", "2.00", "{\"pointsRestored\":2.5,\"remainingRefundableAmount\":\"1.50\"}"));
+
+    SettlementMovement movement = settleReturnOf("2.00", allocation).getMovements().get(0);
+
+    assertNull(movement.getPoints());
+    assertNull(movement.getRemainingRefundableAmount());
+    assertMoney("2.00", movement.getAmount());
+  }
+
+  @Test
+  void aPartialLoyaltyRedemptionRefundReportsThePointsRestoredAndWhatIsLeft() throws Exception {
+    RefundAllocation allocation =
+        RefundAllocation.pointRedemption(
+            new BigDecimal("2.00"),
+            PointRedemptionRecord.loyalty("RD-1", null, new BigDecimal("3.50"), "M-1"));
+    enqueue(
+        loyaltyRefundOk(
+            "POI-LR-1", "2.00", "{\"pointsRestored\":200,\"remainingRefundableAmount\":1.50}"));
+
+    SettlementResult result = settleReturnOf("2.00", allocation);
+
+    SettlementMovement movement = result.getMovements().get(0);
+    assertEquals(SettlementStep.POINT_REDEMPTION_REFUND, movement.getStep());
+    assertMoney("2.00", movement.getAmount());
+    assertEquals(Integer.valueOf(200), movement.getPoints());
+    assertMoney("1.50", movement.getRemainingRefundableAmount());
   }
 
   @Test

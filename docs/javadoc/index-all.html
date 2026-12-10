@@ -3328,6 +3328,16 @@ loadScripts(document, 'script');</script>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementResult.html#getPointsRedeemed()" class="member-name-link">getPointsRedeemed()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementResult.html" title="class in com.bilt.pos.session.settlement">SettlementResult</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/TenderMovement.html#getPointsRestored()" class="member-name-link">getPointsRestored()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/TenderMovement.html" title="class in com.bilt.pos.session">TenderMovement</a></dt>
+<dd>
+<div class="block">The points a loyalty point redemption's refund restored to the member (<code>pointsRestored</code>),
+ as the terminal reported them.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/VoidResult.html#getPointsRestored()" class="member-name-link">getPointsRestored()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/VoidResult.html" title="class in com.bilt.pos.session">VoidResult</a></dt>
+<dd>
+<div class="block">After a refund of a loyalty point redemption, the points it restored to the member, as the
+ terminal reported them (<code>pointsRestored</code>).</div>
+</dd>
 <dt><a href="com/bilt/pos/session/RefundResult.html#getPointsReversed()" class="member-name-link">getPointsReversed()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/RefundResult.html" title="class in com.bilt.pos.session">RefundResult</a></dt>
 <dd>
 <div class="block">Loyalty points reversed by a linked refund; <code>0</code> for unlinked.</div>
@@ -3611,6 +3621,24 @@ loadScripts(document, 'script');</script>
 <dt><a href="com/bilt/pos/session/VoidResult.html#getRemainingPointBalance()" class="member-name-link">getRemainingPointBalance()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/VoidResult.html" title="class in com.bilt.pos.session">VoidResult</a></dt>
 <dd>
 <div class="block">Member's balance after the reversal; <code>0</code> when not reported.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/settlement/SettlementMovement.html#getRemainingRefundableAmount()" class="member-name-link">getRemainingRefundableAmount()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementMovement.html" title="class in com.bilt.pos.session.settlement">SettlementMovement</a></dt>
+<dd>
+<div class="block">What is still refundable on the redemption a <code>POINT_REDEMPTION_REFUND</code> movement refunded,
+ after this refund, as the terminal reported it (<code>remainingRefundableAmount</code>): zero when
+ the redemption is now fully refunded.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/TenderMovement.html#getRemainingRefundableAmount()" class="member-name-link">getRemainingRefundableAmount()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/TenderMovement.html" title="class in com.bilt.pos.session">TenderMovement</a></dt>
+<dd>
+<div class="block">What is still refundable on a loyalty point redemption after this leg returned part or all of
+ it (<code>remainingRefundableAmount</code>), as the terminal reported it: zero when the redemption
+ is now fully refunded.</div>
+</dd>
+<dt><a href="com/bilt/pos/session/VoidResult.html#getRemainingRefundableAmount()" class="member-name-link">getRemainingRefundableAmount()</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/VoidResult.html" title="class in com.bilt.pos.session">VoidResult</a></dt>
+<dd>
+<div class="block">After a refund of a loyalty point redemption, what is still refundable on it, as the terminal
+ reported it (<code>remainingRefundableAmount</code>): zero when the redemption is now fully
+ refunded.</div>
 </dd>
 <dt><a href="com/bilt/pos/session/settlement/PartialCardApproval.html#getRequested()" class="member-name-link">getRequested()</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/PartialCardApproval.html" title="class in com.bilt.pos.session.settlement">PartialCardApproval</a></dt>
 <dd>
@@ -5647,6 +5675,10 @@ loadScripts(document, 'script');</script>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/settlement/SettlementResult.Builder.html#pointsRedeemed(int)" class="member-name-link">pointsRedeemed(int)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementResult.Builder.html" title="class in com.bilt.pos.session.settlement">SettlementResult.Builder</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/TenderMovement.Builder.html#pointsRestored(java.lang.Integer)" class="member-name-link">pointsRestored(Integer)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/TenderMovement.Builder.html" title="class in com.bilt.pos.session">TenderMovement.Builder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/VoidResult.Builder.html#pointsRestored(java.lang.Integer)" class="member-name-link">pointsRestored(Integer)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/VoidResult.Builder.html" title="class in com.bilt.pos.session">VoidResult.Builder</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/RefundResult.Builder.html#pointsReversed(int)" class="member-name-link">pointsReversed(int)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/RefundResult.Builder.html" title="class in com.bilt.pos.session">RefundResult.Builder</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/VoidResult.Builder.html#pointsReversed(int)" class="member-name-link">pointsReversed(int)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/VoidResult.Builder.html" title="class in com.bilt.pos.session">VoidResult.Builder</a></dt>
@@ -5994,6 +6026,12 @@ loadScripts(document, 'script');</script>
 <dt><a href="com/bilt/pos/session/RefundResult.Builder.html#remainingPointBalance(int)" class="member-name-link">remainingPointBalance(int)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/RefundResult.Builder.html" title="class in com.bilt.pos.session">RefundResult.Builder</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/VoidResult.Builder.html#remainingPointBalance(int)" class="member-name-link">remainingPointBalance(int)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/VoidResult.Builder.html" title="class in com.bilt.pos.session">VoidResult.Builder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/settlement/SettlementMovement.Builder.html#remainingRefundableAmount(java.math.BigDecimal)" class="member-name-link">remainingRefundableAmount(BigDecimal)</a> - Method in class com.bilt.pos.session.settlement.<a href="com/bilt/pos/session/settlement/SettlementMovement.Builder.html" title="class in com.bilt.pos.session.settlement">SettlementMovement.Builder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/TenderMovement.Builder.html#remainingRefundableAmount(java.math.BigDecimal)" class="member-name-link">remainingRefundableAmount(BigDecimal)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/TenderMovement.Builder.html" title="class in com.bilt.pos.session">TenderMovement.Builder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="com/bilt/pos/session/VoidResult.Builder.html#remainingRefundableAmount(java.math.BigDecimal)" class="member-name-link">remainingRefundableAmount(BigDecimal)</a> - Method in class com.bilt.pos.session.<a href="com/bilt/pos/session/VoidResult.Builder.html" title="class in com.bilt.pos.session">VoidResult.Builder</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="com/bilt/pos/session/SessionContext.html#removeAttribute(java.lang.String)" class="member-name-link">removeAttribute(String)</a> - Method in interface com.bilt.pos.session.<a href="com/bilt/pos/session/SessionContext.html" title="interface in com.bilt.pos.session">SessionContext</a></dt>
 <dd>
