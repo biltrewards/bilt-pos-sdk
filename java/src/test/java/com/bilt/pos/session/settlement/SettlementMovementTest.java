@@ -29,6 +29,7 @@ class SettlementMovementTest {
             .externalReference("DRAWER-1")
             .reversedMovement(reversed)
             .pointRedemptionAmount(new BigDecimal("2.00"))
+            .remainingRefundableAmount(new BigDecimal("1.50"))
             .build();
 
     SettlementMovement copy = movement.toBuilder().build();
@@ -48,5 +49,6 @@ class SettlementMovementTest {
     assertEquals("DRAWER-1", copy.getExternalReference());
     assertSame(reversed, copy.getReversedMovement());
     assertEquals(new BigDecimal("2.00"), copy.getPointRedemptionAmount());
+    assertEquals(new BigDecimal("1.50"), copy.getRemainingRefundableAmount());
   }
 }

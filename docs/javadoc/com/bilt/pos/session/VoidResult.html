@@ -158,25 +158,38 @@ loadScripts(document, 'script');</script>
 <div class="block">Every point redemption this call reversed, in the order the requests were sent: the points the
  terminal took as payments of their own, then the explicit loyalty redemption.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getPointsReversed()" class="member-name-link">getPointsReversed</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getPointsRestored()" class="member-name-link">getPointsRestored</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">After a refund of a loyalty point redemption, the points it restored to the member, as the
+ terminal reported them (<code>pointsRestored</code>).</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getPointsReversed()" class="member-name-link">getPointsReversed</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Loyalty points reversed alongside the void; best-effort.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getPoiTransactionId()" class="member-name-link">getPoiTransactionId</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getPoiTransactionId()" class="member-name-link">getPoiTransactionId</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Terminal reference of the first reversal this call sent (the newest card payment when there are
  several), for later status checks; see <a href="#getCardReversals()"><code>getCardReversals()</code></a> for every card payment's
  reference and receipts.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getPoiTransactionTimestamp()" class="member-name-link">getPoiTransactionTimestamp</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getRemainingPointBalance()" class="member-name-link">getRemainingPointBalance</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getPoiTransactionTimestamp()" class="member-name-link">getPoiTransactionTimestamp</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getRemainingPointBalance()" class="member-name-link">getRemainingPointBalance</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Member's balance after the reversal; <code>0</code> when not reported.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getRemainingRefundableAmount()" class="member-name-link">getRemainingRefundableAmount</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">After a refund of a loyalty point redemption, what is still refundable on it, as the terminal
+ reported it (<code>remainingRefundableAmount</code>): zero when the redemption is now fully
+ refunded.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getReversedAmount()" class="member-name-link">getReversedAmount</a>()</code></div>
@@ -326,7 +339,9 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="getPointsReversed()">
 <h3>getPointsReversed</h3>
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">getPointsReversed</span>()</div>
-<div class="block">Loyalty points reversed alongside the void; best-effort.</div>
+<div class="block">Loyalty points reversed alongside the void; best-effort. For a refund of a loyalty point
+ redemption, the points it restored to the member (<code>pointsRestored</code>), else the points of a
+ <code>Point</code>-unit amount it reported, else 0.</div>
 </section>
 </li>
 <li>
@@ -334,6 +349,26 @@ loadScripts(document, 'script');</script>
 <h3>getRemainingPointBalance</h3>
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">getRemainingPointBalance</span>()</div>
 <div class="block">Member's balance after the reversal; <code>0</code> when not reported.</div>
+</section>
+</li>
+<li>
+<section class="detail" id="getRemainingRefundableAmount()">
+<h3>getRemainingRefundableAmount</h3>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></span>&nbsp;<span class="element-name">getRemainingRefundableAmount</span>()</div>
+<div class="block">After a refund of a loyalty point redemption, what is still refundable on it, as the terminal
+ reported it (<code>remainingRefundableAmount</code>): zero when the redemption is now fully
+ refunded. <code>null</code> when the terminal did not report it, and for any other void or refund. A
+ void reports it per redemption, in <a href="#getPointRedemptionReversals()"><code>getPointRedemptionReversals()</code></a>.</div>
+</section>
+</li>
+<li>
+<section class="detail" id="getPointsRestored()">
+<h3>getPointsRestored</h3>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></span>&nbsp;<span class="element-name">getPointsRestored</span>()</div>
+<div class="block">After a refund of a loyalty point redemption, the points it restored to the member, as the
+ terminal reported them (<code>pointsRestored</code>). Points that expired since the redemption are
+ not restored and not counted. <code>null</code> when the terminal did not report them, and for any
+ other void or refund. A void reports them per redemption, in <a href="#getPointRedemptionReversals()"><code>getPointRedemptionReversals()</code></a>.</div>
 </section>
 </li>
 </ul>
