@@ -1192,15 +1192,22 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
                   + " allocated");
         }
         return refundMovement(
-            step,
-            allocation,
-            saleTransaction,
-            serviceId,
-            points.getReversedAmount(),
-            points.getPoiTransactionId(),
-            points.getPoiTransactionTimestamp(),
-            points.getPointsReversed(),
-            points.getRemainingPointBalance());
+                step,
+                allocation,
+                saleTransaction,
+                serviceId,
+                points.getReversedAmount(),
+                points.getPoiTransactionId(),
+                points.getPoiTransactionTimestamp(),
+                // pointsRestored when the terminal reports it, else the refund's Point-unit amount
+                // (0 when it has none: a Monetary amount is money, not points), else not reported
+                points.getPointsRestored() != null
+                    ? points.getPointsRestored()
+                    : (points.getPointsReversed() > 0 ? points.getPointsReversed() : null),
+                points.getRemainingPointBalance())
+            .toBuilder()
+            .remainingRefundableAmount(points.getRemainingRefundableAmount())
+            .build();
       case REBATE:
         VoidResult rebate =
             reversalManager.refundLoyalty(

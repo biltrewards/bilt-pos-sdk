@@ -332,7 +332,7 @@ class TerminalShopperSessionRefundTest {
         refundPointRedemption(redemptionRefundOk("POI-RED-REF-1", 12.50, "Monetary"));
 
     assertEquals(0, new BigDecimal("12.50").compareTo(movement.getAmount()));
-    assertEquals(Integer.valueOf(0), movement.getPoints(), "$12.50 is not 13 points");
+    assertNull(movement.getPoints(), "$12.50 is not 13 points, and no pointsRestored is reported");
   }
 
   @Test

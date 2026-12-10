@@ -34,6 +34,8 @@ public final class TenderMovement {
   private final Receipt customerReceipt;
   private final Receipt merchantReceipt;
   private final BigDecimal pointRedemptionAmount;
+  private final Integer pointsRestored;
+  private final BigDecimal remainingRefundableAmount;
 
   private TenderMovement(Builder builder) {
     this.tenderType = Objects.requireNonNull(builder.tenderType, "tenderType");
@@ -46,6 +48,8 @@ public final class TenderMovement {
     this.customerReceipt = builder.customerReceipt;
     this.merchantReceipt = builder.merchantReceipt;
     this.pointRedemptionAmount = builder.pointRedemptionAmount;
+    this.pointsRestored = builder.pointsRestored;
+    this.remainingRefundableAmount = builder.remainingRefundableAmount;
   }
 
   public static Builder builder() {
@@ -109,6 +113,25 @@ public final class TenderMovement {
     return pointRedemptionAmount;
   }
 
+  /**
+   * The points a loyalty point redemption's refund restored to the member ({@code pointsRestored}),
+   * as the terminal reported them. Points that expired since the redemption are not restored and
+   * not counted. {@code null} when the terminal did not report them, and on every other leg.
+   */
+  public Integer getPointsRestored() {
+    return pointsRestored;
+  }
+
+  /**
+   * What is still refundable on a loyalty point redemption after this leg returned part or all of
+   * it ({@code remainingRefundableAmount}), as the terminal reported it: zero when the redemption
+   * is now fully refunded. {@code null} when the terminal did not report it, and on every other
+   * leg.
+   */
+  public BigDecimal getRemainingRefundableAmount() {
+    return remainingRefundableAmount;
+  }
+
   /** Builder for {@link TenderMovement}. Intended for SDK use. */
   public static final class Builder {
 
@@ -122,6 +145,8 @@ public final class TenderMovement {
     private Receipt customerReceipt;
     private Receipt merchantReceipt;
     private BigDecimal pointRedemptionAmount;
+    private Integer pointsRestored;
+    private BigDecimal remainingRefundableAmount;
 
     private Builder() {}
 
@@ -172,6 +197,16 @@ public final class TenderMovement {
 
     public Builder pointRedemptionAmount(BigDecimal pointRedemptionAmount) {
       this.pointRedemptionAmount = pointRedemptionAmount;
+      return this;
+    }
+
+    public Builder pointsRestored(Integer pointsRestored) {
+      this.pointsRestored = pointsRestored;
+      return this;
+    }
+
+    public Builder remainingRefundableAmount(BigDecimal remainingRefundableAmount) {
+      this.remainingRefundableAmount = remainingRefundableAmount;
       return this;
     }
 

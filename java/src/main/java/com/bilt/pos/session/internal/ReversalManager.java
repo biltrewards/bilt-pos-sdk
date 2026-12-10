@@ -580,14 +580,21 @@ public final class ReversalManager {
                 amount == null ? null : currency);
     LoyaltyResponse body = sendLoyaltyRefund(request);
     LoyaltyReversal reversal = parseReversal(body);
+    RedemptionRefundDetail detail =
+        step == ReversalStep.REDEMPTION
+            ? RedemptionRefundDetail.of(body)
+            : RedemptionRefundDetail.NONE;
     return VoidResult.builder()
         .success(true)
         .reversedAmount(sumLoyaltyAmounts(body))
         .poiTransactionId(Wire.txnId(body.getPoiData()))
         .serviceId(serviceId)
         .poiTransactionTimestamp(Wire.txnTimestamp(body.getPoiData()))
-        .pointsReversed(reversal.pointsReversed)
+        .pointsReversed(
+            detail.pointsRestored != null ? detail.pointsRestored : reversal.pointsReversed)
         .remainingPointBalance(reversal.remainingBalance)
+        .remainingRefundableAmount(detail.remainingRefundableAmount)
+        .pointsRestored(detail.pointsRestored)
         .build();
   }
 
@@ -887,6 +894,7 @@ public final class ReversalManager {
     LoyaltyLeg redemption = loyaltyLegs.get(ReversalStep.REDEMPTION);
     if (redemption != null) {
       BigDecimal amount = redemption.amount();
+      RedemptionRefundDetail detail = RedemptionRefundDetail.of(redemption.response);
       byTender.add(
           new TenderAmount(
               TenderType.POINT_REDEMPTION, redemption.movement.poiTransactionId, amount));
@@ -899,6 +907,8 @@ public final class ReversalManager {
               .poiTransactionId(Wire.txnId(redemption.response.getPoiData()))
               .poiTransactionTimestamp(Wire.txnTimestamp(redemption.response.getPoiData()))
               .serviceId(redemption.serviceId)
+              .pointsRestored(detail.pointsRestored)
+              .remainingRefundableAmount(detail.remainingRefundableAmount)
               .build());
     }
 
