@@ -1,16 +1,25 @@
 # Supply-chain security
 
-This repo publishes signed artifacts — `@biltorg/*` npm packages and a
-GPG-signed Java/Android library on Maven Central. Because a compromised
+This repo publishes `@biltorg/*` npm packages with provenance attestations and
+a GPG-signed Java/Android library on Maven Central. Because a compromised
 dependency would ship to every consumer, Socket scans our dependencies at
 three points, and the publish pipelines fail closed on blocking alerts.
+
+## Repository controls
+
+The default-branch rulesets require a pull request, one approving review, and
+code-owner review. They also require signed commits and list no bypass actors.
+The `Socket Security: Pull Request Alerts` check is required for pull requests
+into the default branch. These controls protect the default branch before
+release automation runs.
 
 ## What Socket scans
 
 - **Pull requests.** The Socket GitHub app runs a dependency-diff scan on
-  every PR and posts `Socket Security: Pull Request Alerts`, which the org
-  ruleset requires. Socket only ingests dependency manifests and lockfiles,
-  so a PR that changes no dependencies produces an empty dependency diff.
+  every PR and posts `Socket Security: Pull Request Alerts`, which the
+  repository ruleset requires. Socket only ingests dependency manifests and
+  lockfiles, so a PR that changes no dependencies produces an empty dependency
+  diff.
 - **PR gate in CI.** `js.yml` also runs `socket scan create` +
   `scan report --report-level error` on each PR's `js/` tree against the
   default-branch baseline and fails the check on block-level alerts. Pushes
@@ -23,11 +32,14 @@ three points, and the publish pipelines fail closed on blocking alerts.
 
 - **npm (`publish-js.yml` → `scripts/npm-release-scan.sh`).** Inside the
   release job, before `publish-npmjs`, the script downloads each staged
-  `@biltorg/*` tarball from Artifact Registry, generates a production-only
-  dependency manifest, and runs `socket ci` on it — plus a lifecycle-script
-  check (no `preinstall`/`install`/`postinstall`/`prepare`), osv-scanner, and
-  `npm audit --audit-level=critical`. A package that fails any check is never
-  staged for publish.
+  `@biltorg/*` tarball from Artifact Registry. It rejects malformed or
+  duplicate package specs, extracts only `package.json`, and rejects symlinks,
+  package/version mismatches, and lifecycle scripts
+  (`preinstall`/`install`/`postinstall`/`prepare`). It then generates a
+  production-only lockfile with scripts disabled and runs pinned osv-scanner,
+  `npm audit --omit=dev --audit-level=critical`, and `socket ci`. Every package
+  is scanned before any tarball is staged for publish; a package that fails any
+  check is never staged.
 - **Maven Central (`publish.yml`).** A `Scan dependencies with Socket` step
   runs between `setup-gradle` and the publish step: `socket manifest gradle`
   emits the resolved Gradle dependency graph, then `socket scan create
@@ -37,6 +49,45 @@ three points, and the publish pipelines fail closed on blocking alerts.
 Both gates use the `SOCKET_API_KEY_CI` repo secret and fail closed if it is
 missing. The Socket CLI is installed pinned to `1.18.1` with a verified
 checksum (`scripts/install-socket-cli.sh`).
+
+## Release and Artifact Registry controls
+
+Releases start from GitHub release tags. Both publish workflows require the tag
+to match `gradle.properties` `VERSION` before publishing.
+
+The JavaScript release path is:
+
+1. Build the workspace packages from the release tag with
+   `pnpm install --frozen-lockfile`.
+2. Authenticate to Artifact Registry with GitHub OIDC and Workload Identity
+   Federation. The workflow does not use a developer-held Artifact Registry key.
+3. Publish the `@biltorg/*` packages to the private `bilt` Artifact Registry
+   npm repository in `us-central1`.
+4. Pull the exact tarballs back from Artifact Registry and scan them as
+   described above.
+5. Stage only the passing tarballs for npmjs promotion.
+6. Publish to npmjs with `--ignore-scripts --provenance` in the separate
+   `publish-npmjs` job.
+
+Artifact Registry is the staging registry. It does not scan standalone npm
+packages, so the release workflow's tarball scan is the security gate before
+npmjs promotion.
+
+Release workflows also use these controls:
+
+- GitHub Actions are pinned to full commit SHAs and workflow permissions are
+  limited.
+- Release checkouts use `persist-credentials: false`.
+- Dependency caching is disabled in release workflows because a poisoned cache
+  would ship in signed artifacts.
+- Harden-Runner runs in audit mode and records release egress. It is not yet a
+  blocking egress control.
+- `zizmor.yml` statically audits workflow changes at medium severity and
+  above.
+- The workflows read `NPM_TOKEN` only in the `publish-npmjs` job. They read
+  Maven Central and GPG signing secrets only in the Maven publish job.
+- The npm publish job uses a GitHub-hosted runner because npm provenance is
+  accepted only from supported hosted runners.
 
 ## What Socket blocks
 
