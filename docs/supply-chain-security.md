@@ -32,9 +32,9 @@ release automation runs.
 
 - **npm (`publish-js.yml` → `scripts/npm-release-scan.sh`).** Inside the
   release job, before `publish-npmjs`, the script downloads each staged
-  `@biltorg/*` tarball from Artifact Registry. It rejects malformed or
-  duplicate package specs, extracts only `package.json`, and rejects symlinks,
-  package/version mismatches, and lifecycle scripts
+  `@biltorg/*` tarball from Artifact Registry. It rejects malformed package
+  specs, skips duplicate specs, and extracts only `package.json`. It rejects a
+  symlinked `package.json`, package/version mismatches, and lifecycle scripts
   (`preinstall`/`install`/`postinstall`/`prepare`). It then generates a
   production-only lockfile with scripts disabled and runs pinned osv-scanner,
   `npm audit --omit=dev --audit-level=critical`, and `socket ci`. Every package
