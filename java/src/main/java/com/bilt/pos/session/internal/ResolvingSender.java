@@ -50,6 +50,11 @@ public final class ResolvingSender {
         || error.getCode() == SessionErrorCode.TERMINAL_ERROR;
   }
 
+  /** Whether the last request was sent and its outcome is still unknown. */
+  public boolean unresolved() {
+    return unresolvedServiceId != null;
+  }
+
   /** The {@code ServiceID} to send under: the unresolved request's, else a fresh one from mint. */
   public String serviceId(Supplier<String> mint) {
     return unresolvedServiceId != null ? unresolvedServiceId : mint.get();

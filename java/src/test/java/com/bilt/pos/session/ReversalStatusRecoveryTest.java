@@ -94,7 +94,7 @@ class ReversalStatusRecoveryTest {
             .client(
                 BiltNexoTerminalClient.builder()
                     .endpoint(server.url("/nexo").toString())
-                    .readTimeout(Duration.ofMillis(300))
+                    .readTimeout(Duration.ofSeconds(1))
                     .disableRecoveryOnNetworkError()
                     .build())
             .saleId("POS-LANE-3")
@@ -121,7 +121,7 @@ class ReversalStatusRecoveryTest {
 
   /** The terminal reads the request but answers after the read timeout: the answer is lost. */
   private void loseTheAnswer() {
-    server.enqueue(new MockResponse().setBodyDelay(1, TimeUnit.SECONDS).setBody("{}"));
+    server.enqueue(new MockResponse().setBodyDelay(3, TimeUnit.SECONDS).setBody("{}"));
   }
 
   private void answer(String body) {
@@ -306,6 +306,50 @@ class ReversalStatusRecoveryTest {
     assertStatusOf(requests.get(0), requests.get(2));
     assertEquals(
         List.of(serviceId(requests.get(0))), beforeStepIds, "the retry sends no new request");
+  }
+
+  @Test
+  void aLoyaltyLegWhoseOutcomeIsUnknownIsNeverSkipped() throws Exception {
+    TerminalShopperSession session = session();
+    answer(REVERSAL_OK);
+    loseTheAnswer();
+    loseTheAnswer(); // the status exchange fails too
+    List<ReversalStep> failedSteps = new ArrayList<>();
+
+    // the register asks to skip, as the default policy does for a loyalty leg beside a money leg
+    SessionException failure =
+        assertThrows(
+            SessionException.class,
+            () ->
+                session
+                    .voidTransaction(
+                        OriginalSaleRecord.builder()
+                            .cardPoiTransactionId("POI-CARD-9")
+                            .cardPoiTransactionTimestamp(ORIGINAL_TIME)
+                            .awardPoiTransactionId("POI-AWD-9")
+                            .awardPoiTransactionTimestamp(ORIGINAL_TIME)
+                            .memberId("M-1")
+                            .build())
+                    .onError(
+                        (step, error) -> {
+                          if (step != null) { // null is the flow's final failure
+                            failedSteps.add(step);
+                          }
+                          return ReversalDecision.SKIP;
+                        })
+                    .get());
+
+    assertEquals(List.of(ReversalStep.AWARD), failedSteps);
+    assertTrue(
+        failure.getError().getMessage().contains("outcome is unknown"),
+        failure.getError().getMessage());
+    assertEquals(
+        1, failure.getError().getReversedMovements().size(), "the card leg stands reversed");
+    List<SaleToPOIRequest> requests = drainRequests();
+    assertEquals(3, requests.size());
+    assertNotNull(requests.get(0).getReversalRequest());
+    assertNotNull(requests.get(1).getLoyaltyRequest());
+    assertStatusOf(requests.get(1), requests.get(2));
   }
 
   @Test

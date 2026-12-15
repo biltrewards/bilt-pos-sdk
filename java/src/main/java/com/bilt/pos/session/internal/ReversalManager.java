@@ -245,6 +245,7 @@ public final class ReversalManager {
               original.getStep(),
               tenderProgressAware,
               decider == null,
+              sender,
               () -> {
                 sentServiceId[0] =
                     sender.serviceId(
@@ -345,6 +346,7 @@ public final class ReversalManager {
               ReversalStep.AWARD,
               progressAware,
               decider == null,
+              awardSender,
               () ->
                   loyaltyRefund(
                       LoyaltyTransactionTypeEnum.AWARD_REFUND,
@@ -673,6 +675,7 @@ public final class ReversalManager {
               movement.getStep(),
               progressAware,
               decider == null,
+              sender,
               () -> {
                 String serviceId =
                     sender.serviceId(() -> mintServiceId(movement, category(movement), beforeStep));
@@ -1005,12 +1008,14 @@ public final class ReversalManager {
    * invokes {@code onSkip} and returns {@code null}, {@code ABORT} (or a {@code null} decision)
    * throws via {@code onAbort}. Under the default policy ({@code defaulted}) a leg that failed
    * before it was sent aborts instead of skipping: the terminal never saw it, so store-and-forward
-   * cannot finish it.
+   * cannot finish it. A leg whose outcome is still unknown is never skipped, as in settlement: it
+   * may have run, so leaving it standing could reverse it twice; it aborts.
    */
   private static <T> T runStep(
       ReversalStep step,
       StepDecider decider,
       boolean defaulted,
+      ResolvingSender sender,
       Supplier<T> action,
       Consumer<SessionException> onSkip,
       UnaryOperator<SessionException> onAbort) {
@@ -1029,7 +1034,7 @@ public final class ReversalManager {
       if (decision == ReversalDecision.RETRY) {
         continue;
       }
-      if (decision == ReversalDecision.SKIP && (sent || !defaulted)) {
+      if (decision == ReversalDecision.SKIP && (sent || !defaulted) && !sender.unresolved()) {
         onSkip.accept(failure);
         return null;
       }

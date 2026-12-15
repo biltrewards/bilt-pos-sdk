@@ -1094,12 +1094,12 @@ class TerminalShopperSessionPaymentTest {
                 .client(
                     BiltNexoTerminalClient.builder()
                         .endpoint(server.url("/nexo").toString())
-                        .readTimeout(Duration.ofMillis(300))
+                        .readTimeout(Duration.ofSeconds(1))
                         .disableRecoveryOnNetworkError()
                         .build()));
     identifyMember();
     addHundredDollarItem();
-    MockResponse lostAnswer = new MockResponse().setBodyDelay(1, TimeUnit.SECONDS).setBody("{}");
+    MockResponse lostAnswer = new MockResponse().setBodyDelay(3, TimeUnit.SECONDS).setBody("{}");
     server.enqueue(new MockResponse().setBody(REBATE_OK)); // rebate commits
     server.enqueue(new MockResponse().setBody(PAYMENT_DECLINED)); // card fails
     server.enqueue(lostAnswer); // the rebate refund's answer is lost
