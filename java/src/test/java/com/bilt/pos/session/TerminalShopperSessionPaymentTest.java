@@ -1087,6 +1087,61 @@ class TerminalShopperSessionPaymentTest {
   }
 
   @Test
+  void aRollbackWhoseOutcomeIsUnknownIsResolvedByStatusNotResent() throws Exception {
+    session =
+        start(
+            sessionBuilder()
+                .client(
+                    BiltNexoTerminalClient.builder()
+                        .endpoint(server.url("/nexo").toString())
+                        .readTimeout(Duration.ofMillis(300))
+                        .disableRecoveryOnNetworkError()
+                        .build()));
+    identifyMember();
+    addHundredDollarItem();
+    MockResponse lostAnswer = new MockResponse().setBodyDelay(1, TimeUnit.SECONDS).setBody("{}");
+    server.enqueue(new MockResponse().setBody(REBATE_OK)); // rebate commits
+    server.enqueue(new MockResponse().setBody(PAYMENT_DECLINED)); // card fails
+    server.enqueue(lostAnswer); // the rebate refund's answer is lost
+    server.enqueue(lostAnswer); // and so is the TransactionStatus answer
+    assertThrows(SessionException.class, () -> session.settle().get());
+    List<SaleToPOIRequest> settlement = drainRequests();
+    assertEquals(4, settlement.size());
+    SaleToPOIRequest rebateRefund = settlement.get(2);
+    assertEquals(
+        "RebateRefund",
+        rebateRefund
+            .getLoyaltyRequest()
+            .getLoyaltyTransaction()
+            .getLoyaltyTransactionType()
+            .toValue());
+    assertEquals(
+        rebateRefund.getMessageHeader().getServiceID(),
+        settlement.get(3).getTransactionStatusRequest().getMessageReference().getServiceID());
+
+    // finishing the unwind asks for the same refund's status instead of sending another
+    server.enqueue(
+        new MockResponse()
+            .setBody(
+                "{\"SaleToPOIResponse\":{\"TransactionStatusResponse\":{"
+                    + "\"Response\":{\"Result\":\"Success\"},"
+                    + "\"RepeatedMessageResponse\":{"
+                    + "\"MessageHeader\":{\"MessageCategory\":\"Loyalty\"},"
+                    + "\"RepeatedResponseMessageBody\":"
+                    + LOYALTY_REFUND_OK
+                        .replace("{\"SaleToPOIResponse\":", "")
+                        .replaceFirst("}$", "")
+                    + "}}}}"));
+    assertTrue(session.voidTransaction().get().isSuccess());
+
+    List<SaleToPOIRequest> requests = drainRequests();
+    assertEquals(1, requests.size(), "no second rebate refund: " + requests);
+    assertEquals(
+        rebateRefund.getMessageHeader().getServiceID(),
+        requests.get(0).getTransactionStatusRequest().getMessageReference().getServiceID());
+  }
+
+  @Test
   void unwindResumeRetriesOnlyMovementsStillStanding() throws Exception {
     identifyMember();
     addHundredDollarItem();

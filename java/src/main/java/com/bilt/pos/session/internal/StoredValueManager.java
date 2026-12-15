@@ -76,7 +76,8 @@ public final class StoredValueManager {
   /**
    * Like {@link #operation(StoredValueTransactionTypeEnum, StoredValueCard, BigDecimal, String,
    * Instant, TransactionIdentificationType)}, sent with {@code serviceId} — already minted by
-   * {@link NexoMessageFactory#mintServiceId}.
+   * {@link NexoMessageFactory#mintServiceId}. A lost answer is resolved by {@code
+   * TransactionStatus}, as {@link ResolvingSender} does.
    */
   public StoredValueOperationResult operation(
       StoredValueTransactionTypeEnum type,
@@ -86,11 +87,34 @@ public final class StoredValueManager {
       Instant originalPoiTimestamp,
       TransactionIdentificationType saleTransaction,
       String serviceId) {
+    return operation(
+        type,
+        card,
+        amount,
+        originalPoiTxnId,
+        originalPoiTimestamp,
+        saleTransaction,
+        serviceId,
+        new ResolvingSender(exchange));
+  }
+
+  /**
+   * Like {@link #operation(StoredValueTransactionTypeEnum, StoredValueCard, BigDecimal, String,
+   * Instant, TransactionIdentificationType, String)}, sent through {@code sender}.
+   */
+  public StoredValueOperationResult operation(
+      StoredValueTransactionTypeEnum type,
+      StoredValueCard card,
+      BigDecimal amount,
+      String originalPoiTxnId,
+      Instant originalPoiTimestamp,
+      TransactionIdentificationType saleTransaction,
+      String serviceId,
+      ResolvingSender sender) {
     SaleToPOIRequest request =
         operationRequest(
             type, card, amount, originalPoiTxnId, originalPoiTimestamp, saleTransaction, serviceId);
-    SaleToPOIResponse response =
-        exchange.sendExpectingBody(MessageCategoryType.STORED_VALUE, request);
+    SaleToPOIResponse response = sender.send(MessageCategoryType.STORED_VALUE, request);
     return operationResult(type, amount, response);
   }
 

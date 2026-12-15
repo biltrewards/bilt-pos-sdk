@@ -233,6 +233,7 @@ public final class ReversalManager {
       String originalPoiTxnId = original.poiTransactionId;
       Instant originalPoiTimestamp = original.poiTransactionTimestamp;
       String[] sentServiceId = new String[1];
+      ResolvingSender sender = new ResolvingSender(exchange);
       StepDecider tenderProgressAware =
           (step, error) ->
               tenderDecider.decide(
@@ -245,19 +246,23 @@ public final class ReversalManager {
               tenderProgressAware,
               decider == null,
               () -> {
-                String serviceId = presetServiceId[0];
-                presetServiceId[0] = null;
                 sentServiceId[0] =
-                    serviceId != null
-                        ? serviceId
-                        : mintServiceId(original, MessageCategoryType.PAYMENT, beforeStep);
+                    sender.serviceId(
+                        () -> {
+                          String serviceId = presetServiceId[0];
+                          presetServiceId[0] = null;
+                          return serviceId != null
+                              ? serviceId
+                              : mintServiceId(original, MessageCategoryType.PAYMENT, beforeStep);
+                        });
                 return sendRefund(
                     amount,
                     saleItems,
                     originalPoiTxnId,
                     originalPoiTimestamp,
                     saleTransaction,
-                    sentServiceId[0]);
+                    sentServiceId[0],
+                    sender);
               },
               e -> {
                 lastFailure[0] = e;
@@ -334,6 +339,7 @@ public final class ReversalManager {
     LoyaltyReversal loyalty = NO_REVERSAL;
     boolean awardReversed = false;
     if (awardPoiTxnId != null) {
+      ResolvingSender awardSender = new ResolvingSender(exchange);
       LoyaltyResponse awardLeg =
           runStep(
               ReversalStep.AWARD,
@@ -346,7 +352,11 @@ public final class ReversalManager {
                       awardPoiTimestamp,
                       memberId,
                       saleTransaction,
-                      mintServiceId(ReversalStep.AWARD, MessageCategoryType.LOYALTY, beforeStep)),
+                      awardSender.serviceId(
+                          () ->
+                              mintServiceId(
+                                  ReversalStep.AWARD, MessageCategoryType.LOYALTY, beforeStep)),
+                      awardSender),
               e -> {
                 lastFailure[0] = e;
                 LOGGER.warning(
@@ -496,7 +506,8 @@ public final class ReversalManager {
       String originalPoiTxnId,
       Instant originalPoiTimestamp,
       TransactionIdentificationType saleTransaction,
-      String serviceId) {
+      String serviceId,
+      ResolvingSender sender) {
     AmountsReq.Builder amounts = AmountsReq.builder().currency(currency);
     if (amount != null) {
       amounts.requestedAmount(amount.doubleValue());
@@ -524,7 +535,7 @@ public final class ReversalManager {
                     .build())
             .build();
 
-    SaleToPOIResponse response = exchange.sendExpectingBody(MessageCategoryType.PAYMENT, request);
+    SaleToPOIResponse response = sender.send(MessageCategoryType.PAYMENT, request);
     PaymentResponse body = response.getPaymentResponse();
     if (body == null) {
       throw Wire.missing("PaymentResponse");
@@ -578,7 +589,7 @@ public final class ReversalManager {
                 serviceId,
                 amount,
                 amount == null ? null : currency);
-    LoyaltyResponse body = sendLoyaltyRefund(request);
+    LoyaltyResponse body = sendLoyaltyRefund(request, new ResolvingSender(exchange));
     LoyaltyReversal reversal = parseReversal(body);
     RedemptionRefundDetail detail =
         step == ReversalStep.REDEMPTION
@@ -650,6 +661,7 @@ public final class ReversalManager {
       // a money leg aborts by default; a loyalty movement follows the loyalty policy
       StepDecider legDecider =
           decider != null ? decider : movement.isMoneyLeg() ? MONEY_POLICY : loyaltyPolicy;
+      ResolvingSender sender = new ResolvingSender(exchange);
       StepDecider progressAware =
           (step, error) ->
               legDecider.decide(
@@ -662,7 +674,8 @@ public final class ReversalManager {
               progressAware,
               decider == null,
               () -> {
-                String serviceId = mintServiceId(movement, category(movement), beforeStep);
+                String serviceId =
+                    sender.serviceId(() -> mintServiceId(movement, category(movement), beforeStep));
                 execute(
                     movement,
                     memberId,
@@ -671,7 +684,8 @@ public final class ReversalManager {
                     loyalty,
                     loyaltyLegs,
                     storedValueLoads,
-                    serviceId);
+                    serviceId,
+                    sender);
                 return serviceId;
               },
               e -> {
@@ -756,7 +770,8 @@ public final class ReversalManager {
       Map<ReversalStep, LoyaltyResponse> loyalty,
       Map<ReversalStep, LoyaltyLeg> loyaltyLegs,
       List<StoredValueOperationResult> storedValueLoads,
-      String serviceId) {
+      String serviceId,
+      ResolvingSender sender) {
     ReversalStep step = movement.getStep();
     if (step == ReversalStep.STORED_VALUE_LOAD) {
       storedValueLoads.add(
@@ -767,7 +782,8 @@ public final class ReversalManager {
               movement.poiTransactionId,
               movement.poiTransactionTimestamp,
               saleTransaction,
-              serviceId));
+              serviceId,
+              sender));
       return;
     }
     if (movement.isMoneyLeg()) {
@@ -776,7 +792,8 @@ public final class ReversalManager {
               movement.poiTransactionId,
               movement.poiTransactionTimestamp,
               saleTransaction,
-              serviceId);
+              serviceId,
+              sender);
       // a sale may hold several card payments, each its own reversal
       money.add(new MoneyLeg(movement, response, serviceId));
       return;
@@ -792,7 +809,8 @@ public final class ReversalManager {
             movement.poiTransactionTimestamp,
             memberId,
             saleTransaction,
-            serviceId);
+            serviceId,
+            sender);
     loyalty.put(step, response);
     loyaltyLegs.put(step, new LoyaltyLeg(movement, response, serviceId));
   }
@@ -982,10 +1000,12 @@ public final class ReversalManager {
   // ─── Step mechanics ───
 
   /**
-   * Runs one reversal step under the decider: {@code RETRY} re-sends, {@code SKIP} invokes {@code
-   * onSkip} and returns {@code null}, {@code ABORT} (or a {@code null} decision) throws via {@code
-   * onAbort}. Under the default policy ({@code defaulted}) a leg that failed before it was sent
-   * aborts instead of skipping: the terminal never saw it, so store-and-forward cannot finish it.
+   * Runs one reversal step under the decider: {@code RETRY} runs it again (a leg whose outcome is
+   * still unknown asks {@code TransactionStatus} again, see {@link ResolvingSender}), {@code SKIP}
+   * invokes {@code onSkip} and returns {@code null}, {@code ABORT} (or a {@code null} decision)
+   * throws via {@code onAbort}. Under the default policy ({@code defaulted}) a leg that failed
+   * before it was sent aborts instead of skipping: the terminal never saw it, so store-and-forward
+   * cannot finish it.
    */
   private static <T> T runStep(
       ReversalStep step,
@@ -1168,7 +1188,8 @@ public final class ReversalManager {
       Instant originalPoiTimestamp,
       String memberId,
       TransactionIdentificationType saleTransaction,
-      String serviceId) {
+      String serviceId,
+      ResolvingSender sender) {
     SaleToPOIRequest request =
         exchange
             .factory()
@@ -1178,11 +1199,11 @@ public final class ReversalManager {
                 memberId,
                 saleTransaction,
                 serviceId);
-    return sendLoyaltyRefund(request);
+    return sendLoyaltyRefund(request, sender);
   }
 
-  private LoyaltyResponse sendLoyaltyRefund(SaleToPOIRequest request) {
-    SaleToPOIResponse response = exchange.sendExpectingBody(MessageCategoryType.LOYALTY, request);
+  private LoyaltyResponse sendLoyaltyRefund(SaleToPOIRequest request, ResolvingSender sender) {
+    SaleToPOIResponse response = sender.send(MessageCategoryType.LOYALTY, request);
     LoyaltyResponse body = response.getLoyaltyResponse();
     if (body == null) {
       throw Wire.missing("LoyaltyResponse");
@@ -1195,7 +1216,8 @@ public final class ReversalManager {
       String originalPoiTxnId,
       Instant originalPoiTimestamp,
       TransactionIdentificationType saleTransaction,
-      String serviceId) {
+      String serviceId,
+      ResolvingSender sender) {
     SaleToPOIRequest request =
         exchange
             .factory()
@@ -1203,7 +1225,7 @@ public final class ReversalManager {
                 Wire.originalTransaction(originalPoiTxnId, originalPoiTimestamp),
                 saleTransaction,
                 serviceId);
-    SaleToPOIResponse response = exchange.sendExpectingBody(MessageCategoryType.REVERSAL, request);
+    SaleToPOIResponse response = sender.send(MessageCategoryType.REVERSAL, request);
     ReversalResponse body = response.getReversalResponse();
     if (body == null) {
       throw Wire.missing("ReversalResponse");
