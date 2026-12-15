@@ -3079,6 +3079,8 @@ class TerminalShopperSessionPaymentTest {
                     + "\"PaymentResult\":{\"AmountsResp\":{"
                     + "\"Currency\":\"USD\",\"AuthorizedAmount\":100.0}}"
                     + "}}}}}}"));
+    server.enqueue(new MockResponse()); // the Abort
+    server.enqueue(new MockResponse().setBody(TRANSACTION_STATUS_NOT_FOUND));
     AtomicReference<SettlementFailure> reported = new AtomicReference<>();
 
     SessionException failure =
@@ -3097,9 +3099,23 @@ class TerminalShopperSessionPaymentTest {
     assertTrue(
         reported.get().isIndeterminate(), "another sale's answer leaves the outcome unknown");
     assertTrue(failure.getError().getMessage().contains("OLD-SALE"));
-    List<SaleToPOIRequest> requests = drainRequests();
-    assertEquals(2, requests.size(), "nothing is charged again while the outcome is unknown");
+    assertAbortedOnceUnresolved(drainRequests());
+  }
+
+  /**
+   * The payment, the status check that could not resolve it, then the abort's Abort for it and the
+   * status check after the Abort; nothing is charged again while the outcome is unknown.
+   */
+  private static void assertAbortedOnceUnresolved(List<SaleToPOIRequest> requests) {
+    assertEquals(4, requests.size(), "nothing is charged again while the outcome is unknown");
+    String paymentServiceId = requests.get(0).getMessageHeader().getServiceID();
+    assertNotNull(requests.get(0).getPaymentRequest());
     assertNotNull(requests.get(1).getTransactionStatusRequest());
+    assertEquals(
+        paymentServiceId, requests.get(2).getAbortRequest().getMessageReference().getServiceID());
+    assertEquals(
+        paymentServiceId,
+        requests.get(3).getTransactionStatusRequest().getMessageReference().getServiceID());
   }
 
   /** A TransactionStatus success repeating {@code response}, a full SaleToPOIResponse. */
@@ -3155,6 +3171,8 @@ class TerminalShopperSessionPaymentTest {
     addHundredDollarItem();
     server.enqueue(new MockResponse().setBody(PAYMENT_REPEATED_MESSAGE));
     server.enqueue(new MockResponse().setBody(repeatedApprovalOfOrder42("2025-01-01T10:00:00Z")));
+    server.enqueue(new MockResponse()); // the Abort
+    server.enqueue(new MockResponse().setBody(TRANSACTION_STATUS_NOT_FOUND));
     AtomicReference<SettlementFailure> reported = new AtomicReference<>();
 
     assertThrows(
@@ -3172,8 +3190,7 @@ class TerminalShopperSessionPaymentTest {
 
     assertTrue(reported.get().isIndeterminate());
     assertTrue(reported.get().getMessage().contains("2025-01-01T10:00:00Z"));
-    assertEquals(
-        2, drainRequests().size(), "nothing is charged again while the outcome is unknown");
+    assertAbortedOnceUnresolved(drainRequests());
   }
 
   @Test
@@ -3489,11 +3506,25 @@ class TerminalShopperSessionPaymentTest {
    */
   private SessionException abortWhileCardInProgress(
       List<SettlementMovement> movements, String... afterAbort) throws Exception {
-    return abortWhileCardInProgress((id, category) -> {}, movements, afterAbort);
+    SessionException failure =
+        abortWhileCardInProgress((id, category) -> {}, movements, afterAbort);
+    assertEquals(SessionErrorCode.TIMEOUT, failure.getError().getCode());
+    assertEquals("InProgress", failure.getError().getNexoErrorCondition());
+    assertTrue(failure.getError().getMessage().contains("after 5 TransactionStatus attempts"));
+    return failure;
   }
 
   private SessionException abortWhileCardInProgress(
       ServiceIdListener serviceIds, List<SettlementMovement> movements, String... afterAbort)
+      throws Exception {
+    return abortWhileCardInProgress(serviceIds, SettlementRecovery::abort, movements, afterAbort);
+  }
+
+  private SessionException abortWhileCardInProgress(
+      ServiceIdListener serviceIds,
+      java.util.function.Supplier<SettlementRecovery> decision,
+      List<SettlementMovement> movements,
+      String... afterAbort)
       throws Exception {
     session =
         start(
@@ -3528,13 +3559,10 @@ class TerminalShopperSessionPaymentTest {
                     .onError(
                         context -> {
                           reported.set(context);
-                          return SettlementRecovery.abort();
+                          return decision.get();
                         })
                     .get());
     assertTrue(reported.get().isIndeterminate());
-    assertEquals(SessionErrorCode.TIMEOUT, failure.getError().getCode());
-    assertEquals("InProgress", failure.getError().getNexoErrorCondition());
-    assertTrue(failure.getError().getMessage().contains("after 5 TransactionStatus attempts"));
     return failure;
   }
 
@@ -3660,6 +3688,25 @@ class TerminalShopperSessionPaymentTest {
         failure.getError().getMessage());
     assertTrue(assertAbortedAfterStatus(drainRequests()).isEmpty());
     assertTrue(movements.isEmpty());
+  }
+
+  @Test
+  void aThrowingOnErrorAfterInProgressAbortsAndReversesTheLateApproval() throws Exception {
+    List<SettlementMovement> movements = new ArrayList<>();
+    SessionException failure =
+        abortWhileCardInProgress(
+            (id, category) -> {},
+            () -> {
+              throw new IllegalStateException("register crashed");
+            },
+            movements,
+            transactionStatusPaymentOk("POI-PAY-LATE", 100.00),
+            REVERSAL_OK);
+
+    assertTrue(failure.getError().getMessage().contains("onError handler threw"));
+    List<SaleToPOIRequest> after = assertAbortedAfterStatus(drainRequests());
+    assertEquals(1, after.size());
+    assertNotNull(after.get(0).getReversalRequest());
   }
 
   @Test

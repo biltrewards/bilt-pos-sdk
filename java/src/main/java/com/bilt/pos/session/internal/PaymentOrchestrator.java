@@ -1022,19 +1022,24 @@ public final class PaymentOrchestrator {
                   SettlementFailure.OutcomeCertainty.INDETERMINATE);
           SettlementFailure context =
               settlementFailure(step, unresolvedFailure, amountDue, movements);
-          SettlementRecovery recovery = consultRecovery(request, committed, context);
+          // the request may still be running, even when only an earlier poll said InProgress: any
+          // abort, a handler that throws included, aborts it and resolves it in the unwind
+          Function<SessionError, SessionException> abortUnresolved =
+              error -> {
+                committed.add(
+                    abortedInProgress(
+                        request, committed, attempt, saleTransaction, step, originalFailure));
+                exchange.abort(originalFailure.category, originalFailure.serviceId);
+                return abort(request, committed, error);
+              };
+          SettlementRecovery recovery = consultRecovery(request, context, abortUnresolved);
           switch (recovery.getAction()) {
             case RETRY:
               // The original request is still indeterminate. Retry
               // status recovery, never the money-moving request.
               continue;
             case ABORT:
-              // the request may still be running, even when only an earlier poll said InProgress
-              committed.add(
-                  abortedInProgress(
-                      request, committed, attempt, saleTransaction, step, originalFailure));
-              exchange.abort(originalFailure.category, originalFailure.serviceId);
-              throw abort(request, committed, unresolved);
+              throw abortUnresolved.apply(unresolved);
             case ABANDON:
               throw abandon(request, context, movements, amountDue);
             case SKIP:
@@ -1288,6 +1293,14 @@ public final class PaymentOrchestrator {
 
   private SettlementRecovery consultRecovery(
       Request request, List<Commit> committed, SettlementFailure failure) {
+    return consultRecovery(request, failure, error -> abort(request, committed, error));
+  }
+
+  /** {@link #consultRecovery} that aborts a handler failure with {@code abortWith}. */
+  private SettlementRecovery consultRecovery(
+      Request request,
+      SettlementFailure failure,
+      Function<SessionError, SessionException> abortWith) {
     if (request.handlers.onError == null) {
       return SettlementRecovery.abort();
     }
@@ -1295,9 +1308,7 @@ public final class PaymentOrchestrator {
       SettlementRecovery recovery = request.handlers.onError.apply(failure);
       return recovery == null ? SettlementRecovery.abort() : recovery;
     } catch (RuntimeException handlerFailure) {
-      throw abort(
-          request,
-          committed,
+      throw abortWith.apply(
           new SessionError(
               SessionErrorCode.UNKNOWN,
               "settlement onError handler threw: " + handlerFailure,
