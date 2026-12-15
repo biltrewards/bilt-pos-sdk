@@ -33,6 +33,8 @@ import com.bilt.pos.nexo.model.PaymentResult;
 import com.bilt.pos.nexo.model.PaymentTransaction;
 import com.bilt.pos.nexo.model.PaymentTypeEnum;
 import com.bilt.pos.nexo.model.Rebates;
+import com.bilt.pos.nexo.model.Response;
+import com.bilt.pos.nexo.model.ResultType;
 import com.bilt.pos.nexo.model.SaleData;
 import com.bilt.pos.nexo.model.SaleItem;
 import com.bilt.pos.nexo.model.SaleItemRebate;
@@ -1027,6 +1029,11 @@ public final class PaymentOrchestrator {
               // status recovery, never the money-moving request.
               continue;
             case ABORT:
+              // the request may still be running, even when only an earlier poll said InProgress
+              committed.add(
+                  abortedInProgress(
+                      request, committed, attempt, saleTransaction, step, originalFailure));
+              exchange.abort(originalFailure.category, originalFailure.serviceId);
               throw abort(request, committed, unresolved);
             case ABANDON:
               throw abandon(request, context, movements, amountDue);
@@ -1136,6 +1143,73 @@ public final class PaymentOrchestrator {
       default:
         throw new AssertionError("unknown settlement recovery " + recovery.getAction());
     }
+  }
+
+  /**
+   * The request an Abort was just sent for because TransactionStatus could not resolve it, as when
+   * it still reported it InProgress (nexo §4.7.5.6), as a commit for the unwind: reversing it asks
+   * TransactionStatus for the final outcome. An approval is committed like a recovered response and
+   * reversed at once; an outcome without approval, or NotFound, leaves nothing to reverse; an
+   * outcome still unknown fails the reversal, so the request stays standing for a later {@link
+   * StandingMovement#reverse}.
+   */
+  private <T> Commit abortedInProgress(
+      Request request,
+      List<Commit> committed,
+      StepAttempt<T> attempt,
+      TransactionIdentificationType saleTransaction,
+      SettlementStep step,
+      StepFailure original) {
+    List<Commit> approved = new ArrayList<>();
+    Rollback resolveAndReverse =
+        () -> {
+          if (approved.isEmpty()) {
+            SaleToPOIResponse outcome =
+                exchange.recoverAbortedByTransactionStatus(
+                    original.serviceId, original.category, saleTransaction);
+            if (outcome == null) {
+              return new Reversal(null, null, null);
+            }
+            int checkpoint = committed.size();
+            try {
+              attempt.run(saleTransaction, original.serviceId, outcome);
+            } catch (RuntimeException e) {
+              if (committed.size() == checkpoint && !refused(outcome)) {
+                throw e;
+              }
+            }
+            // the approval is reversed here, not by the unwind already past this index
+            List<Commit> added = committed.subList(checkpoint, committed.size());
+            approved.addAll(added);
+            added.clear();
+          }
+          Reversal reversal = new Reversal(null, null, null);
+          while (!approved.isEmpty()) {
+            Commit commit = approved.get(approved.size() - 1);
+            if (commit.rollback != null) {
+              reversal = commit.rollback.reverse();
+              notifyReversed(request, commit, reversal);
+            }
+            approved.remove(approved.size() - 1);
+          }
+          return reversal;
+        };
+    return new Commit(
+        new CommittedStep(step, saleTransaction.getTransactionID(), null, null, false),
+        resolveAndReverse);
+  }
+
+  /** Whether a repeated response says the request ended without approval. */
+  private static boolean refused(SaleToPOIResponse outcome) {
+    Response response =
+        outcome.getPaymentResponse() != null
+            ? outcome.getPaymentResponse().getResponse()
+            : outcome.getLoyaltyResponse() != null
+                ? outcome.getLoyaltyResponse().getResponse()
+                : outcome.getStoredValueResponse() != null
+                    ? outcome.getStoredValueResponse().getResponse()
+                    : null;
+    return response != null && response.getResult() == ResultType.FAILURE;
   }
 
   private static StepFailure withCertainty(
