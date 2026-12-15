@@ -31,7 +31,7 @@ import java.util.UUID;
  * can be held freely by register code.
  *
  * <p>The payment breakdown fields ({@code rebateTotal}, {@code pointDiscountTotal}, {@code
- * storedValueTotal}, {@code cardPaymentTotal}, {@code biltRewardsTotal}, {@code
+ * storedValueTotal}, {@code cardPaymentTotal}, {@code pointRedemptionTotal}, {@code
  * externalPaymentTotal}) are zero during cart-building and populated on the snapshots produced
  * during and after payment orchestration.
  */
@@ -51,7 +51,7 @@ public final class Basket {
   private final BigDecimal pointDiscountTotal;
   private final BigDecimal storedValueTotal;
   private final BigDecimal cardPaymentTotal;
-  private final BigDecimal biltRewardsTotal;
+  private final BigDecimal pointRedemptionTotal;
   private final BigDecimal externalPaymentTotal;
   private final Instant updatedAt;
 
@@ -77,7 +77,7 @@ public final class Basket {
     this.pointDiscountTotal = builder.pointDiscountTotal;
     this.storedValueTotal = builder.storedValueTotal;
     this.cardPaymentTotal = builder.cardPaymentTotal;
-    this.biltRewardsTotal = builder.biltRewardsTotal;
+    this.pointRedemptionTotal = builder.pointRedemptionTotal;
     this.externalPaymentTotal = builder.externalPaymentTotal;
     this.updatedAt = builder.updatedAt;
   }
@@ -154,19 +154,21 @@ public final class Basket {
   }
 
   /**
-   * Amount charged to payment cards; populated during payment. Bilt rewards the terminal spent
-   * inside a card payment are not part of it: see {@link #getBiltRewardsTotal()}.
+   * Amount charged to payment cards; populated during payment. Points the terminal spent inside a
+   * card payment are not part of it: see {@link #getPointRedemptionTotal()}.
    */
   public BigDecimal getCardPaymentTotal() {
     return cardPaymentTotal;
   }
 
   /**
-   * Value of the Bilt rewards the terminal spent inside the payments (implicit loyalty); populated
-   * during payment. Explicitly redeemed points are {@link #getPointDiscountTotal()}.
+   * Value of the points the terminal spent as payment (implicit loyalty: points payments and the
+   * points part of card payments); populated during payment. It is a tender, like the card and
+   * stored value totals. The explicit loyalty redemption reduces the basket instead: see {@link
+   * #getPointDiscountTotal()}.
    */
-  public BigDecimal getBiltRewardsTotal() {
-    return biltRewardsTotal;
+  public BigDecimal getPointRedemptionTotal() {
+    return pointRedemptionTotal;
   }
 
   /** Amount collected through register-managed tenders; populated during payment. */
@@ -420,7 +422,7 @@ public final class Basket {
         .pointDiscountTotal(settledChargePortion.getPointDiscountTotal())
         .storedValueTotal(settledChargePortion.getStoredValueTotal())
         .cardPaymentTotal(settledChargePortion.getCardPaymentTotal())
-        .biltRewardsTotal(settledChargePortion.getBiltRewardsTotal())
+        .pointRedemptionTotal(settledChargePortion.getPointRedemptionTotal())
         .externalPaymentTotal(settledChargePortion.getExternalPaymentTotal())
         .build();
   }
@@ -532,7 +534,7 @@ public final class Basket {
     private BigDecimal pointDiscountTotal = BigDecimal.ZERO;
     private BigDecimal storedValueTotal = BigDecimal.ZERO;
     private BigDecimal cardPaymentTotal = BigDecimal.ZERO;
-    private BigDecimal biltRewardsTotal = BigDecimal.ZERO;
+    private BigDecimal pointRedemptionTotal = BigDecimal.ZERO;
     private BigDecimal externalPaymentTotal = BigDecimal.ZERO;
     private Instant updatedAt = Instant.now();
 
@@ -598,8 +600,8 @@ public final class Basket {
       return this;
     }
 
-    public Builder biltRewardsTotal(BigDecimal biltRewardsTotal) {
-      this.biltRewardsTotal = biltRewardsTotal;
+    public Builder pointRedemptionTotal(BigDecimal pointRedemptionTotal) {
+      this.pointRedemptionTotal = pointRedemptionTotal;
       return this;
     }
 

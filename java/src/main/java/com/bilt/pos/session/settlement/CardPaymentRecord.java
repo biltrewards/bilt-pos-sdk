@@ -20,13 +20,13 @@ public final class CardPaymentRecord {
   private final String poiTransactionId;
   private final Instant poiTransactionTimestamp;
   private final BigDecimal amount;
-  private final BigDecimal biltRewardsAmount;
+  private final BigDecimal pointRedemptionAmount;
 
   private CardPaymentRecord(Builder builder) {
     this.poiTransactionId = Objects.requireNonNull(builder.poiTransactionId, "poiTransactionId");
     this.poiTransactionTimestamp = builder.poiTransactionTimestamp;
     this.amount = builder.amount;
-    this.biltRewardsAmount = builder.biltRewardsAmount;
+    this.pointRedemptionAmount = builder.pointRedemptionAmount;
   }
 
   public static Builder builder() {
@@ -40,8 +40,10 @@ public final class CardPaymentRecord {
         .poiTransactionId(payment.getPoiTransactionId())
         .poiTransactionTimestamp(payment.getPoiTransactionTimestamp())
         .amount(payment.getAmount())
-        .biltRewardsAmount(
-            payment.getBiltRewardsAmount().signum() > 0 ? payment.getBiltRewardsAmount() : null)
+        .pointRedemptionAmount(
+            payment.getPointRedemptionAmount().signum() > 0
+                ? payment.getPointRedemptionAmount()
+                : null)
         .build();
   }
 
@@ -62,12 +64,14 @@ public final class CardPaymentRecord {
   }
 
   /**
-   * The part of {@link #getAmount()} Bilt rewards paid ({@link
-   * CardPaymentResult#getBiltRewardsAmount()}), or {@code null} when the card paid it all or it was
-   * not recorded. A void or full refund reports this part under the Bilt rewards tender.
+   * The part of {@link #getAmount()} paid with points ({@link
+   * CardPaymentResult#getPointRedemptionAmount()}), or {@code null} when the card paid it all or it
+   * was not recorded. A void or full refund reports this part under the point redemption tender. It
+   * is part of the card payment, not a redemption of its own: refund it with {@link
+   * RefundAllocation#card(java.math.BigDecimal, OriginalSaleRecord)}.
    */
-  public BigDecimal getBiltRewardsAmount() {
-    return biltRewardsAmount;
+  public BigDecimal getPointRedemptionAmount() {
+    return pointRedemptionAmount;
   }
 
   @Override
@@ -84,10 +88,10 @@ public final class CardPaymentRecord {
         && (amount == null
             ? that.amount == null
             : that.amount != null && amount.compareTo(that.amount) == 0)
-        && (biltRewardsAmount == null
-            ? that.biltRewardsAmount == null
-            : that.biltRewardsAmount != null
-                && biltRewardsAmount.compareTo(that.biltRewardsAmount) == 0);
+        && (pointRedemptionAmount == null
+            ? that.pointRedemptionAmount == null
+            : that.pointRedemptionAmount != null
+                && pointRedemptionAmount.compareTo(that.pointRedemptionAmount) == 0);
   }
 
   @Override
@@ -96,14 +100,14 @@ public final class CardPaymentRecord {
         poiTransactionId,
         poiTransactionTimestamp,
         amount == null ? null : amount.stripTrailingZeros(),
-        biltRewardsAmount == null ? null : biltRewardsAmount.stripTrailingZeros());
+        pointRedemptionAmount == null ? null : pointRedemptionAmount.stripTrailingZeros());
   }
 
   public static final class Builder {
     private String poiTransactionId;
     private Instant poiTransactionTimestamp;
     private BigDecimal amount;
-    private BigDecimal biltRewardsAmount;
+    private BigDecimal pointRedemptionAmount;
 
     private Builder() {}
 
@@ -122,8 +126,8 @@ public final class CardPaymentRecord {
       return this;
     }
 
-    public Builder biltRewardsAmount(BigDecimal biltRewardsAmount) {
-      this.biltRewardsAmount = biltRewardsAmount;
+    public Builder pointRedemptionAmount(BigDecimal pointRedemptionAmount) {
+      this.pointRedemptionAmount = pointRedemptionAmount;
       return this;
     }
 

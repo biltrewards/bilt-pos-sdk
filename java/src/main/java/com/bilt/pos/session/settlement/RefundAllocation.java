@@ -12,6 +12,7 @@ package com.bilt.pos.session.settlement;
 import com.bilt.pos.session.storedvalue.StoredValueCard;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -29,6 +30,8 @@ public final class RefundAllocation {
   private final Instant originalPoiTransactionTimestamp;
   private final StoredValueCard storedValueCard;
   private final String memberId;
+  private final PointRedemptionSource pointRedemptionSource;
+  private final BigDecimal pointRedemptionAmount;
 
   private RefundAllocation(Builder builder) {
     this.type = Objects.requireNonNull(builder.type, "type");
@@ -37,6 +40,15 @@ public final class RefundAllocation {
     this.originalPoiTransactionTimestamp = builder.originalPoiTransactionTimestamp;
     this.storedValueCard = builder.storedValueCard;
     this.memberId = builder.memberId;
+    // an allocation built without a source is the explicit loyalty redemption it always was
+    this.pointRedemptionSource =
+        type != RefundAllocationType.POINT_REDEMPTION
+            ? null
+            : builder.pointRedemptionSource == null
+                ? PointRedemptionSource.LOYALTY
+                : builder.pointRedemptionSource;
+    this.pointRedemptionAmount =
+        type == RefundAllocationType.POINT_REDEMPTION ? builder.pointRedemptionAmount : null;
     validate();
   }
 
@@ -58,8 +70,8 @@ public final class RefundAllocation {
 
   /**
    * Linked card refund against a persisted original sale record. The record must contain exactly
-   * one card payment (its Bilt rewards payments are not card payments, so they do not count, and a
-   * sale paid only with rewards has no card leg: use {@link #biltRewards(BigDecimal,
+   * one card payment (its point redemptions are not card payments, so they do not count, and a sale
+   * paid only with points has no card leg: use {@link #pointRedemption(BigDecimal,
    * OriginalSaleRecord)}): with several, the refund cannot tell which one to return to, so pick one
    * of {@link OriginalSaleRecord#getCardPayments()} and use {@link #card(BigDecimal, String,
    * Instant)}, one allocation per card payment. Use {@link #cardUnlinked(BigDecimal)} when the
@@ -83,53 +95,6 @@ public final class RefundAllocation {
             originalSale.getCardPoiTransactionId(),
             "originalSale has no card leg; use cardUnlinked() " + "for an unlinked refund"),
         originalSale.getCardPoiTransactionTimestamp());
-  }
-
-  /**
-   * Linked refund of a Bilt rewards payment of the original sale ({@link
-   * OriginalSaleRecord#getBiltRewardsPayments()}): the terminal returns {@code amount} to the
-   * member's rewards. It is the same Nexo PaymentRequest(Refund) as a linked card refund, but the
-   * settlement reports it as rewards ({@code SettlementResult.getBiltRewardsRefundedAmount()}), not
-   * as card money.
-   */
-  public static RefundAllocation biltRewards(
-      BigDecimal amount, String originalPoiTransactionId, Instant originalPoiTransactionTimestamp) {
-    return builder()
-        .type(RefundAllocationType.BILT_REWARDS)
-        .amount(amount)
-        .originalPoiTransactionId(
-            Objects.requireNonNull(originalPoiTransactionId, "originalPoiTransactionId"))
-        .originalPoiTransactionTimestamp(originalPoiTransactionTimestamp)
-        .build();
-  }
-
-  /** {@link #biltRewards(BigDecimal, String, Instant)} against one of a sale's rewards payments. */
-  public static RefundAllocation biltRewards(BigDecimal amount, BiltRewardsPaymentRecord payment) {
-    Objects.requireNonNull(payment, "payment");
-    return biltRewards(amount, payment.getPoiTransactionId(), payment.getPoiTransactionTimestamp());
-  }
-
-  /**
-   * {@link #biltRewards(BigDecimal, String, Instant)} against a persisted original sale record,
-   * which must contain exactly one Bilt rewards payment; with several, pick one of {@link
-   * OriginalSaleRecord#getBiltRewardsPayments()} and use {@link #biltRewards(BigDecimal,
-   * BiltRewardsPaymentRecord)}.
-   *
-   * @throws IllegalArgumentException if the record holds no Bilt rewards payment or several
-   */
-  public static RefundAllocation biltRewards(BigDecimal amount, OriginalSaleRecord originalSale) {
-    Objects.requireNonNull(originalSale, "originalSale");
-    int payments = originalSale.getBiltRewardsPayments().size();
-    if (payments != 1) {
-      throw new IllegalArgumentException(
-          payments == 0
-              ? "originalSale has no Bilt rewards payment"
-              : "originalSale has "
-                  + payments
-                  + " Bilt rewards payments; refund each with RefundAllocation.biltRewards("
-                  + "amount, payment) from originalSale.getBiltRewardsPayments()");
-    }
-    return biltRewards(amount, originalSale.getBiltRewardsPayments().get(0));
   }
 
   /** Unlinked card refund. */
@@ -174,7 +139,81 @@ public final class RefundAllocation {
     return builder().type(RefundAllocationType.EXTERNAL).amount(amount).build();
   }
 
-  /** Refund a prior points/rewards redemption by original POI transaction reference. */
+  /**
+   * Refund of a point redemption of the original sale, the main entry point for both kinds: the
+   * record says how the sale took the points, and so which terminal request returns them.
+   *
+   * <ul>
+   *   <li>{@link PointRedemptionSource#LOYALTY}: a {@code LoyaltyRequest} {@code RedemptionRefund}
+   *       for the record's member, asking for {@code amount} ({@code TotalAmount}).
+   *   <li>{@link PointRedemptionSource#PAYMENT}: a {@code PaymentRequest(Refund)} of {@code amount}
+   *       by the payment's POI reference.
+   * </ul>
+   *
+   * The terminal decides whether it can return part of a redemption: it may refuse, which fails the
+   * allocation with nothing counted. When it answers for another amount than {@code amount} (a
+   * terminal that reverses the whole redemption, or returns all the points left), the points have
+   * moved: the settlement fails with {@code INVALID_STATE}, with the refund committed for what the
+   * terminal reported. Either way the settlement reports it as a point redemption refund ({@code
+   * SettlementResult.getPointRedemptionRefundedAmount()}), not as card money.
+   */
+  public static RefundAllocation pointRedemption(
+      BigDecimal amount, PointRedemptionRecord redemption) {
+    Objects.requireNonNull(redemption, "redemption");
+    return builder()
+        .type(RefundAllocationType.POINT_REDEMPTION)
+        .pointRedemptionSource(redemption.getSource())
+        .pointRedemptionAmount(redemption.getAmount())
+        .amount(amount)
+        .originalPoiTransactionId(redemption.getPoiTransactionId())
+        .originalPoiTransactionTimestamp(redemption.getPoiTransactionTimestamp())
+        .memberId(redemption.getMemberId())
+        .build();
+  }
+
+  /**
+   * {@link #pointRedemption(BigDecimal, PointRedemptionRecord)} against a persisted original sale
+   * record, which must hold exactly one point redemption of either kind ({@link
+   * OriginalSaleRecord#getPointRedemptions()}); with several, pick one and use the per-record
+   * overload. Points the terminal spent inside a card payment are not a redemption of their own:
+   * refund that card payment with {@link #card(BigDecimal, OriginalSaleRecord)}, which reports the
+   * points part the terminal returns.
+   *
+   * @throws IllegalArgumentException if the record holds no point redemption or several
+   */
+  public static RefundAllocation pointRedemption(
+      BigDecimal amount, OriginalSaleRecord originalSale) {
+    Objects.requireNonNull(originalSale, "originalSale");
+    List<PointRedemptionRecord> redemptions = originalSale.getPointRedemptions();
+    if (redemptions.size() == 1) {
+      return pointRedemption(amount, redemptions.get(0));
+    }
+    if (redemptions.isEmpty()) {
+      boolean insideCard =
+          originalSale.getCardPayments().stream()
+              .anyMatch(
+                  card ->
+                      card.getPointRedemptionAmount() != null
+                          && card.getPointRedemptionAmount().signum() > 0);
+      throw new IllegalArgumentException(
+          insideCard
+              ? "originalSale's points were spent inside a card payment, not as a redemption of"
+                  + " their own; refund that card payment with RefundAllocation.card(amount,"
+                  + " originalSale), which reports the points part the terminal returns"
+              : "originalSale has no point redemption");
+    }
+    throw new IllegalArgumentException(
+        "originalSale has "
+            + redemptions.size()
+            + " point redemptions; refund each with RefundAllocation.pointRedemption(amount,"
+            + " redemption) from originalSale.getPointRedemptions()");
+  }
+
+  /**
+   * Refund of an explicit loyalty redemption by its POI reference, as {@link
+   * #pointRedemption(BigDecimal, PointRedemptionRecord)} does for a {@link
+   * PointRedemptionRecord#loyalty} record of unknown amount.
+   */
   public static RefundAllocation pointRedemption(
       BigDecimal amount,
       String originalPoiTransactionId,
@@ -182,22 +221,12 @@ public final class RefundAllocation {
       String memberId) {
     return builder()
         .type(RefundAllocationType.POINT_REDEMPTION)
+        .pointRedemptionSource(PointRedemptionSource.LOYALTY)
         .amount(amount)
         .originalPoiTransactionId(originalPoiTransactionId)
         .originalPoiTransactionTimestamp(originalPoiTransactionTimestamp)
         .memberId(memberId)
         .build();
-  }
-
-  /** Refund a prior points/rewards redemption from a persisted original sale record. */
-  public static RefundAllocation pointRedemption(
-      BigDecimal amount, OriginalSaleRecord originalSale) {
-    Objects.requireNonNull(originalSale, "originalSale");
-    return pointRedemption(
-        amount,
-        originalSale.getRedemptionPoiTransactionId(),
-        originalSale.getRedemptionPoiTransactionTimestamp(),
-        originalSale.getMemberId());
   }
 
   /** Refund a prior rebate/coupon redemption by original POI transaction reference. */
@@ -283,6 +312,22 @@ public final class RefundAllocation {
     return memberId;
   }
 
+  /**
+   * How the sale took the points a {@link RefundAllocationType#POINT_REDEMPTION} allocation
+   * returns, which decides the terminal request; {@code null} for every other type.
+   */
+  public PointRedemptionSource getPointRedemptionSource() {
+    return pointRedemptionSource;
+  }
+
+  /**
+   * The whole amount of the point redemption this allocation returns, when its record knew it;
+   * {@code null} otherwise and for every other type.
+   */
+  public BigDecimal getPointRedemptionAmount() {
+    return pointRedemptionAmount;
+  }
+
   /** Whether this allocation counts toward the monetary value of return items. */
   public boolean countsTowardRefundTotal() {
     return type != RefundAllocationType.AWARD;
@@ -302,7 +347,12 @@ public final class RefundAllocation {
         && Objects.equals(originalPoiTransactionId, that.originalPoiTransactionId)
         && Objects.equals(originalPoiTransactionTimestamp, that.originalPoiTransactionTimestamp)
         && Objects.equals(storedValueCard, that.storedValueCard)
-        && Objects.equals(memberId, that.memberId);
+        && Objects.equals(memberId, that.memberId)
+        && pointRedemptionSource == that.pointRedemptionSource
+        && (pointRedemptionAmount == null
+            ? that.pointRedemptionAmount == null
+            : that.pointRedemptionAmount != null
+                && pointRedemptionAmount.compareTo(that.pointRedemptionAmount) == 0);
   }
 
   @Override
@@ -313,7 +363,9 @@ public final class RefundAllocation {
         originalPoiTransactionId,
         originalPoiTransactionTimestamp,
         storedValueCard,
-        memberId);
+        memberId,
+        pointRedemptionSource,
+        pointRedemptionAmount == null ? null : normalizedAmount(pointRedemptionAmount));
   }
 
   private static BigDecimal normalizedAmount(BigDecimal value) {
@@ -324,13 +376,17 @@ public final class RefundAllocation {
     if (amount.signum() < 0 || (countsTowardRefundTotal() && amount.signum() == 0)) {
       throw new IllegalArgumentException(type + " refund allocation amount must be positive");
     }
-    if (type == RefundAllocationType.STORED_VALUE || type == RefundAllocationType.BILT_REWARDS) {
+    if (type == RefundAllocationType.STORED_VALUE
+        || type == RefundAllocationType.POINT_REDEMPTION) {
       Objects.requireNonNull(originalPoiTransactionId, "originalPoiTransactionId");
     }
     if (type == RefundAllocationType.STORE_CREDIT) {
       Objects.requireNonNull(storedValueCard, "storedValueCard");
     }
-    if (type == RefundAllocationType.POINT_REDEMPTION
+    // a payment's points are refunded by the payment's reference alone; loyalty refunds need the
+    // member
+    if ((type == RefundAllocationType.POINT_REDEMPTION
+            && pointRedemptionSource == PointRedemptionSource.LOYALTY)
         || type == RefundAllocationType.REBATE
         || type == RefundAllocationType.AWARD) {
       Objects.requireNonNull(originalPoiTransactionId, "originalPoiTransactionId");
@@ -347,6 +403,8 @@ public final class RefundAllocation {
     private Instant originalPoiTransactionTimestamp;
     private StoredValueCard storedValueCard;
     private String memberId;
+    private PointRedemptionSource pointRedemptionSource;
+    private BigDecimal pointRedemptionAmount;
 
     private Builder() {}
 
@@ -377,6 +435,21 @@ public final class RefundAllocation {
 
     public Builder memberId(String memberId) {
       this.memberId = memberId;
+      return this;
+    }
+
+    /**
+     * How the sale took the points of a {@link RefundAllocationType#POINT_REDEMPTION} allocation;
+     * {@link PointRedemptionSource#LOYALTY} when not set.
+     */
+    public Builder pointRedemptionSource(PointRedemptionSource pointRedemptionSource) {
+      this.pointRedemptionSource = pointRedemptionSource;
+      return this;
+    }
+
+    /** The whole amount of the point redemption, when known. */
+    public Builder pointRedemptionAmount(BigDecimal pointRedemptionAmount) {
+      this.pointRedemptionAmount = pointRedemptionAmount;
       return this;
     }
 

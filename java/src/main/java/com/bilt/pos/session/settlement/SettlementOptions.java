@@ -13,8 +13,10 @@ import com.bilt.pos.display.DisplayPayload;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * The register's complete plan for resolving a basket during settlement.
@@ -167,7 +169,11 @@ public final class SettlementOptions {
       return this;
     }
 
-    /** Adds one register-selected refund allocation. */
+    /**
+     * Adds one register-selected refund allocation. A settlement refunds a point redemption at most
+     * once: every request of a settlement carries its sale transaction, so two refunds of the same
+     * redemption would look like one to the terminal. {@link #build()} refuses them.
+     */
     public Builder addRefund(RefundAllocation refund) {
       this.refunds.add(Objects.requireNonNull(refund, "refund"));
       return this;
@@ -212,7 +218,29 @@ public final class SettlementOptions {
                 + " sale's earn at card payment 1, before the sale is paid; use"
                 + " SettlementLoyalty.explicit(), whose award runs once after every tender");
       }
+      requireOneRefundPerRedemption(refunds);
       return new SettlementOptions(this);
+    }
+  }
+
+  /**
+   * Refuses two {@link RefundAllocationType#POINT_REDEMPTION} allocations against the same
+   * redemption: they would share the settlement's sale transaction, which the terminal uses with
+   * the original POI reference to tell refunds apart, so the second would look like a repeat of the
+   * first. Refund the sum in one allocation, or the rest in a later settlement.
+   */
+  private static void requireOneRefundPerRedemption(List<RefundAllocation> refunds) {
+    Set<String> redemptions = new HashSet<>();
+    for (RefundAllocation refund : refunds) {
+      if (refund.getType() == RefundAllocationType.POINT_REDEMPTION
+          && !redemptions.add(refund.getOriginalPoiTransactionId())) {
+        throw new IllegalStateException(
+            "the point redemption "
+                + refund.getOriginalPoiTransactionId()
+                + " has more than one refund allocation in this settlement; the terminal would"
+                + " read them as one refund. Refund the sum in one allocation, or the rest in a"
+                + " later settlement");
+      }
     }
   }
 }

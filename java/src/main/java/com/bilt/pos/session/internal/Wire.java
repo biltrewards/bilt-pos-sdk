@@ -20,10 +20,12 @@ import com.bilt.pos.nexo.model.OriginalPOITransaction;
 import com.bilt.pos.nexo.model.POIData;
 import com.bilt.pos.nexo.model.PaymentResponse;
 import com.bilt.pos.nexo.model.TransactionIdentificationType;
+import com.bilt.pos.session.ReversalStep;
 import com.bilt.pos.session.ReversedMovement;
 import com.bilt.pos.session.SessionError;
 import com.bilt.pos.session.SessionErrorCode;
 import com.bilt.pos.session.SessionException;
+import com.bilt.pos.session.settlement.PointRedemptionSource;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -88,12 +90,22 @@ public final class Wire {
   /** The same error with structured progress from its current void attempt. */
   public static SessionError withReversedMovements(
       SessionError base, List<ReversedMovement> movements) {
+    return withReversedMovements(base, movements, base.getPointRedemptionSource());
+  }
+
+  /**
+   * {@link #withReversedMovements(SessionError, List)} for the failed leg of a {@link
+   * ReversalStep#REDEMPTION}, naming its {@code source} for the register's {@code onError}.
+   */
+  public static SessionError withReversedMovements(
+      SessionError base, List<ReversedMovement> movements, PointRedemptionSource source) {
     return new SessionError(
         base.getCode(),
         base.getMessage(),
         base.getNexoErrorCondition(),
         base.getCause(),
-        movements);
+        movements,
+        source);
   }
 
   /** The POI transaction reference of a response, or {@code null}. */

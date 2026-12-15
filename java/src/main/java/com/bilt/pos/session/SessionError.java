@@ -9,6 +9,7 @@
  */
 package com.bilt.pos.session;
 
+import com.bilt.pos.session.settlement.PointRedemptionSource;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -28,6 +29,7 @@ public final class SessionError {
   private final String nexoErrorCondition;
   private final Exception cause;
   private final List<ReversedMovement> reversedMovements;
+  private final PointRedemptionSource pointRedemptionSource;
 
   public SessionError(SessionErrorCode code, String message) {
     this(code, message, null, null, Collections.emptyList());
@@ -48,6 +50,21 @@ public final class SessionError {
       String nexoErrorCondition,
       Exception cause,
       List<ReversedMovement> reversedMovements) {
+    this(code, message, nexoErrorCondition, cause, reversedMovements, null);
+  }
+
+  /**
+   * Creates an error for a failed reversal leg, with structured progress and, for a {@link
+   * ReversalStep#REDEMPTION}, how the failed redemption was made.
+   */
+  public SessionError(
+      SessionErrorCode code,
+      String message,
+      String nexoErrorCondition,
+      Exception cause,
+      List<ReversedMovement> reversedMovements,
+      PointRedemptionSource pointRedemptionSource) {
+    this.pointRedemptionSource = pointRedemptionSource;
     this.code = code;
     this.message = message;
     this.nexoErrorCondition = nexoErrorCondition;
@@ -87,6 +104,17 @@ public final class SessionError {
    */
   public List<ReversedMovement> getReversedMovements() {
     return reversedMovements;
+  }
+
+  /**
+   * For the error a {@link ReversalFlow#onError} handler receives when a {@link
+   * ReversalStep#REDEMPTION} leg fails, how that redemption was made: {@code PAYMENT} for points
+   * the terminal took as a payment (a money leg: aborting is the default), {@code LOYALTY} for the
+   * explicit redemption (skipped by default when a money leg anchors the void). {@code null} for
+   * every other error.
+   */
+  public PointRedemptionSource getPointRedemptionSource() {
+    return pointRedemptionSource;
   }
 
   @Override

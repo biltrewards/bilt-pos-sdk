@@ -13,6 +13,7 @@ package com.bilt.pos.session.internal;
 
 import com.bilt.pos.session.ReversalStep;
 import com.bilt.pos.session.TenderType;
+import com.bilt.pos.session.settlement.PointRedemptionSource;
 import com.bilt.pos.session.settlement.StoredValueLoadRecord;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -26,7 +27,8 @@ import java.util.Set;
  * One reversible movement of a prior sale: which leg it is and the POI reference to reverse it by.
  * The step determines the wire verb — {@code StoredValueRequest(Reverse)} for fulfilled load lines,
  * {@code ReversalRequest} for tender legs, and the matching {@code LoyaltyRequest} refund type for
- * loyalty legs.
+ * loyalty legs — except a {@link ReversalStep#REDEMPTION}, whose source decides: points the
+ * terminal spent as a payment ({@link PointRedemptionSource#PAYMENT}) are a tender leg.
  */
 public final class ReversalMovement {
 
@@ -34,14 +36,22 @@ public final class ReversalMovement {
   public static final class Key {
     private final ReversalStep step;
     private final String poiTransactionId;
+    // not part of the identity: whether the reversed leg moved money, which guards a refund
+    private final boolean moneyLeg;
 
-    private Key(ReversalStep step, String poiTransactionId) {
+    private Key(ReversalStep step, String poiTransactionId, boolean moneyLeg) {
       this.step = step;
       this.poiTransactionId = poiTransactionId;
+      this.moneyLeg = moneyLeg;
     }
 
     public ReversalStep getStep() {
       return step;
+    }
+
+    /** Whether the movement is a money leg; see {@link ReversalMovement#isMoneyLeg()}. */
+    public boolean isMoneyLeg() {
+      return moneyLeg;
     }
 
     @Override
@@ -67,8 +77,10 @@ public final class ReversalMovement {
   final Instant poiTransactionTimestamp;
   final BigDecimal amount;
   final TenderType tender;
-  // the payment's Bilt rewards part: zero when it had none, null when that is not known
-  final BigDecimal biltRewardsAmount;
+  // a redemption's source; null for every other step
+  private final PointRedemptionSource pointRedemptionSource;
+  // a card payment's points part: zero when it had none, null when that is not known
+  final BigDecimal pointRedemptionAmount;
   // the whole payment this movement returns some or all of, when known
   private final BigDecimal paymentAmount;
 
@@ -89,7 +101,32 @@ public final class ReversalMovement {
       Instant poiTransactionTimestamp,
       BigDecimal amount,
       TenderType tender) {
-    this(step, poiTransactionId, poiTransactionTimestamp, amount, tender, null, amount);
+    this(
+        step,
+        poiTransactionId,
+        poiTransactionTimestamp,
+        amount,
+        tender,
+        step == ReversalStep.REDEMPTION ? PointRedemptionSource.LOYALTY : null,
+        null,
+        amount);
+  }
+
+  /**
+   * Points the terminal spent as a payment of their own: a money leg, reversed with a {@code
+   * ReversalRequest} and refunded with a {@code PaymentRequest(Refund)} by its POI reference.
+   */
+  public static ReversalMovement pointRedemptionPayment(
+      String poiTransactionId, Instant poiTransactionTimestamp, BigDecimal amount) {
+    return new ReversalMovement(
+        ReversalStep.REDEMPTION,
+        poiTransactionId,
+        poiTransactionTimestamp,
+        amount,
+        TenderType.POINT_REDEMPTION,
+        PointRedemptionSource.PAYMENT,
+        null,
+        amount);
   }
 
   private ReversalMovement(
@@ -98,14 +135,16 @@ public final class ReversalMovement {
       Instant poiTransactionTimestamp,
       BigDecimal amount,
       TenderType tender,
-      BigDecimal biltRewardsAmount,
+      PointRedemptionSource pointRedemptionSource,
+      BigDecimal pointRedemptionAmount,
       BigDecimal paymentAmount) {
     this.step = step;
     this.poiTransactionId = poiTransactionId;
     this.poiTransactionTimestamp = poiTransactionTimestamp;
     this.amount = amount;
     this.tender = tender;
-    this.biltRewardsAmount = biltRewardsAmount;
+    this.pointRedemptionSource = pointRedemptionSource;
+    this.pointRedemptionAmount = pointRedemptionAmount;
     this.paymentAmount = paymentAmount;
   }
 
@@ -113,8 +152,8 @@ public final class ReversalMovement {
     if (step == ReversalStep.CARD) {
       return TenderType.CARD;
     }
-    if (step == ReversalStep.BILT_REWARDS) {
-      return TenderType.BILT_REWARDS;
+    if (step == ReversalStep.REDEMPTION) {
+      return TenderType.POINT_REDEMPTION;
     }
     return step == ReversalStep.STORED_VALUE ? TenderType.STORED_VALUE : null;
   }
@@ -135,19 +174,40 @@ public final class ReversalMovement {
     return tender;
   }
 
+  /** A redemption's source; {@code null} for every other step. */
+  public PointRedemptionSource getPointRedemptionSource() {
+    return pointRedemptionSource;
+  }
+
   /**
-   * This card payment movement with the payment's Bilt rewards part: zero when the card paid it
-   * all, {@code null} when that is not known. Returned whole, the rewards part goes back to the
-   * member's rewards.
+   * Whether this movement moved money: a stored value load, a card, a stored value payment, or
+   * points the terminal spent as a payment. A money leg has no store-and-forward retry, so a failed
+   * one aborts by default, and once reversed it blocks a refund until the void is finished.
    */
-  public ReversalMovement withBiltRewards(BigDecimal biltRewardsAmount) {
+  public boolean isMoneyLeg() {
+    return isMoneyLeg(step, pointRedemptionSource);
+  }
+
+  private static boolean isMoneyLeg(ReversalStep step, PointRedemptionSource source) {
+    return step == ReversalStep.STORED_VALUE_LOAD
+        || step == ReversalStep.CARD
+        || step == ReversalStep.STORED_VALUE
+        || (step == ReversalStep.REDEMPTION && source == PointRedemptionSource.PAYMENT);
+  }
+
+  /**
+   * This card payment movement with the payment's points part: zero when the card paid it all,
+   * {@code null} when that is not known. Returned whole, the points part goes back to the member.
+   */
+  public ReversalMovement withPointRedemption(BigDecimal pointRedemptionAmount) {
     return new ReversalMovement(
         step,
         poiTransactionId,
         poiTransactionTimestamp,
         amount,
         tender,
-        biltRewardsAmount,
+        pointRedemptionSource,
+        pointRedemptionAmount,
         paymentAmount);
   }
 
@@ -159,7 +219,8 @@ public final class ReversalMovement {
         poiTransactionTimestamp,
         amount,
         tender,
-        biltRewardsAmount,
+        pointRedemptionSource,
+        pointRedemptionAmount,
         paymentAmount);
   }
 
@@ -169,13 +230,24 @@ public final class ReversalMovement {
   }
 
   public Key key() {
-    return key(step, poiTransactionId);
+    return new Key(
+        step, Objects.requireNonNull(poiTransactionId, "poiTransactionId"), isMoneyLeg());
   }
 
+  /** The key of a reversed movement of {@code step}, a loyalty redemption for a redemption. */
   public static Key key(ReversalStep step, String poiTransactionId) {
+    return key(
+        step,
+        poiTransactionId,
+        step == ReversalStep.REDEMPTION ? PointRedemptionSource.LOYALTY : null);
+  }
+
+  /** The key of a reversed movement of {@code step}, with a redemption's {@code source}. */
+  public static Key key(ReversalStep step, String poiTransactionId, PointRedemptionSource source) {
     return new Key(
         Objects.requireNonNull(step, "step"),
-        Objects.requireNonNull(poiTransactionId, "poiTransactionId"));
+        Objects.requireNonNull(poiTransactionId, "poiTransactionId"),
+        isMoneyLeg(step, source));
   }
 
   /**
@@ -212,14 +284,15 @@ public final class ReversalMovement {
   }
 
   /**
-   * A sale with Bilt rewards payments too (payments the terminal paid entirely with rewards), given
-   * in the order they were made and reversed newest first, after the card payments: the same
-   * reversal by POI reference, under {@link ReversalStep#BILT_REWARDS}.
+   * A sale with points the terminal spent as payments of their own too, given in the order they
+   * were made and reversed newest first, after the card payments: the same reversal by POI
+   * reference, under {@link ReversalStep#REDEMPTION} with the {@link PointRedemptionSource#PAYMENT}
+   * source. The explicit {@code redemption} is reversed after the stored value payment, as before.
    */
   public static List<ReversalMovement> ofSale(
       List<StoredValueLoadRecord> storedValueLoads,
       List<PoiRef> cards,
-      List<PoiRef> biltRewards,
+      List<PoiRef> pointRedemptionPayments,
       PoiRef storedValue,
       PoiRef redemption,
       PoiRef rebate,
@@ -240,28 +313,34 @@ public final class ReversalMovement {
       PoiRef card = cards.get(i);
       boolean giftCard = storedValue != null && storedValue.txnId.equals(card.txnId);
       if (!giftCard && cardTxnIds.add(card.txnId)) {
-        // a sale's record leaves the rewards part out when the card paid it all
+        // a sale's record leaves the points part out when the card paid it all
         movements.add(
             new ReversalMovement(
                     ReversalStep.CARD, card.txnId, card.timestamp, card.amount, TenderType.CARD)
-                .withBiltRewards(
-                    card.biltRewardsAmount == null ? BigDecimal.ZERO : card.biltRewardsAmount));
+                .withPointRedemption(
+                    card.pointRedemptionAmount == null
+                        ? BigDecimal.ZERO
+                        : card.pointRedemptionAmount));
       }
     }
-    for (int i = biltRewards.size() - 1; i >= 0; i--) {
-      PoiRef payment = biltRewards.get(i);
+    for (int i = pointRedemptionPayments.size() - 1; i >= 0; i--) {
+      PoiRef payment = pointRedemptionPayments.get(i);
       if (cardTxnIds.add(payment.txnId)) {
-        movements.add(
-            new ReversalMovement(
-                ReversalStep.BILT_REWARDS,
-                payment.txnId,
-                payment.timestamp,
-                payment.amount,
-                TenderType.BILT_REWARDS));
+        movements.add(pointRedemptionPayment(payment.txnId, payment.timestamp, payment.amount));
       }
     }
     add(movements, ReversalStep.STORED_VALUE, storedValue);
-    add(movements, ReversalStep.REDEMPTION, redemption);
+    // the explicit redemption is a tender too: its recorded amount counts when the terminal does
+    // not report one
+    if (redemption != null) {
+      movements.add(
+          new ReversalMovement(
+              ReversalStep.REDEMPTION,
+              redemption.txnId,
+              redemption.timestamp,
+              redemption.amount,
+              TenderType.POINT_REDEMPTION));
+    }
     add(movements, ReversalStep.REBATE, rebate);
     add(movements, ReversalStep.AWARD, award);
     return movements;

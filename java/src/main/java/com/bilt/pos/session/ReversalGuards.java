@@ -79,10 +79,7 @@ final class ReversalGuards {
 
   /** Guards {@code refund()}: refused while a void has a money leg reversed. */
   void requireNoReversedMoneyLeg() {
-    if (hasReversed(ReversalStep.STORED_VALUE_LOAD)
-        || hasReversed(ReversalStep.CARD)
-        || hasReversed(ReversalStep.BILT_REWARDS)
-        || hasReversed(ReversalStep.STORED_VALUE)) {
+    if (reversedMovements.stream().anyMatch(ReversalMovement.Key::isMoneyLeg)) {
       throw new SessionException(
           new SessionError(
               SessionErrorCode.INVALID_STATE,

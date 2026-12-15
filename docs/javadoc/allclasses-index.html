@@ -196,22 +196,6 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab1">
 <div class="block">Executes authenticated requests against the Bilt platform.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="com/bilt/pos/session/settlement/BiltRewardsPaymentRecord.html" title="class in com.bilt.pos.session.settlement">BiltRewardsPaymentRecord</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
-<div class="block">Persistable reference for voiding or refunding one Bilt rewards payment of an original sale: a
- payment the terminal paid entirely with Bilt rewards.</div>
-</div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="com/bilt/pos/session/settlement/BiltRewardsPaymentRecord.Builder.html" title="class in com.bilt.pos.session.settlement">BiltRewardsPaymentRecord.Builder</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">&nbsp;</div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="com/bilt/pos/session/payment/BiltRewardsPaymentResult.html" title="class in com.bilt.pos.session.payment">BiltRewardsPaymentResult</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
-<div class="block">One payment a settlement made entirely with Bilt rewards: the terminal paid it from the member's
- rewards (implicit loyalty) and reported <code>biltRewardsAmount</code> equal to its authorized amount.</div>
-</div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="com/bilt/pos/session/payment/BiltRewardsPaymentResult.Builder.html" title="class in com.bilt.pos.session.payment">BiltRewardsPaymentResult.Builder</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
-<div class="block">Builder for <a href="com/bilt/pos/session/payment/BiltRewardsPaymentResult.html" title="class in com.bilt.pos.session.payment"><code>BiltRewardsPaymentResult</code></a>.</div>
-</div>
 <div class="col-first even-row-color all-classes-table all-classes-table-tab3"><a href="com/bilt/pos/nexo/client/BiltTerminalEnvironment.html" title="enum class in com.bilt.pos.nexo.client">BiltTerminalEnvironment</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab3">
 <div class="block">A Bilt POS terminal deployment environment.</div>
@@ -553,9 +537,26 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Assembles a <a href="com/bilt/pos/platform/PlatformResponse.html" title="class in com.bilt.pos.platform"><code>PlatformResponse</code></a>; also useful for test doubles of the client.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="com/bilt/pos/session/payment/PointRedemptionResult.html" title="class in com.bilt.pos.session.payment">PointRedemptionResult</a></div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="com/bilt/pos/session/settlement/PointRedemption.html" title="class in com.bilt.pos.session.settlement">PointRedemption</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="block">One point redemption a settlement made: points the member redeemed for money, whichever way the
+ sale took them (<a href="com/bilt/pos/session/settlement/PointRedemption.html#getSource()"><code>PointRedemption.getSource()</code></a>).</div>
+</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="com/bilt/pos/session/settlement/PointRedemption.Builder.html" title="class in com.bilt.pos.session.settlement">PointRedemption.Builder</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Builder for <a href="com/bilt/pos/session/settlement/PointRedemption.html" title="class in com.bilt.pos.session.settlement"><code>PointRedemption</code></a>.</div>
+</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="com/bilt/pos/session/settlement/PointRedemptionRecord.html" title="class in com.bilt.pos.session.settlement">PointRedemptionRecord</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Persistable reference for voiding or refunding one point redemption of an original sale.</div>
+</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="com/bilt/pos/session/payment/PointRedemptionResult.html" title="class in com.bilt.pos.session.payment">PointRedemptionResult</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Result of the point/reward redemption step, delivered to <code>onPointsRedeemed</code>.</div>
+</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab3"><a href="com/bilt/pos/session/settlement/PointRedemptionSource.html" title="enum class in com.bilt.pos.session.settlement">PointRedemptionSource</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab3">
+<div class="block">How a point redemption was made, which decides the terminal request that returns it.</div>
 </div>
 <div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="com/bilt/pos/session/PrintPayload.html" title="class in com.bilt.pos.session">PrintPayload</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">
@@ -922,7 +923,7 @@ loadScripts(document, 'script');</script>
 </div>
 <div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="com/bilt/pos/session/TenderMovement.html" title="class in com.bilt.pos.session">TenderMovement</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">
-<div class="block">One tender leg a void reversed or a refund returned — a card payment, a Bilt rewards payment or a
+<div class="block">One tender leg a void reversed or a refund returned — a card payment, a point redemption or a
  stored value payment — with the terminal's own reference and receipts for it.</div>
 </div>
 <div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="com/bilt/pos/session/TenderMovement.Builder.html" title="class in com.bilt.pos.session">TenderMovement.Builder</a></div>

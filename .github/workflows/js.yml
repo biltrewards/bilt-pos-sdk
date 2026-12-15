@@ -21,7 +21,7 @@ jobs:
         working-directory: js
 
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # zizmor: ignore[artipacked] the read-only token persists so Socket can fetch the private PR base ref (v4.4.0)
 
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
         with:
@@ -49,22 +49,25 @@ jobs:
           SOCKET_CLI_API_TOKEN: ${{ secrets.SOCKET_API_KEY_CI }}
           HEAD_REF: ${{ github.head_ref }}
           BASE_REF: ${{ github.base_ref }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
           : "${SOCKET_CLI_API_TOKEN:?SOCKET_API_KEY_CI secret is not configured}"
           SOCKET="$("$GITHUB_WORKSPACE/scripts/install-socket-cli.sh" "$RUNNER_TEMP/socket-cli")"
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
+          if [ "$EVENT_NAME" = "pull_request" ]; then
             git fetch --depth=1 origin "$BASE_REF"
             git worktree add "$RUNNER_TEMP/socket-base" FETCH_HEAD
             "$GITHUB_WORKSPACE/scripts/socket-diff-scan.sh" "$SOCKET" js \
               "$RUNNER_TEMP/socket-base" \
-              "${{ github.event.pull_request.number }}" "$HEAD_REF" "$BASE_REF"
+              "$PR_NUMBER" "$HEAD_REF" "$BASE_REF"
           else
             # Push to main: refresh the baseline scan the PR diffs compare
             # against. It reports the full dependency set but never fails —
             # blocking is the PR gate (new packages) and the release gate
             # (full set) in scripts/npm-release-scan.sh.
             args=(scan create js --repo bilt-pos-sdk --org biltrewards-t7zar --json
-              --branch "${{ github.ref_name }}" --default-branch)
+              --branch "$REF_NAME" --default-branch)
             create_out=$("$SOCKET" "${args[@]}")
             scan_id=$(echo "$create_out" | jq -r '.data.id // empty')
             if [ -z "$scan_id" ]; then
@@ -111,6 +114,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Look for the host module
         id: host

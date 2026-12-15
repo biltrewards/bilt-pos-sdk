@@ -41,7 +41,8 @@ public final class SettlementMovement {
   private final String externalTenderType;
   private final String externalReference;
   private final SettlementMovement reversedMovement;
-  private final BigDecimal biltRewardsAmount;
+  private final BigDecimal pointRedemptionAmount;
+  private final BigDecimal remainingRefundableAmount;
 
   private SettlementMovement(Builder builder) {
     this.step = builder.step;
@@ -57,7 +58,8 @@ public final class SettlementMovement {
     this.externalTenderType = builder.externalTenderType;
     this.externalReference = builder.externalReference;
     this.reversedMovement = builder.reversedMovement;
-    this.biltRewardsAmount = builder.biltRewardsAmount;
+    this.pointRedemptionAmount = builder.pointRedemptionAmount;
+    this.remainingRefundableAmount = builder.remainingRefundableAmount;
   }
 
   public static Builder builder() {
@@ -140,15 +142,28 @@ public final class SettlementMovement {
   }
 
   /**
-   * The part of {@link #getAmount()} that was Bilt rewards, not card money, or {@code null} when
-   * none was. A {@code CARD_CHARGE} movement carries it when the terminal paid part or all of the
-   * payment with Bilt rewards ({@code biltRewardsAmount}): equal to the amount, the payment was a
-   * Bilt rewards payment with no card in it. A {@code CARD_REFUND} movement carries it for a {@link
-   * RefundAllocationType#BILT_REWARDS} allocation, and for the rewards part a card refund reported
-   * returning.
+   * The part of {@link #getAmount()} that was points, not card money, or {@code null} when none
+   * was. A {@code CARD_CHARGE} movement carries it when the terminal paid part or all of the
+   * payment with points ({@code pointRedemptionAmount}): equal to the amount, the payment was a
+   * point redemption with no card in it. A {@code CARD_REFUND} movement carries the points part a
+   * card refund reported returning. Point redemptions and their refunds have their own steps
+   * ({@code POINT_REDEMPTION}, {@code POINT_REDEMPTION_REFUND}) and need no such part, except a
+   * points payment, which keeps the {@code CARD_CHARGE} step of the card phase that made it.
    */
-  public BigDecimal getBiltRewardsAmount() {
-    return biltRewardsAmount;
+  public BigDecimal getPointRedemptionAmount() {
+    return pointRedemptionAmount;
+  }
+
+  /**
+   * What is still refundable on the redemption a {@code POINT_REDEMPTION_REFUND} movement refunded,
+   * after this refund, as the terminal reported it ({@code remainingRefundableAmount}): zero when
+   * the redemption is now fully refunded. {@code null} when the terminal did not report it, and on
+   * every other movement. {@link #getPoints()} on such a movement is the points the refund restored
+   * to the member ({@code pointsRestored}), else the points of a {@code Point}-unit amount the
+   * refund reported, else {@code null}.
+   */
+  public BigDecimal getRemainingRefundableAmount() {
+    return remainingRefundableAmount;
   }
 
   /** Builder for {@link SettlementMovement}. */
@@ -167,7 +182,8 @@ public final class SettlementMovement {
     private String externalTenderType;
     private String externalReference;
     private SettlementMovement reversedMovement;
-    private BigDecimal biltRewardsAmount;
+    private BigDecimal pointRedemptionAmount;
+    private BigDecimal remainingRefundableAmount;
 
     private Builder() {}
 
@@ -185,7 +201,8 @@ public final class SettlementMovement {
       this.externalTenderType = movement.externalTenderType;
       this.externalReference = movement.externalReference;
       this.reversedMovement = movement.reversedMovement;
-      this.biltRewardsAmount = movement.biltRewardsAmount;
+      this.pointRedemptionAmount = movement.pointRedemptionAmount;
+      this.remainingRefundableAmount = movement.remainingRefundableAmount;
     }
 
     public Builder step(SettlementStep step) {
@@ -254,8 +271,13 @@ public final class SettlementMovement {
       return this;
     }
 
-    public Builder biltRewardsAmount(BigDecimal biltRewardsAmount) {
-      this.biltRewardsAmount = biltRewardsAmount;
+    public Builder pointRedemptionAmount(BigDecimal pointRedemptionAmount) {
+      this.pointRedemptionAmount = pointRedemptionAmount;
+      return this;
+    }
+
+    public Builder remainingRefundableAmount(BigDecimal remainingRefundableAmount) {
+      this.remainingRefundableAmount = remainingRefundableAmount;
       return this;
     }
 

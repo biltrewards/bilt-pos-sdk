@@ -11,7 +11,6 @@ package com.bilt.pos.session.settlement;
 
 import com.bilt.pos.session.Receipt;
 import com.bilt.pos.session.basket.Basket;
-import com.bilt.pos.session.payment.BiltRewardsPaymentResult;
 import com.bilt.pos.session.payment.CardPaymentResult;
 import com.bilt.pos.session.payment.EarnedReward;
 import com.bilt.pos.session.payment.RedeemedRebate;
@@ -36,12 +35,14 @@ import java.util.Objects;
  * response lacks a value, they keep the stored value payment's, and a gift-card-only sale reports
  * its stored value payment there.
  *
- * <p>Bilt rewards the terminal spent inside a payment (implicit loyalty, reported as {@code
- * biltRewardsAmount}) are not card money. A payment the rewards paid in full is in {@link
- * #getBiltRewardsPayments()}, never in {@link #getCardPayments()}; the rewards part of a card
- * payment is its {@link CardPaymentResult#getBiltRewardsAmount()}. {@link #getBiltRewardsAmount()}
- * totals both, and {@link #getCardAmountCharged()} leaves them out. A sale with no card payment
- * reports its first rewards payment in the single-payment getters, as a gift-card-only sale does.
+ * <p>Point redemptions are not card money. {@link #getPointRedemptions()} lists the sale's
+ * redemptions of both kinds: the explicit loyalty redemption, and points the terminal spent as a
+ * payment of their own (implicit loyalty, reported as {@code pointRedemptionAmount}), which are
+ * never in {@link #getCardPayments()}. Points the terminal spent inside a card payment are that
+ * payment's {@link CardPaymentResult#getPointRedemptionAmount()}. {@link
+ * #getPointRedemptionAmount()} totals them all, and {@link #getCardAmountCharged()} leaves them
+ * out. A sale with no card payment reports its first points payment in the single-payment getters,
+ * as a gift-card-only sale does.
  *
  * <p>The loyalty award is best-effort (the terminal stores-and-forwards when the loyalty host is
  * down): a failed award does not fail the checkout but is reported in {@link #getWarnings()}.
@@ -58,8 +59,8 @@ public final class SettlementResult {
   private final BigDecimal cardAmountCharged;
   private final BigDecimal externalPaymentAmount;
   private final List<CardPaymentResult> cardPayments;
-  private final BigDecimal biltRewardsAmount;
-  private final List<BiltRewardsPaymentResult> biltRewardsPayments;
+  private final BigDecimal pointRedemptionAmount;
+  private final List<PointRedemption> pointRedemptions;
   private final String approvalCode;
   private final String acquirerTransactionId;
   private final String paymentBrand;
@@ -93,7 +94,7 @@ public final class SettlementResult {
   private final Instant redemptionPoiTransactionTimestamp;
 
   private final BigDecimal cardRefundedAmount;
-  private final BigDecimal biltRewardsRefundedAmount;
+  private final BigDecimal pointRedemptionRefundedAmount;
   private final BigDecimal storedValueRefundedAmount;
   private final BigDecimal externalRefundedAmount;
   private final BigDecimal loyaltyRefundedAmount;
@@ -109,9 +110,8 @@ public final class SettlementResult {
     this.cardAmountCharged = builder.cardAmountCharged;
     this.externalPaymentAmount = builder.externalPaymentAmount;
     this.cardPayments = Collections.unmodifiableList(new ArrayList<>(builder.cardPayments));
-    this.biltRewardsAmount = builder.biltRewardsAmount;
-    this.biltRewardsPayments =
-        Collections.unmodifiableList(new ArrayList<>(builder.biltRewardsPayments));
+    this.pointRedemptionAmount = builder.pointRedemptionAmount;
+    this.pointRedemptions = Collections.unmodifiableList(new ArrayList<>(builder.pointRedemptions));
     this.approvalCode = builder.approvalCode;
     this.acquirerTransactionId = builder.acquirerTransactionId;
     this.paymentBrand = builder.paymentBrand;
@@ -137,7 +137,7 @@ public final class SettlementResult {
     this.redemptionPoiTransactionId = builder.redemptionPoiTransactionId;
     this.redemptionPoiTransactionTimestamp = builder.redemptionPoiTransactionTimestamp;
     this.cardRefundedAmount = builder.cardRefundedAmount;
-    this.biltRewardsRefundedAmount = builder.biltRewardsRefundedAmount;
+    this.pointRedemptionRefundedAmount = builder.pointRedemptionRefundedAmount;
     this.storedValueRefundedAmount = builder.storedValueRefundedAmount;
     this.externalRefundedAmount = builder.externalRefundedAmount;
     this.loyaltyRefundedAmount = builder.loyaltyRefundedAmount;
@@ -164,8 +164,9 @@ public final class SettlementResult {
   }
 
   /**
-   * Total authorized by terminal-managed stored-value and card tenders, Bilt rewards spent inside a
-   * payment included ({@link #getBiltRewardsAmount()}).
+   * Total authorized by terminal-managed stored-value and card tenders, points the terminal spent
+   * inside the payments included. The explicit loyalty redemption is not authorized by a payment
+   * and is not part of it.
    */
   public BigDecimal getAuthorizedAmount() {
     return authorizedAmount;
@@ -208,8 +209,9 @@ public final class SettlementResult {
 
   /**
    * Amount charged to payment cards, the sum of each card payment's {@link
-   * CardPaymentResult#getCardAmount()}; zero if fully covered otherwise. Bilt rewards are not part
-   * of it, even when they paid part of a card payment: see {@link #getBiltRewardsAmount()}.
+   * CardPaymentResult#getCardAmount()}; zero if fully covered otherwise. Points are not part of it,
+   * even when the terminal spent them inside a card payment: see {@link
+   * #getPointRedemptionAmount()}.
    */
   public BigDecimal getCardAmountCharged() {
     return cardAmountCharged;
@@ -225,20 +227,24 @@ public final class SettlementResult {
   }
 
   /**
-   * Value of the Bilt rewards the terminal spent in this settlement's payments: every {@link
-   * #getBiltRewardsPayments()} payment plus the rewards part of every card payment ({@link
-   * CardPaymentResult#getBiltRewardsAmount()}); zero when none.
+   * Money value of every point redemption in this settlement: the explicit loyalty redemption
+   * ({@link #getPointsMonetaryValue()}), the points the terminal spent as payments of their own,
+   * and the points part of every card payment ({@link
+   * CardPaymentResult#getPointRedemptionAmount()}); zero when none.
    */
-  public BigDecimal getBiltRewardsAmount() {
-    return biltRewardsAmount;
+  public BigDecimal getPointRedemptionAmount() {
+    return pointRedemptionAmount;
   }
 
   /**
-   * Every payment the terminal paid entirely with Bilt rewards, in the order they were made; empty
-   * when none. These are not card payments, so {@link #getCardPayments()} leaves them out.
+   * Every point redemption this settlement made and kept, of both kinds: the explicit loyalty
+   * redemption first ({@link PointRedemptionSource#LOYALTY}), then the points the terminal spent as
+   * payments of their own ({@link PointRedemptionSource#PAYMENT}), in the order they were made;
+   * empty when none. None of them is a card payment. Points spent inside a card payment are that
+   * payment's, not a redemption of their own.
    */
-  public List<BiltRewardsPaymentResult> getBiltRewardsPayments() {
-    return biltRewardsPayments;
+  public List<PointRedemption> getPointRedemptions() {
+    return pointRedemptions;
   }
 
   /** Amount collected through register-managed tenders such as cash. */
@@ -367,20 +373,21 @@ public final class SettlementResult {
   }
 
   /**
-   * Total returned to payment cards during this settlement. Bilt rewards a refund returned are not
-   * part of it: see {@link #getBiltRewardsRefundedAmount()}.
+   * Total returned to payment cards during this settlement. Points a card refund returned are not
+   * part of it: see {@link #getPointRedemptionRefundedAmount()}.
    */
   public BigDecimal getCardRefundedAmount() {
     return cardRefundedAmount;
   }
 
   /**
-   * Total of Bilt rewards returned during this settlement: the {@link
-   * RefundAllocation#biltRewards(java.math.BigDecimal, String, Instant)} allocations, and the
-   * rewards part a card refund reported returning.
+   * Total of points returned during this settlement: every {@link
+   * RefundAllocation#pointRedemption(java.math.BigDecimal, PointRedemptionRecord)} allocation, of
+   * either kind, and the points part a card refund reported returning. {@link
+   * #getLoyaltyRefundedAmount()} includes it.
    */
-  public BigDecimal getBiltRewardsRefundedAmount() {
-    return biltRewardsRefundedAmount;
+  public BigDecimal getPointRedemptionRefundedAmount() {
+    return pointRedemptionRefundedAmount;
   }
 
   /** Total restored to stored value cards during this settlement. */
@@ -393,7 +400,11 @@ public final class SettlementResult {
     return externalRefundedAmount;
   }
 
-  /** Monetary value restored by loyalty refund movements. */
+  /**
+   * Monetary value restored by loyalty refund movements: point redemption refunds of both kinds
+   * ({@link #getPointRedemptionRefundedAmount()}, the points part of card refunds included) and
+   * rebate refunds.
+   */
   public BigDecimal getLoyaltyRefundedAmount() {
     return loyaltyRefundedAmount;
   }
@@ -428,8 +439,8 @@ public final class SettlementResult {
     private BigDecimal cardAmountCharged = BigDecimal.ZERO;
     private BigDecimal externalPaymentAmount = BigDecimal.ZERO;
     private List<CardPaymentResult> cardPayments = new ArrayList<>();
-    private BigDecimal biltRewardsAmount = BigDecimal.ZERO;
-    private List<BiltRewardsPaymentResult> biltRewardsPayments = new ArrayList<>();
+    private BigDecimal pointRedemptionAmount = BigDecimal.ZERO;
+    private List<PointRedemption> pointRedemptions = new ArrayList<>();
     private String approvalCode;
     private String acquirerTransactionId;
     private String paymentBrand;
@@ -454,7 +465,7 @@ public final class SettlementResult {
     private String redemptionPoiTransactionId;
     private Instant redemptionPoiTransactionTimestamp;
     private BigDecimal cardRefundedAmount = BigDecimal.ZERO;
-    private BigDecimal biltRewardsRefundedAmount = BigDecimal.ZERO;
+    private BigDecimal pointRedemptionRefundedAmount = BigDecimal.ZERO;
     private BigDecimal storedValueRefundedAmount = BigDecimal.ZERO;
     private BigDecimal externalRefundedAmount = BigDecimal.ZERO;
     private BigDecimal loyaltyRefundedAmount = BigDecimal.ZERO;
@@ -472,8 +483,8 @@ public final class SettlementResult {
       this.cardAmountCharged = result.cardAmountCharged;
       this.externalPaymentAmount = result.externalPaymentAmount;
       this.cardPayments = new ArrayList<>(result.cardPayments);
-      this.biltRewardsAmount = result.biltRewardsAmount;
-      this.biltRewardsPayments = new ArrayList<>(result.biltRewardsPayments);
+      this.pointRedemptionAmount = result.pointRedemptionAmount;
+      this.pointRedemptions = new ArrayList<>(result.pointRedemptions);
       this.approvalCode = result.approvalCode;
       this.acquirerTransactionId = result.acquirerTransactionId;
       this.paymentBrand = result.paymentBrand;
@@ -498,7 +509,7 @@ public final class SettlementResult {
       this.redemptionPoiTransactionId = result.redemptionPoiTransactionId;
       this.redemptionPoiTransactionTimestamp = result.redemptionPoiTransactionTimestamp;
       this.cardRefundedAmount = result.cardRefundedAmount;
-      this.biltRewardsRefundedAmount = result.biltRewardsRefundedAmount;
+      this.pointRedemptionRefundedAmount = result.pointRedemptionRefundedAmount;
       this.storedValueRefundedAmount = result.storedValueRefundedAmount;
       this.externalRefundedAmount = result.externalRefundedAmount;
       this.loyaltyRefundedAmount = result.loyaltyRefundedAmount;
@@ -554,22 +565,21 @@ public final class SettlementResult {
       return this;
     }
 
-    public Builder biltRewardsAmount(BigDecimal biltRewardsAmount) {
-      this.biltRewardsAmount = biltRewardsAmount;
+    public Builder pointRedemptionAmount(BigDecimal pointRedemptionAmount) {
+      this.pointRedemptionAmount = pointRedemptionAmount;
       return this;
     }
 
-    public Builder biltRewardsPayments(List<BiltRewardsPaymentResult> biltRewardsPayments) {
-      this.biltRewardsPayments = new ArrayList<>();
-      if (biltRewardsPayments != null) {
-        biltRewardsPayments.forEach(this::addBiltRewardsPayment);
+    public Builder pointRedemptions(List<PointRedemption> pointRedemptions) {
+      this.pointRedemptions = new ArrayList<>();
+      if (pointRedemptions != null) {
+        pointRedemptions.forEach(this::addPointRedemption);
       }
       return this;
     }
 
-    public Builder addBiltRewardsPayment(BiltRewardsPaymentResult biltRewardsPayment) {
-      this.biltRewardsPayments.add(
-          Objects.requireNonNull(biltRewardsPayment, "biltRewardsPayment"));
+    public Builder addPointRedemption(PointRedemption pointRedemption) {
+      this.pointRedemptions.add(Objects.requireNonNull(pointRedemption, "pointRedemption"));
       return this;
     }
 
@@ -696,8 +706,8 @@ public final class SettlementResult {
       return this;
     }
 
-    public Builder biltRewardsRefundedAmount(BigDecimal biltRewardsRefundedAmount) {
-      this.biltRewardsRefundedAmount = biltRewardsRefundedAmount;
+    public Builder pointRedemptionRefundedAmount(BigDecimal pointRedemptionRefundedAmount) {
+      this.pointRedemptionRefundedAmount = pointRedemptionRefundedAmount;
       return this;
     }
 

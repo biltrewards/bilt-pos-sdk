@@ -103,10 +103,12 @@ loadScripts(document, 'script');</script>
  stored value payment only: it is left out of <a href="#getCardPayments()"><code>getCardPayments()</code></a>, and the single-card
  getters still return it.
 
- <p>A payment the terminal paid entirely with Bilt rewards is not a card payment either: it is in
- <a href="#getBiltRewardsPayments()"><code>getBiltRewardsPayments()</code></a>, and a card reference equal to one of its references is read as
- that rewards payment only. A sale paid only with rewards has no card payment, so its single-card
- getters return <code>null</code>. The rewards part of a card payment is its <a href="CardPaymentRecord.html#getBiltRewardsAmount()"><code>CardPaymentRecord.getBiltRewardsAmount()</code></a>.</div>
+ <p>A point redemption is not a card payment either. <a href="#getPointRedemptions()"><code>getPointRedemptions()</code></a> lists the
+ sale's redemptions of both kinds: the explicit loyalty redemption (the <code>redemption...</code>
+ fields, kept for compatibility) and the points the terminal spent as payments of their own. A
+ card reference equal to a payment redemption's reference is read as that redemption only, so a
+ sale paid only with points has no card payment and its single-card getters return <code>null</code>.
+ Points the terminal spent inside a card payment are that payment's <a href="CardPaymentRecord.html#getPointRedemptionAmount()"><code>CardPaymentRecord.getPointRedemptionAmount()</code></a>.</div>
 </section>
 <section class="summary">
 <ul class="summary-list">
@@ -148,8 +150,9 @@ loadScripts(document, 'script');</script>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#from(com.bilt.pos.session.settlement.SettlementResult,java.lang.String)" class="member-name-link">from</a><wbr>(<a href="SettlementResult.html" title="class in com.bilt.pos.session.settlement">SettlementResult</a>&nbsp;result,
  <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;memberId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Builds a record from a completed settlement result, with every card payment and every Bilt
- rewards payment the terminal reported a POI reference for.</div>
+<div class="block">Builds a record from a completed settlement result, with every card payment and every point
+ redemption the terminal reported a POI reference for; <code>memberId</code> is the member the
+ explicit redemption is refunded for.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getAwardPoiTransactionId()" class="member-name-link">getAwardPoiTransactionId</a>()</code></div>
@@ -157,64 +160,69 @@ loadScripts(document, 'script');</script>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getAwardPoiTransactionTimestamp()" class="member-name-link">getAwardPoiTransactionTimestamp</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="BiltRewardsPaymentRecord.html" title="class in com.bilt.pos.session.settlement">BiltRewardsPaymentRecord</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getBiltRewardsPayments()" class="member-name-link">getBiltRewardsPayments</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="CardPaymentRecord.html" title="class in com.bilt.pos.session.settlement">CardPaymentRecord</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getCardPayments()" class="member-name-link">getCardPayments</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">The sale's Bilt rewards payments, those the terminal paid entirely with Bilt rewards, in the
- order they were made; empty when it had none.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="CardPaymentRecord.html" title="class in com.bilt.pos.session.settlement">CardPaymentRecord</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getCardPayments()" class="member-name-link">getCardPayments</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">The sale's card payments in the order they were made; empty when it had none.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getCardPoiTransactionId()" class="member-name-link">getCardPoiTransactionId</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getCardPoiTransactionId()" class="member-name-link">getCardPoiTransactionId</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">POI reference of the first card payment, or <code>null</code> when the sale had none.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getCardPoiTransactionTimestamp()" class="member-name-link">getCardPoiTransactionTimestamp</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getCardPoiTransactionTimestamp()" class="member-name-link">getCardPoiTransactionTimestamp</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">POI timestamp of the first card payment, or <code>null</code>.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getMemberId()" class="member-name-link">getMemberId</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getMemberId()" class="member-name-link">getMemberId</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="PointRedemptionRecord.html" title="class in com.bilt.pos.session.settlement">PointRedemptionRecord</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getPointRedemptions()" class="member-name-link">getPointRedemptions</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">The sale's point redemptions of both kinds; empty when it had none.</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getRebatePoiTransactionId()" class="member-name-link">getRebatePoiTransactionId</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getRebatePoiTransactionTimestamp()" class="member-name-link">getRebatePoiTransactionTimestamp</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getRedemptionPoiTransactionId()" class="member-name-link">getRedemptionPoiTransactionId</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getRedemptionPoiTransactionTimestamp()" class="member-name-link">getRedemptionPoiTransactionTimestamp</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="StoredValueLoadRecord.html" title="class in com.bilt.pos.session.settlement">StoredValueLoadRecord</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getStoredValueLoads()" class="member-name-link">getStoredValueLoads</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getRedemptionAmount()" class="member-name-link">getRedemptionAmount</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Stored value basket-line fulfillments that must be reversed by a whole-sale void.</div>
+<div class="block">The money value of the explicit loyalty redemption, or <code>null</code> when the record does not
+ know it (a record built before it was kept).</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getStoredValuePoiTransactionId()" class="member-name-link">getStoredValuePoiTransactionId</a>()</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getRedemptionPoiTransactionId()" class="member-name-link">getRedemptionPoiTransactionId</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getStoredValuePoiTransactionTimestamp()" class="member-name-link">getStoredValuePoiTransactionTimestamp</a>()</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getRedemptionPoiTransactionTimestamp()" class="member-name-link">getRedemptionPoiTransactionTimestamp</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="StoredValueLoadRecord.html" title="class in com.bilt.pos.session.settlement">StoredValueLoadRecord</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getStoredValueLoads()" class="member-name-link">getStoredValueLoads</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Stored value basket-line fulfillments that must be reversed by a whole-sale void.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getStoredValuePoiTransactionId()" class="member-name-link">getStoredValuePoiTransactionId</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getStoredValuePoiTransactionTimestamp()" class="member-name-link">getStoredValuePoiTransactionTimestamp</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hasMovement()" class="member-name-link">hasMovement</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hasMovement()" class="member-name-link">hasMovement</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Whether the record contains at least one movement reference.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sharesMovementWith(com.bilt.pos.session.settlement.OriginalSaleRecord)" class="member-name-link">sharesMovementWith</a><wbr>(<a href="OriginalSaleRecord.html" title="class in com.bilt.pos.session.settlement">OriginalSaleRecord</a>&nbsp;other)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sharesMovementWith(com.bilt.pos.session.settlement.OriginalSaleRecord)" class="member-name-link">sharesMovementWith</a><wbr>(<a href="OriginalSaleRecord.html" title="class in com.bilt.pos.session.settlement">OriginalSaleRecord</a>&nbsp;other)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Whether this record and <code>other</code> reference any of the same POI transactions.</div>
 </div>
 </div>
@@ -245,29 +253,33 @@ loadScripts(document, 'script');</script>
 <h3>from</h3>
 <div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="OriginalSaleRecord.html" title="class in com.bilt.pos.session.settlement">OriginalSaleRecord</a></span>&nbsp;<span class="element-name">from</span><wbr><span class="parameters">(<a href="SettlementResult.html" title="class in com.bilt.pos.session.settlement">SettlementResult</a>&nbsp;result,
  <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;memberId)</span></div>
-<div class="block">Builds a record from a completed settlement result, with every card payment and every Bilt
- rewards payment the terminal reported a POI reference for. A result without such a card payment
- keeps its single payment reference (<a href="SettlementResult.html#getPoiTransactionId()"><code>SettlementResult.getPoiTransactionId()</code></a>) as the card
- payment, unless that is the stored value payment or a rewards payment: a gift-card-only sale
- has no card payments, and its payment is only in the stored value fields (the single-card
- getters still return it, as before).</div>
+<div class="block">Builds a record from a completed settlement result, with every card payment and every point
+ redemption the terminal reported a POI reference for; <code>memberId</code> is the member the
+ explicit redemption is refunded for. A result without such a card payment keeps its single
+ payment reference (<a href="SettlementResult.html#getPoiTransactionId()"><code>SettlementResult.getPoiTransactionId()</code></a>) as the card payment, unless
+ that is the stored value payment or a points payment: a gift-card-only sale has no card
+ payments, and its payment is only in the stored value fields (the single-card getters still
+ return it, as before).</div>
 </section>
 </li>
 <li>
 <section class="detail" id="getCardPayments()">
 <h3>getCardPayments</h3>
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="CardPaymentRecord.html" title="class in com.bilt.pos.session.settlement">CardPaymentRecord</a>&gt;</span>&nbsp;<span class="element-name">getCardPayments</span>()</div>
-<div class="block">The sale's card payments in the order they were made; empty when it had none. Payments Bilt
- rewards paid in full are not card payments: see <a href="#getBiltRewardsPayments()"><code>getBiltRewardsPayments()</code></a>.</div>
+<div class="block">The sale's card payments in the order they were made; empty when it had none. Point redemptions
+ are not card payments: see <a href="#getPointRedemptions()"><code>getPointRedemptions()</code></a>.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="getBiltRewardsPayments()">
-<h3>getBiltRewardsPayments</h3>
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="BiltRewardsPaymentRecord.html" title="class in com.bilt.pos.session.settlement">BiltRewardsPaymentRecord</a>&gt;</span>&nbsp;<span class="element-name">getBiltRewardsPayments</span>()</div>
-<div class="block">The sale's Bilt rewards payments, those the terminal paid entirely with Bilt rewards, in the
- order they were made; empty when it had none. A void reverses each by its POI reference and a
- refund returns the rewards; see <a href="RefundAllocation.html#biltRewards(java.math.BigDecimal,com.bilt.pos.session.settlement.BiltRewardsPaymentRecord)"><code>RefundAllocation.biltRewards(java.math.BigDecimal, BiltRewardsPaymentRecord)</code></a>.</div>
+<section class="detail" id="getPointRedemptions()">
+<h3>getPointRedemptions</h3>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="PointRedemptionRecord.html" title="class in com.bilt.pos.session.settlement">PointRedemptionRecord</a>&gt;</span>&nbsp;<span class="element-name">getPointRedemptions</span>()</div>
+<div class="block">The sale's point redemptions of both kinds; empty when it had none. The explicit loyalty
+ redemption comes first, as a <a href="PointRedemptionRecord.html#loyalty(java.lang.String,java.time.Instant,java.math.BigDecimal,java.lang.String)"><code>PointRedemptionRecord.loyalty(java.lang.String, java.time.Instant, java.math.BigDecimal, java.lang.String)</code></a> record built from the <code>
+ redemption...</code> fields (listed only with a <a href="#getMemberId()"><code>getMemberId()</code></a>, which its refund needs); then
+ the points the terminal spent as payments of their own, in the order they were made. Refund one
+ with <a href="RefundAllocation.html#pointRedemption(java.math.BigDecimal,com.bilt.pos.session.settlement.PointRedemptionRecord)"><code>RefundAllocation.pointRedemption(BigDecimal, PointRedemptionRecord)</code></a>; a void
+ reverses them all.</div>
 </section>
 </li>
 <li>
@@ -326,6 +338,15 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="getRedemptionPoiTransactionTimestamp()">
 <h3>getRedemptionPoiTransactionTimestamp</h3>
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></span>&nbsp;<span class="element-name">getRedemptionPoiTransactionTimestamp</span>()</div>
+</section>
+</li>
+<li>
+<section class="detail" id="getRedemptionAmount()">
+<h3>getRedemptionAmount</h3>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></span>&nbsp;<span class="element-name">getRedemptionAmount</span>()</div>
+<div class="block">The money value of the explicit loyalty redemption, or <code>null</code> when the record does not
+ know it (a record built before it was kept). A void reports it as the redemption's amount when
+ the terminal does not report one.</div>
 </section>
 </li>
 <li>

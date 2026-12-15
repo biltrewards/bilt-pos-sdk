@@ -31,7 +31,7 @@ public final class VoidResult {
   private final boolean success;
   private final BigDecimal reversedAmount;
   private final List<TenderMovement> cardReversals;
-  private final List<TenderMovement> biltRewardsReversals;
+  private final List<TenderMovement> pointRedemptionReversals;
   private final TenderMovement storedValueReversal;
   private final List<TenderAmount> reversedAmountByTender;
   private final String poiTransactionId;
@@ -41,13 +41,15 @@ public final class VoidResult {
   private final Receipt merchantReceipt;
   private final int pointsReversed;
   private final int remainingPointBalance;
+  private final BigDecimal remainingRefundableAmount;
+  private final Integer pointsRestored;
 
   private VoidResult(Builder builder) {
     this.success = builder.success;
     this.reversedAmount = builder.reversedAmount;
     this.cardReversals = Collections.unmodifiableList(new ArrayList<>(builder.cardReversals));
-    this.biltRewardsReversals =
-        Collections.unmodifiableList(new ArrayList<>(builder.biltRewardsReversals));
+    this.pointRedemptionReversals =
+        Collections.unmodifiableList(new ArrayList<>(builder.pointRedemptionReversals));
     this.storedValueReversal = builder.storedValueReversal;
     this.reversedAmountByTender =
         Collections.unmodifiableList(new ArrayList<>(builder.reversedAmountByTender));
@@ -58,6 +60,8 @@ public final class VoidResult {
     this.merchantReceipt = builder.merchantReceipt;
     this.pointsReversed = builder.pointsReversed;
     this.remainingPointBalance = builder.remainingPointBalance;
+    this.remainingRefundableAmount = builder.remainingRefundableAmount;
+    this.pointsRestored = builder.pointsRestored;
   }
 
   public static Builder builder() {
@@ -69,10 +73,11 @@ public final class VoidResult {
   }
 
   /**
-   * Amount reversed by this call's money tender legs: the sum of {@link
+   * Amount reversed by this call's money tender legs, point redemptions included: the sum of {@link
    * #getReversedAmountByTender()}. A leg the terminal did not echo an amount for counts the
-   * original card payment's amount when known; otherwise the total is {@code null} rather than
-   * understated.
+   * original payment's recorded amount when known; otherwise the total is {@code null} rather than
+   * understated. A void with no tender leg reports the money value of the rebate reversal, else of
+   * the stored value loads it reversed.
    */
   public BigDecimal getReversedAmount() {
     return reversedAmount;
@@ -119,20 +124,22 @@ public final class VoidResult {
    * Every card payment this call reversed, in the order the requests were sent (newest card payment
    * first), each with the terminal's own reference and receipts. Empty when no card payment was
    * reversed by this call. Every entry's {@link TenderMovement#getTenderType()} is {@code CARD}.
-   * The stored value leg is {@link #getStoredValueReversal()}, and a Bilt rewards payment is {@link
-   * #getBiltRewardsReversals()}.
+   * The stored value leg is {@link #getStoredValueReversal()}, and the point redemptions are {@link
+   * #getPointRedemptionReversals()}.
    */
   public List<TenderMovement> getCardReversals() {
     return cardReversals;
   }
 
   /**
-   * Every Bilt rewards payment this call reversed (a payment the terminal paid entirely with Bilt
-   * rewards), in the order the requests were sent, each with the terminal's own reference. Empty
-   * when none was. Every entry's {@link TenderMovement#getTenderType()} is {@code BILT_REWARDS}.
+   * Every point redemption this call reversed, in the order the requests were sent: the points the
+   * terminal took as payments of their own, then the explicit loyalty redemption. Each has the
+   * terminal's own reference; the loyalty one's amount is what the terminal reported returning,
+   * else the sale's recorded amount, else {@code null}. Empty when none was. Every entry's {@link
+   * TenderMovement#getTenderType()} is {@code POINT_REDEMPTION}.
    */
-  public List<TenderMovement> getBiltRewardsReversals() {
-    return biltRewardsReversals;
+  public List<TenderMovement> getPointRedemptionReversals() {
+    return pointRedemptionReversals;
   }
 
   /**
@@ -145,18 +152,22 @@ public final class VoidResult {
 
   /**
    * The amount each money tender leg of this call returned, in the order the legs were sent: one
-   * entry per card payment, one per Bilt rewards payment and one for a stored value payment. A card
-   * payment that Bilt rewards paid part of has two entries with its reference, its card part under
-   * {@code CARD} and its rewards part under {@code BILT_REWARDS}. Loyalty movements are not tenders
-   * and are not listed. When there is any entry, the entries sum to {@link #getReversedAmount()};
-   * when a leg's amount is unknown, that entry's amount and {@link #getReversedAmount()} are both
-   * {@code null}.
+   * entry per card payment, one per point redemption (the explicit loyalty redemption included) and
+   * one for a stored value payment. A card payment the terminal spent points inside has two entries
+   * with its reference, its card part under {@code CARD} and its points part under {@code
+   * POINT_REDEMPTION}. Rebate and award reversals are not tenders and are not listed. When there is
+   * any entry, the entries sum to {@link #getReversedAmount()}; when a leg's amount is unknown,
+   * that entry's amount and {@link #getReversedAmount()} are both {@code null}.
    */
   public List<TenderAmount> getReversedAmountByTender() {
     return reversedAmountByTender;
   }
 
-  /** Loyalty points reversed alongside the void; best-effort. */
+  /**
+   * Loyalty points reversed alongside the void; best-effort. For a refund of a loyalty point
+   * redemption, the points it restored to the member ({@code pointsRestored}), else the points of a
+   * {@code Point}-unit amount it reported, else 0.
+   */
   public int getPointsReversed() {
     return pointsReversed;
   }
@@ -166,13 +177,34 @@ public final class VoidResult {
     return remainingPointBalance;
   }
 
+  /**
+   * After a refund of a loyalty point redemption, what is still refundable on it, as the terminal
+   * reported it ({@code remainingRefundableAmount}): zero when the redemption is now fully
+   * refunded. {@code null} when the terminal did not report it, and for any other void or refund. A
+   * void reports it per redemption, in {@link #getPointRedemptionReversals()}.
+   */
+  public BigDecimal getRemainingRefundableAmount() {
+    return remainingRefundableAmount;
+  }
+
+  /**
+   * After a refund of a loyalty point redemption, the points it restored to the member, as the
+   * terminal reported them ({@code pointsRestored}). Points that expired since the redemption are
+   * not restored and not counted. {@code null} when the terminal did not report them, and for any
+   * other void or refund. A void reports them per redemption, in {@link
+   * #getPointRedemptionReversals()}.
+   */
+  public Integer getPointsRestored() {
+    return pointsRestored;
+  }
+
   /** Builder for {@link VoidResult}. Intended for SDK use. */
   public static final class Builder {
 
     private boolean success;
     private BigDecimal reversedAmount;
     private List<TenderMovement> cardReversals = new ArrayList<>();
-    private List<TenderMovement> biltRewardsReversals = new ArrayList<>();
+    private List<TenderMovement> pointRedemptionReversals = new ArrayList<>();
     private TenderMovement storedValueReversal;
     private List<TenderAmount> reversedAmountByTender = new ArrayList<>();
     private String poiTransactionId;
@@ -182,6 +214,8 @@ public final class VoidResult {
     private Receipt merchantReceipt;
     private int pointsReversed;
     private int remainingPointBalance;
+    private BigDecimal remainingRefundableAmount;
+    private Integer pointsRestored;
 
     private Builder() {}
 
@@ -191,15 +225,17 @@ public final class VoidResult {
       return this;
     }
 
-    public Builder biltRewardsReversals(List<TenderMovement> biltRewardsReversals) {
-      this.biltRewardsReversals =
-          biltRewardsReversals == null ? new ArrayList<>() : new ArrayList<>(biltRewardsReversals);
+    public Builder pointRedemptionReversals(List<TenderMovement> pointRedemptionReversals) {
+      this.pointRedemptionReversals =
+          pointRedemptionReversals == null
+              ? new ArrayList<>()
+              : new ArrayList<>(pointRedemptionReversals);
       return this;
     }
 
-    public Builder addBiltRewardsReversal(TenderMovement biltRewardsReversal) {
-      this.biltRewardsReversals.add(
-          Objects.requireNonNull(biltRewardsReversal, "biltRewardsReversal"));
+    public Builder addPointRedemptionReversal(TenderMovement pointRedemptionReversal) {
+      this.pointRedemptionReversals.add(
+          Objects.requireNonNull(pointRedemptionReversal, "pointRedemptionReversal"));
       return this;
     }
 
@@ -263,6 +299,16 @@ public final class VoidResult {
 
     public Builder remainingPointBalance(int remainingPointBalance) {
       this.remainingPointBalance = remainingPointBalance;
+      return this;
+    }
+
+    public Builder remainingRefundableAmount(BigDecimal remainingRefundableAmount) {
+      this.remainingRefundableAmount = remainingRefundableAmount;
+      return this;
+    }
+
+    public Builder pointsRestored(Integer pointsRestored) {
+      this.pointsRestored = pointsRestored;
       return this;
     }
 

@@ -243,7 +243,9 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="addRefund(com.bilt.pos.session.settlement.RefundAllocation)">
 <h3>addRefund</h3>
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="SettlementOptions.Builder.html" title="class in com.bilt.pos.session.settlement">SettlementOptions.Builder</a></span>&nbsp;<span class="element-name">addRefund</span><wbr><span class="parameters">(<a href="RefundAllocation.html" title="class in com.bilt.pos.session.settlement">RefundAllocation</a>&nbsp;refund)</span></div>
-<div class="block">Adds one register-selected refund allocation.</div>
+<div class="block">Adds one register-selected refund allocation. A settlement refunds a point redemption at most
+ once: every request of a settlement carries its sale transaction, so two refunds of the same
+ redemption would look like one to the terminal. <a href="#build()"><code>build()</code></a> refuses them.</div>
 </section>
 </li>
 <li>

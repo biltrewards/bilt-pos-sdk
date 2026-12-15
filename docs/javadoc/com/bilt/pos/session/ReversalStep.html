@@ -102,8 +102,11 @@ loadScripts(document, 'script');</script>
  fails. The step names the leg, not the wire verb — which operation was running is already known
  from the flow the handler is registered on.
 
- <p>A void reverses the known legs in this order: <a href="#STORED_VALUE_LOAD"><code>STORED_VALUE_LOAD</code></a>, <a href="#CARD"><code>CARD</code></a>,
- <a href="#BILT_REWARDS"><code>BILT_REWARDS</code></a>, <a href="#STORED_VALUE"><code>STORED_VALUE</code></a>, <a href="#REDEMPTION"><code>REDEMPTION</code></a>, <a href="#REBATE"><code>REBATE</code></a>, <a href="#AWARD"><code>AWARD</code></a>. A refund flow has at most three: <a href="#CARD"><code>CARD</code></a> (the tender refund), <a href="#BILT_REWARDS"><code>BILT_REWARDS</code></a> and <a href="#AWARD"><code>AWARD</code></a>.</div>
+ <p>A void reverses the known legs in this order: <a href="#STORED_VALUE_LOAD"><code>STORED_VALUE_LOAD</code></a>, <a href="#CARD"><code>CARD</code></a>, the
+ point redemptions the terminal took inside payments (<a href="#REDEMPTION"><code>REDEMPTION</code></a>), <a href="#STORED_VALUE"><code>STORED_VALUE</code></a>,
+ the explicit redemption (<a href="#REDEMPTION"><code>REDEMPTION</code></a>), <a href="#REBATE"><code>REBATE</code></a>, <a href="#AWARD"><code>AWARD</code></a>. A refund flow has
+ at most three: <a href="#CARD"><code>CARD</code></a> (the tender refund), <a href="#REDEMPTION"><code>REDEMPTION</code></a> (point redemptions taken
+ inside payments) and <a href="#AWARD"><code>AWARD</code></a>.</div>
 </section>
 <section class="summary">
 <ul class="summary-list">
@@ -128,29 +131,29 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color">
 <div class="block">The loyalty award (Nexo <code>LoyaltyRequest</code> <code>AwardRefund</code>).</div>
 </div>
-<div class="col-first odd-row-color"><code><a href="#BILT_REWARDS" class="member-name-link">BILT_REWARDS</a></code></div>
+<div class="col-first odd-row-color"><code><a href="#CARD" class="member-name-link">CARD</a></code></div>
 <div class="col-last odd-row-color">
-<div class="block">A Bilt rewards payment: a payment the terminal paid entirely with Bilt rewards (implicit
- loyalty, <code>biltRewardsAmount</code> equal to its authorized amount).</div>
-</div>
-<div class="col-first even-row-color"><code><a href="#CARD" class="member-name-link">CARD</a></code></div>
-<div class="col-last even-row-color">
 <div class="block">The card payment leg.</div>
 </div>
-<div class="col-first odd-row-color"><code><a href="#REBATE" class="member-name-link">REBATE</a></code></div>
-<div class="col-last odd-row-color">
+<div class="col-first even-row-color"><code><a href="#REBATE" class="member-name-link">REBATE</a></code></div>
+<div class="col-last even-row-color">
 <div class="block">The committed rebate redemption (Nexo <code>LoyaltyRequest</code> <code>RebateRefund</code>).</div>
 </div>
-<div class="col-first even-row-color"><code><a href="#REDEMPTION" class="member-name-link">REDEMPTION</a></code></div>
-<div class="col-last even-row-color">
-<div class="block">The committed point/reward redemption (Nexo <code>LoyaltyRequest</code> <code>RedemptionRefund</code>).</div>
-</div>
-<div class="col-first odd-row-color"><code><a href="#STORED_VALUE" class="member-name-link">STORED_VALUE</a></code></div>
+<div class="col-first odd-row-color"><code><a href="#REDEMPTION" class="member-name-link">REDEMPTION</a></code></div>
 <div class="col-last odd-row-color">
+<div class="block">A point redemption, of either kind (<a href="ReversalContext.html#getPointRedemptionSource()"><code>ReversalContext.getPointRedemptionSource()</code></a> and
+ <a href="ReversedMovement.html#getPointRedemptionSource()"><code>ReversedMovement.getPointRedemptionSource()</code></a> tell them apart):
+
+ 
+   <code>LOYALTY</code>: the settlement's own loyalty redemption, reversed with a Nexo <code>
+       LoyaltyRequest</code> <code>RedemptionRefund</code>.</div>
+</div>
+<div class="col-first even-row-color"><code><a href="#STORED_VALUE" class="member-name-link">STORED_VALUE</a></code></div>
+<div class="col-last even-row-color">
 <div class="block">The stored value (gift card) leg of a split tender (Nexo <code>ReversalRequest</code>).</div>
 </div>
-<div class="col-first even-row-color"><code><a href="#STORED_VALUE_LOAD" class="member-name-link">STORED_VALUE_LOAD</a></code></div>
-<div class="col-last even-row-color">
+<div class="col-first odd-row-color"><code><a href="#STORED_VALUE_LOAD" class="member-name-link">STORED_VALUE_LOAD</a></code></div>
+<div class="col-last odd-row-color">
 <div class="block">A stored value activation or load fulfilled for a purchased basket line.</div>
 </div>
 </div>
@@ -215,16 +218,6 @@ the order they are declared.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="BILT_REWARDS">
-<h3>BILT_REWARDS</h3>
-<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="ReversalStep.html" title="enum class in com.bilt.pos.session">ReversalStep</a></span>&nbsp;<span class="element-name">BILT_REWARDS</span></div>
-<div class="block">A Bilt rewards payment: a payment the terminal paid entirely with Bilt rewards (implicit
- loyalty, <code>biltRewardsAmount</code> equal to its authorized amount). It is reversed and refunded
- with the same Nexo requests as <a href="#CARD"><code>CARD</code></a>, by its POI reference; the terminal returns the
- rewards. A card payment that rewards paid only part of stays a <a href="#CARD"><code>CARD</code></a> leg.</div>
-</section>
-</li>
-<li>
 <section class="detail" id="STORED_VALUE">
 <h3>STORED_VALUE</h3>
 <div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="ReversalStep.html" title="enum class in com.bilt.pos.session">ReversalStep</a></span>&nbsp;<span class="element-name">STORED_VALUE</span></div>
@@ -235,7 +228,18 @@ the order they are declared.</div>
 <section class="detail" id="REDEMPTION">
 <h3>REDEMPTION</h3>
 <div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="ReversalStep.html" title="enum class in com.bilt.pos.session">ReversalStep</a></span>&nbsp;<span class="element-name">REDEMPTION</span></div>
-<div class="block">The committed point/reward redemption (Nexo <code>LoyaltyRequest</code> <code>RedemptionRefund</code>).</div>
+<div class="block">A point redemption, of either kind (<a href="ReversalContext.html#getPointRedemptionSource()"><code>ReversalContext.getPointRedemptionSource()</code></a> and
+ <a href="ReversedMovement.html#getPointRedemptionSource()"><code>ReversedMovement.getPointRedemptionSource()</code></a> tell them apart):
+
+ <ul>
+   <li><code>LOYALTY</code>: the settlement's own loyalty redemption, reversed with a Nexo <code>
+       LoyaltyRequest</code> <code>RedemptionRefund</code>. When a money leg anchors the void, a failed one
+       is skipped by default: the terminal retries it through store-and-forward.
+   <li><code>PAYMENT</code>: points the terminal spent as a payment of their own (implicit loyalty),
+       reversed with a Nexo <code>ReversalRequest</code> and refunded with a <code>
+       PaymentRequest(Refund)</code> by the payment's POI reference. It is a money leg: a failed one
+       aborts by default, and once reversed it blocks a refund until the void is finished.
+ </ul></div>
 </section>
 </li>
 <li>

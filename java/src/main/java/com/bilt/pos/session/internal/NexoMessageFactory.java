@@ -38,6 +38,7 @@ import com.bilt.pos.session.ServiceIdProvider;
 import com.bilt.pos.session.SessionError;
 import com.bilt.pos.session.SessionErrorCode;
 import com.bilt.pos.session.SessionException;
+import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.util.regex.Pattern;
 
@@ -201,14 +202,35 @@ public final class NexoMessageFactory {
       String memberId,
       TransactionIdentificationType saleTransaction,
       String serviceId) {
+    return loyaltyRefundRequest(
+        refundType, original, memberId, saleTransaction, serviceId, null, null);
+  }
+
+  /**
+   * {@link #loyaltyRefundRequest(LoyaltyTransactionTypeEnum, OriginalPOITransaction, String,
+   * TransactionIdentificationType, String)} asking to return {@code amount} in {@code currency}
+   * ({@code LoyaltyTransaction.TotalAmount} and {@code Currency}); a {@code null} amount asks for
+   * the whole movement, as a void does.
+   */
+  public SaleToPOIRequest loyaltyRefundRequest(
+      LoyaltyTransactionTypeEnum refundType,
+      OriginalPOITransaction original,
+      String memberId,
+      TransactionIdentificationType saleTransaction,
+      String serviceId,
+      BigDecimal amount,
+      String currency) {
+    LoyaltyTransaction.Builder transaction =
+        LoyaltyTransaction.builder()
+            .loyaltyTransactionType(refundType)
+            .originalPOITransaction(original);
+    if (amount != null) {
+      transaction.totalAmount(amount.doubleValue()).currency(currency);
+    }
     LoyaltyRequest.Builder loyaltyRequest =
         LoyaltyRequest.builder()
             .saleData(saleData(saleTransaction))
-            .loyaltyTransaction(
-                LoyaltyTransaction.builder()
-                    .loyaltyTransactionType(refundType)
-                    .originalPOITransaction(original)
-                    .build());
+            .loyaltyTransaction(transaction.build());
     if (memberId != null) {
       loyaltyRequest.loyaltyData(
           new LoyaltyData[] {

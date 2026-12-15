@@ -284,24 +284,25 @@ public interface TerminalShopperSession extends ShopperSession {
    * one ran — best-effort by default (override via {@link ReversalFlow#onError}).
    *
    * <p>Linked refunds reference the payment's card payments: one {@code PaymentRequest(Refund)} per
-   * card payment, newest first, each for its full amount, then one per Bilt rewards payment, which
-   * returns the rewards ({@link RefundResult#getBiltRewardsRefunds()}). After a split tender the
-   * stored value leg is not refunded — use {@code voidTransaction()} to reverse both legs, or the
-   * stored value operations to return funds to the gift card. A refund reverses the card payments
-   * and award only; the sale's committed rebate and redemption movements are reversed by {@link
-   * #voidTransaction()}. If a refund stops after some card payments were refunded, its error lists
-   * them in {@link SessionError#getReversedMovements()} (as does the error an {@code onError}
-   * handler receives), the session refuses {@code basket().clear()}, another settlement, and {@link
-   * #end()} until a retried {@code refund()} succeeds, and that retry sends only the ones still
-   * standing; once every card payment was refunded in full, another {@code refund()} is refused.
-   * The {@link RefundResult}'s amount sums every card refund this call sent, and its reference and
-   * receipts describe the first. Once a refund has returned money the payment can no longer be
-   * voided; a tender skipped by an {@code onError} decision leaves it voidable, with an award the
-   * flow reversed remembered so nothing re-credits it. Once a void has partially reversed the
-   * payment's money legs, refunds are refused until the void is finished. To refund a sale taken by
-   * an earlier session, ring return lines into a new session and provide refund allocations on
-   * {@link SettlementOptions}. Loyalty reversals use the member attached when this payment settled,
-   * even if the session was subsequently re-identified.
+   * card payment, newest first, each for its full amount, then one per point redemption the
+   * terminal took as a payment, which returns the points ({@link
+   * RefundResult#getPointRedemptionRefunds()}). After a split tender the stored value leg is not
+   * refunded — use {@code voidTransaction()} to reverse both legs, or the stored value operations
+   * to return funds to the gift card. A refund reverses the card payments and award only; the
+   * sale's committed rebate and redemption movements are reversed by {@link #voidTransaction()}. If
+   * a refund stops after some card payments were refunded, its error lists them in {@link
+   * SessionError#getReversedMovements()} (as does the error an {@code onError} handler receives),
+   * the session refuses {@code basket().clear()}, another settlement, and {@link #end()} until a
+   * retried {@code refund()} succeeds, and that retry sends only the ones still standing; once
+   * every card payment was refunded in full, another {@code refund()} is refused. The {@link
+   * RefundResult}'s amount sums every card refund this call sent, and its reference and receipts
+   * describe the first. Once a refund has returned money the payment can no longer be voided; a
+   * tender skipped by an {@code onError} decision leaves it voidable, with an award the flow
+   * reversed remembered so nothing re-credits it. Once a void has partially reversed the payment's
+   * money legs, refunds are refused until the void is finished. To refund a sale taken by an
+   * earlier session, ring return lines into a new session and provide refund allocations on {@link
+   * SettlementOptions}. Loyalty reversals use the member attached when this payment settled, even
+   * if the session was subsequently re-identified.
    */
   ReversalFlow<RefundResult> refund();
 
@@ -310,8 +311,8 @@ public interface TerminalShopperSession extends ShopperSession {
    * one ran (best-effort by default).
    *
    * <p>Refused with {@link SessionErrorCode#INVALID_STATE} when the payment made several card
-   * payments, or card and Bilt rewards payments, since the amount does not say which one to return
-   * to: ring return lines into a {@link #settle(SettlementOptions)} with a {@link
+   * payments, or card payments and points payments, since the amount does not say which one to
+   * return to: ring return lines into a {@link #settle(SettlementOptions)} with a {@link
    * com.bilt.pos.session.settlement.RefundAllocation#card(BigDecimal, String, java.time.Instant)}
    * per card payment instead, or refund every one in full with {@link #refund()}.
    */
@@ -324,12 +325,13 @@ public interface TerminalShopperSession extends ShopperSession {
 
   /**
    * Reverses this session's completed payment: every movement it committed — each card payment,
-   * newest first, each Bilt rewards payment ({@link VoidResult#getBiltRewardsReversals()}), and the
-   * stored value leg (Nexo {@code ReversalRequest}), then the redemption, rebate, and award (their
-   * {@code LoyaltyRequest} refund types) — in that order. With several card payments, the {@link
-   * VoidResult}'s amount sums every leg it reversed and its reference and receipts describe the
-   * first reversal sent. A checkout fully covered by rewards has no money leg; voiding it refunds
-   * the loyalty movements alone. To void a sale taken by an earlier session, use {@link
+   * newest first, each point redemption the terminal took as a payment, and the stored value leg
+   * (Nexo {@code ReversalRequest}), then the explicit redemption, rebate, and award (their {@code
+   * LoyaltyRequest} refund types) — in that order. The {@link VoidResult}'s amount sums every
+   * tender leg it reversed, point redemptions of both kinds included ({@link
+   * VoidResult#getPointRedemptionReversals()}), and its reference and receipts describe the first
+   * reversal sent. A checkout fully covered by an explicit redemption has no money leg; voiding it
+   * refunds the loyalty movements alone. To void a sale taken by an earlier session, use {@link
    * #voidTransaction(OriginalSaleRecord)}.
    *
    * <p>When a step fails, the flow's {@link ReversalFlow#onError onError} handler decides between
@@ -353,9 +355,9 @@ public interface TerminalShopperSession extends ShopperSession {
   /**
    * Voids a prior sale by its persisted original-sale record. This is a whole-transaction void:
    * every referenced card payment ({@link OriginalSaleRecord#getCardPayments()}, newest first),
-   * Bilt rewards payment ({@link OriginalSaleRecord#getBiltRewardsPayments()}), stored value,
-   * rebate, redemption, and award movement is reversed in the same order as a same-session void. If
-   * the void partially fails, retry it on the same session instance because the in-memory
+   * point redemption ({@link OriginalSaleRecord#getPointRedemptions()}), stored value, rebate,
+   * redemption, and award movement is reversed in the same order as a same-session void. If the
+   * void partially fails, retry it on the same session instance because the in-memory
    * reversed-movement progress is what prevents already-reversed legs from being sent again; {@link
    * #end()} is refused until that retry succeeds. Mixed sale/return settlements should use {@link
    * #settle(SettlementOptions)} with refund allocations instead. A record containing any movement

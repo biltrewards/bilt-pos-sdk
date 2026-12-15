@@ -17,29 +17,29 @@ import java.util.function.Consumer;
 import java.util.logging.Logger;
 
 /**
- * Reads {@code biltRewardsAmount}, the part of a payment, refund or reversal the terminal paid or
- * returned with Bilt rewards (implicit loyalty), from the response's {@code AdditionalResponse}.
- * nexo has no field for rewards spent inside a payment, so the terminal reports them under this key
- * of its usual URL-encoded {@code key=value&key=value} string; the response's amount still includes
- * them. A response without the key is all card, as before terminals sent it.
+ * Reads {@code pointRedemptionAmount}, the part of a payment, refund or reversal the terminal paid
+ * or returned as redeemed points (implicit loyalty), from the response's {@code
+ * AdditionalResponse}. nexo has no field for points spent inside a payment, so the terminal reports
+ * them under this key of its usual URL-encoded {@code key=value&key=value} string; the response's
+ * amount still includes them. A response without the key is all card, as before terminals sent it.
  */
-public final class BiltRewards {
+public final class PointRedemptionAmount {
 
-  private static final Logger LOGGER = Logger.getLogger(BiltRewards.class.getName());
+  private static final Logger LOGGER = Logger.getLogger(PointRedemptionAmount.class.getName());
 
   /** The {@code AdditionalResponse} key. */
-  public static final String KEY = "biltRewardsAmount";
+  public static final String KEY = "pointRedemptionAmount";
 
-  private BiltRewards() {}
+  private PointRedemptionAmount() {}
 
   /**
-   * The rewards part of {@code amount}, or {@code null} when the response reports none. The
-   * terminal sends the key only when rewards paid part of the response's amount, so a value that is
-   * not a whole-cent decimal above zero and at most {@code amount} is outside the contract: it is
+   * The points part of {@code amount}, or {@code null} when the response reports none. The terminal
+   * sends the key only when points paid part of the response's amount, so a value that is not a
+   * whole-cent decimal above zero and at most {@code amount} is outside the contract: it is
    * ignored, so the movement counts as card money as before the key, and {@code warn} is told why.
-   * A zero is read as no rewards spent, which it says either way.
+   * A zero is read as no points spent, which it says either way.
    *
-   * @param amount what the response moved, rewards included, or {@code null} when unknown
+   * @param amount what the response moved, points included, or {@code null} when unknown
    */
   public static BigDecimal parse(Response response, BigDecimal amount, Consumer<String> warn) {
     String raw =
@@ -47,25 +47,25 @@ public final class BiltRewards {
     if (raw == null) {
       return null;
     }
-    BigDecimal rewards;
+    BigDecimal points;
     try {
-      rewards = new BigDecimal(raw.trim());
+      points = new BigDecimal(raw.trim());
     } catch (NumberFormatException e) {
       return ignore(raw, "it is not a decimal amount", warn);
     }
-    if (rewards.signum() < 0) {
+    if (points.signum() < 0) {
       return ignore(raw, "it is negative", warn);
     }
-    if (rewards.signum() == 0) {
-      return ignore(raw, "the key is sent only when rewards paid part of the amount", warn);
+    if (points.signum() == 0) {
+      return ignore(raw, "the key is sent only when points paid part of the amount", warn);
     }
-    if (rewards.stripTrailingZeros().scale() > 2) {
+    if (points.stripTrailingZeros().scale() > 2) {
       return ignore(raw, "it is not in whole cents", warn);
     }
-    if (amount != null && rewards.compareTo(amount) > 0) {
+    if (amount != null && points.compareTo(amount) > 0) {
       return ignore(raw, "it is more than the response's amount " + amount, warn);
     }
-    return rewards.setScale(2);
+    return points.setScale(2);
   }
 
   /**

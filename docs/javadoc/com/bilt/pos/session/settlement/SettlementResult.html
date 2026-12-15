@@ -104,11 +104,13 @@ loadScripts(document, 'script');</script>
  response lacks a value, they keep the stored value payment's, and a gift-card-only sale reports
  its stored value payment there.
 
- <p>Bilt rewards the terminal spent inside a payment (implicit loyalty, reported as <code>
- biltRewardsAmount</code>) are not card money. A payment the rewards paid in full is in <a href="#getBiltRewardsPayments()"><code>getBiltRewardsPayments()</code></a>, never in <a href="#getCardPayments()"><code>getCardPayments()</code></a>; the rewards part of a card
- payment is its <a href="../payment/CardPaymentResult.html#getBiltRewardsAmount()"><code>CardPaymentResult.getBiltRewardsAmount()</code></a>. <a href="#getBiltRewardsAmount()"><code>getBiltRewardsAmount()</code></a>
- totals both, and <a href="#getCardAmountCharged()"><code>getCardAmountCharged()</code></a> leaves them out. A sale with no card payment
- reports its first rewards payment in the single-payment getters, as a gift-card-only sale does.
+ <p>Point redemptions are not card money. <a href="#getPointRedemptions()"><code>getPointRedemptions()</code></a> lists the sale's
+ redemptions of both kinds: the explicit loyalty redemption, and points the terminal spent as a
+ payment of their own (implicit loyalty, reported as <code>pointRedemptionAmount</code>), which are
+ never in <a href="#getCardPayments()"><code>getCardPayments()</code></a>. Points the terminal spent inside a card payment are that
+ payment's <a href="../payment/CardPaymentResult.html#getPointRedemptionAmount()"><code>CardPaymentResult.getPointRedemptionAmount()</code></a>. <a href="#getPointRedemptionAmount()"><code>getPointRedemptionAmount()</code></a> totals them all, and <a href="#getCardAmountCharged()"><code>getCardAmountCharged()</code></a> leaves them
+ out. A sale with no card payment reports its first points payment in the single-payment getters,
+ as a gift-card-only sale does.
 
  <p>The loyalty award is best-effort (the terminal stores-and-forwards when the loyalty host is
  down): a failed award does not fail the checkout but is reported in <a href="#getWarnings()"><code>getWarnings()</code></a>.</div>
@@ -159,8 +161,8 @@ loadScripts(document, 'script');</script>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getAuthorizedAmount()" class="member-name-link">getAuthorizedAmount</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Total authorized by terminal-managed stored-value and card tenders, Bilt rewards spent inside a
- payment included (<a href="#getBiltRewardsAmount()"><code>getBiltRewardsAmount()</code></a>).</div>
+<div class="block">Total authorized by terminal-managed stored-value and card tenders, points the terminal spent
+ inside the payments included.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getAwardPoiTransactionId()" class="member-name-link">getAwardPoiTransactionId</a>()</code></div>
@@ -171,81 +173,87 @@ loadScripts(document, 'script');</script>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getAwardPoiTransactionTimestamp()" class="member-name-link">getAwardPoiTransactionTimestamp</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getBiltRewardsAmount()" class="member-name-link">getBiltRewardsAmount</a>()</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getCardAmountCharged()" class="member-name-link">getCardAmountCharged</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Value of the Bilt rewards the terminal spent in this settlement's payments: every <a href="#getBiltRewardsPayments()"><code>getBiltRewardsPayments()</code></a> payment plus the rewards part of every card payment (<a href="../payment/CardPaymentResult.html#getBiltRewardsAmount()"><code>CardPaymentResult.getBiltRewardsAmount()</code></a>); zero when none.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../payment/BiltRewardsPaymentResult.html" title="class in com.bilt.pos.session.payment">BiltRewardsPaymentResult</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getBiltRewardsPayments()" class="member-name-link">getBiltRewardsPayments</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Every payment the terminal paid entirely with Bilt rewards, in the order they were made; empty
- when none.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getBiltRewardsRefundedAmount()" class="member-name-link">getBiltRewardsRefundedAmount</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Total of Bilt rewards returned during this settlement: the <a href="RefundAllocation.html#biltRewards(java.math.BigDecimal,java.lang.String,java.time.Instant)"><code>RefundAllocation.biltRewards(java.math.BigDecimal, String, Instant)</code></a> allocations, and the
- rewards part a card refund reported returning.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getCardAmountCharged()" class="member-name-link">getCardAmountCharged</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Amount charged to payment cards, the sum of each card payment's <a href="../payment/CardPaymentResult.html#getCardAmount()"><code>CardPaymentResult.getCardAmount()</code></a>; zero if fully covered otherwise.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../payment/CardPaymentResult.html" title="class in com.bilt.pos.session.payment">CardPaymentResult</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getCardPayments()" class="member-name-link">getCardPayments</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../payment/CardPaymentResult.html" title="class in com.bilt.pos.session.payment">CardPaymentResult</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getCardPayments()" class="member-name-link">getCardPayments</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Every card payment this settlement made and kept, in the order they were made; empty when no
  card was charged.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getCardRefundedAmount()" class="member-name-link">getCardRefundedAmount</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getCardRefundedAmount()" class="member-name-link">getCardRefundedAmount</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Total returned to payment cards during this settlement.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../Receipt.html" title="class in com.bilt.pos.session">Receipt</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getCustomerReceipt()" class="member-name-link">getCustomerReceipt</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../Receipt.html" title="class in com.bilt.pos.session">Receipt</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getCustomerReceipt()" class="member-name-link">getCustomerReceipt</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Customer receipt of the first card payment; see <a href="#getCardPayments()"><code>getCardPayments()</code></a> for every one.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../payment/EarnedReward.html" title="class in com.bilt.pos.session.payment">EarnedReward</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getEarnedRewards()" class="member-name-link">getEarnedRewards</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getExternalPaymentAmount()" class="member-name-link">getExternalPaymentAmount</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../payment/EarnedReward.html" title="class in com.bilt.pos.session.payment">EarnedReward</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getEarnedRewards()" class="member-name-link">getEarnedRewards</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getExternalPaymentAmount()" class="member-name-link">getExternalPaymentAmount</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Amount collected through register-managed tenders such as cash.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getExternalRefundedAmount()" class="member-name-link">getExternalRefundedAmount</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getExternalRefundedAmount()" class="member-name-link">getExternalRefundedAmount</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Total refunded or restored outside the terminal during this settlement.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../basket/Basket.html" title="class in com.bilt.pos.session.basket">Basket</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getFinalBasket()" class="member-name-link">getFinalBasket</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../basket/Basket.html" title="class in com.bilt.pos.session.basket">Basket</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getFinalBasket()" class="member-name-link">getFinalBasket</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Basket with settlement breakdown totals populated.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getLoyaltyRefundedAmount()" class="member-name-link">getLoyaltyRefundedAmount</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Monetary value restored by loyalty refund movements.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../Receipt.html" title="class in com.bilt.pos.session">Receipt</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getMerchantReceipt()" class="member-name-link">getMerchantReceipt</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getLoyaltyRefundedAmount()" class="member-name-link">getLoyaltyRefundedAmount</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Monetary value restored by loyalty refund movements: point redemption refunds of both kinds
+ (<a href="#getPointRedemptionRefundedAmount()"><code>getPointRedemptionRefundedAmount()</code></a>, the points part of card refunds included) and
+ rebate refunds.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../Receipt.html" title="class in com.bilt.pos.session">Receipt</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getMerchantReceipt()" class="member-name-link">getMerchantReceipt</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Merchant receipt of the first card payment; see <a href="#getCardPayments()"><code>getCardPayments()</code></a> for every one.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="SettlementMovement.html" title="class in com.bilt.pos.session.settlement">SettlementMovement</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getMovements()" class="member-name-link">getMovements</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="SettlementMovement.html" title="class in com.bilt.pos.session.settlement">SettlementMovement</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getMovements()" class="member-name-link">getMovements</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Every externally visible money/loyalty movement that remained committed when this settlement
  completed successfully.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getPaymentBrand()" class="member-name-link">getPaymentBrand</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getPaymentBrand()" class="member-name-link">getPaymentBrand</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Brand of the first card payment; see <a href="#getCardPayments()"><code>getCardPayments()</code></a> for every one.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getPointRedemptionAmount()" class="member-name-link">getPointRedemptionAmount</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Money value of every point redemption in this settlement: the explicit loyalty redemption
+ (<a href="#getPointsMonetaryValue()"><code>getPointsMonetaryValue()</code></a>), the points the terminal spent as payments of their own,
+ and the points part of every card payment (<a href="../payment/CardPaymentResult.html#getPointRedemptionAmount()"><code>CardPaymentResult.getPointRedemptionAmount()</code></a>); zero when none.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getPointRedemptionRefundedAmount()" class="member-name-link">getPointRedemptionRefundedAmount</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Total of points returned during this settlement: every <a href="RefundAllocation.html#pointRedemption(java.math.BigDecimal,com.bilt.pos.session.settlement.PointRedemptionRecord)"><code>RefundAllocation.pointRedemption(java.math.BigDecimal, PointRedemptionRecord)</code></a> allocation, of
+ either kind, and the points part a card refund reported returning.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="PointRedemption.html" title="class in com.bilt.pos.session.settlement">PointRedemption</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getPointRedemptions()" class="member-name-link">getPointRedemptions</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Every point redemption this settlement made and kept, of both kinds: the explicit loyalty
+ redemption first (<a href="PointRedemptionSource.html#LOYALTY"><code>PointRedemptionSource.LOYALTY</code></a>), then the points the terminal spent as
+ payments of their own (<a href="PointRedemptionSource.html#PAYMENT"><code>PointRedemptionSource.PAYMENT</code></a>), in the order they were made;
+ empty when none.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getPointsBalance()" class="member-name-link">getPointsBalance</a>()</code></div>
@@ -400,8 +408,9 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="getAuthorizedAmount()">
 <h3>getAuthorizedAmount</h3>
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></span>&nbsp;<span class="element-name">getAuthorizedAmount</span>()</div>
-<div class="block">Total authorized by terminal-managed stored-value and card tenders, Bilt rewards spent inside a
- payment included (<a href="#getBiltRewardsAmount()"><code>getBiltRewardsAmount()</code></a>).</div>
+<div class="block">Total authorized by terminal-managed stored-value and card tenders, points the terminal spent
+ inside the payments included. The explicit loyalty redemption is not authorized by a payment
+ and is not part of it.</div>
 </section>
 </li>
 <li>
@@ -436,8 +445,8 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="getCardAmountCharged()">
 <h3>getCardAmountCharged</h3>
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></span>&nbsp;<span class="element-name">getCardAmountCharged</span>()</div>
-<div class="block">Amount charged to payment cards, the sum of each card payment's <a href="../payment/CardPaymentResult.html#getCardAmount()"><code>CardPaymentResult.getCardAmount()</code></a>; zero if fully covered otherwise. Bilt rewards are not part
- of it, even when they paid part of a card payment: see <a href="#getBiltRewardsAmount()"><code>getBiltRewardsAmount()</code></a>.</div>
+<div class="block">Amount charged to payment cards, the sum of each card payment's <a href="../payment/CardPaymentResult.html#getCardAmount()"><code>CardPaymentResult.getCardAmount()</code></a>; zero if fully covered otherwise. Points are not part of it,
+ even when the terminal spent them inside a card payment: see <a href="#getPointRedemptionAmount()"><code>getPointRedemptionAmount()</code></a>.</div>
 </section>
 </li>
 <li>
@@ -449,18 +458,23 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="getBiltRewardsAmount()">
-<h3>getBiltRewardsAmount</h3>
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></span>&nbsp;<span class="element-name">getBiltRewardsAmount</span>()</div>
-<div class="block">Value of the Bilt rewards the terminal spent in this settlement's payments: every <a href="#getBiltRewardsPayments()"><code>getBiltRewardsPayments()</code></a> payment plus the rewards part of every card payment (<a href="../payment/CardPaymentResult.html#getBiltRewardsAmount()"><code>CardPaymentResult.getBiltRewardsAmount()</code></a>); zero when none.</div>
+<section class="detail" id="getPointRedemptionAmount()">
+<h3>getPointRedemptionAmount</h3>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></span>&nbsp;<span class="element-name">getPointRedemptionAmount</span>()</div>
+<div class="block">Money value of every point redemption in this settlement: the explicit loyalty redemption
+ (<a href="#getPointsMonetaryValue()"><code>getPointsMonetaryValue()</code></a>), the points the terminal spent as payments of their own,
+ and the points part of every card payment (<a href="../payment/CardPaymentResult.html#getPointRedemptionAmount()"><code>CardPaymentResult.getPointRedemptionAmount()</code></a>); zero when none.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="getBiltRewardsPayments()">
-<h3>getBiltRewardsPayments</h3>
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../payment/BiltRewardsPaymentResult.html" title="class in com.bilt.pos.session.payment">BiltRewardsPaymentResult</a>&gt;</span>&nbsp;<span class="element-name">getBiltRewardsPayments</span>()</div>
-<div class="block">Every payment the terminal paid entirely with Bilt rewards, in the order they were made; empty
- when none. These are not card payments, so <a href="#getCardPayments()"><code>getCardPayments()</code></a> leaves them out.</div>
+<section class="detail" id="getPointRedemptions()">
+<h3>getPointRedemptions</h3>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="PointRedemption.html" title="class in com.bilt.pos.session.settlement">PointRedemption</a>&gt;</span>&nbsp;<span class="element-name">getPointRedemptions</span>()</div>
+<div class="block">Every point redemption this settlement made and kept, of both kinds: the explicit loyalty
+ redemption first (<a href="PointRedemptionSource.html#LOYALTY"><code>PointRedemptionSource.LOYALTY</code></a>), then the points the terminal spent as
+ payments of their own (<a href="PointRedemptionSource.html#PAYMENT"><code>PointRedemptionSource.PAYMENT</code></a>), in the order they were made;
+ empty when none. None of them is a card payment. Points spent inside a card payment are that
+ payment's, not a redemption of their own.</div>
 </section>
 </li>
 <li>
@@ -630,16 +644,16 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="getCardRefundedAmount()">
 <h3>getCardRefundedAmount</h3>
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></span>&nbsp;<span class="element-name">getCardRefundedAmount</span>()</div>
-<div class="block">Total returned to payment cards during this settlement. Bilt rewards a refund returned are not
- part of it: see <a href="#getBiltRewardsRefundedAmount()"><code>getBiltRewardsRefundedAmount()</code></a>.</div>
+<div class="block">Total returned to payment cards during this settlement. Points a card refund returned are not
+ part of it: see <a href="#getPointRedemptionRefundedAmount()"><code>getPointRedemptionRefundedAmount()</code></a>.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="getBiltRewardsRefundedAmount()">
-<h3>getBiltRewardsRefundedAmount</h3>
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></span>&nbsp;<span class="element-name">getBiltRewardsRefundedAmount</span>()</div>
-<div class="block">Total of Bilt rewards returned during this settlement: the <a href="RefundAllocation.html#biltRewards(java.math.BigDecimal,java.lang.String,java.time.Instant)"><code>RefundAllocation.biltRewards(java.math.BigDecimal, String, Instant)</code></a> allocations, and the
- rewards part a card refund reported returning.</div>
+<section class="detail" id="getPointRedemptionRefundedAmount()">
+<h3>getPointRedemptionRefundedAmount</h3>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></span>&nbsp;<span class="element-name">getPointRedemptionRefundedAmount</span>()</div>
+<div class="block">Total of points returned during this settlement: every <a href="RefundAllocation.html#pointRedemption(java.math.BigDecimal,com.bilt.pos.session.settlement.PointRedemptionRecord)"><code>RefundAllocation.pointRedemption(java.math.BigDecimal, PointRedemptionRecord)</code></a> allocation, of
+ either kind, and the points part a card refund reported returning. <a href="#getLoyaltyRefundedAmount()"><code>getLoyaltyRefundedAmount()</code></a> includes it.</div>
 </section>
 </li>
 <li>
@@ -660,7 +674,9 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="getLoyaltyRefundedAmount()">
 <h3>getLoyaltyRefundedAmount</h3>
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/math/BigDecimal.html" title="class or interface in java.math" class="external-link">BigDecimal</a></span>&nbsp;<span class="element-name">getLoyaltyRefundedAmount</span>()</div>
-<div class="block">Monetary value restored by loyalty refund movements.</div>
+<div class="block">Monetary value restored by loyalty refund movements: point redemption refunds of both kinds
+ (<a href="#getPointRedemptionRefundedAmount()"><code>getPointRedemptionRefundedAmount()</code></a>, the points part of card refunds included) and
+ rebate refunds.</div>
 </section>
 </li>
 <li>

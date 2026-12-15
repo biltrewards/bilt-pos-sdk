@@ -48,7 +48,6 @@ import com.bilt.pos.session.SettlementFlow;
 import com.bilt.pos.session.basket.Basket;
 import com.bilt.pos.session.basket.BasketLineItem;
 import com.bilt.pos.session.identity.IdentifyResult;
-import com.bilt.pos.session.payment.BiltRewardsPaymentResult;
 import com.bilt.pos.session.payment.CardPaymentResult;
 import com.bilt.pos.session.payment.EarnedReward;
 import com.bilt.pos.session.payment.GiftCardPaymentResult;
@@ -61,6 +60,8 @@ import com.bilt.pos.session.settlement.CommittedStep;
 import com.bilt.pos.session.settlement.ExternalPayment;
 import com.bilt.pos.session.settlement.PartialApprovalDecision;
 import com.bilt.pos.session.settlement.PartialCardApproval;
+import com.bilt.pos.session.settlement.PointRedemption;
+import com.bilt.pos.session.settlement.PointRedemptionSource;
 import com.bilt.pos.session.settlement.SettlementContext;
 import com.bilt.pos.session.settlement.SettlementFailure;
 import com.bilt.pos.session.settlement.SettlementLoyalty;
@@ -371,32 +372,33 @@ public final class PaymentOrchestrator {
       return payment.getAmount().compareTo(requested) < 0;
     }
 
-    /** Whether Bilt rewards paid all of it: a rewards payment, not a card payment. */
-    boolean biltRewardsOnly() {
-      return isBiltRewardsOnly(payment);
+    /** Whether points paid all of it: a point redemption, not a card payment. */
+    boolean pointRedemptionOnly() {
+      return isPointRedemptionOnly(payment);
     }
   }
 
-  /** Whether Bilt rewards paid all of {@code payment}, so no card was in it. */
-  private static boolean isBiltRewardsOnly(CardPaymentResult payment) {
-    return payment.getBiltRewardsAmount().signum() > 0
-        && payment.getBiltRewardsAmount().compareTo(payment.getAmount()) == 0;
+  /** Whether points paid all of {@code payment}, so no card was in it. */
+  private static boolean isPointRedemptionOnly(CardPaymentResult payment) {
+    return payment.getPointRedemptionAmount().signum() > 0
+        && payment.getPointRedemptionAmount().compareTo(payment.getAmount()) == 0;
   }
 
   /** The payments a card phase made that had a card in them, in order. */
   private static List<CardPaymentResult> withCard(List<CardPaymentResult> payments) {
     List<CardPaymentResult> cards = new ArrayList<>();
     for (CardPaymentResult payment : payments) {
-      if (!isBiltRewardsOnly(payment)) {
+      if (!isPointRedemptionOnly(payment)) {
         cards.add(payment);
       }
     }
     return cards;
   }
 
-  /** A payment Bilt rewards paid in full, as the rewards payment it is. */
-  private static BiltRewardsPaymentResult biltRewardsPayment(CardPaymentResult payment) {
-    return BiltRewardsPaymentResult.builder()
+  /** A payment points paid in full, as the point redemption it is. */
+  private static PointRedemption pointRedemption(CardPaymentResult payment) {
+    return PointRedemption.builder()
+        .source(PointRedemptionSource.PAYMENT)
         .amount(payment.getAmount())
         .poiTransactionId(payment.getPoiTransactionId())
         .poiTransactionTimestamp(payment.getPoiTransactionTimestamp())
@@ -698,8 +700,8 @@ public final class PaymentOrchestrator {
         // a cashback sale, which cardStep fails as DECLINED with no follow-up, so cardDue never
         // keeps a cashback amount the next card would carry again.
         if (charge.partial() && !partialHandler) {
-          // cardStep let it through only while the automatic limit allows another request; a Bilt
-          // rewards partial (the terminal's points leg) is a request to the terminal and counts too
+          // cardStep let it through only while the automatic limit allows another request; a
+          // points partial (the terminal's points leg) is a request to the terminal and counts too
           automaticFollowUps++;
           plan.insert(charge.requested.subtract(approved));
         } else if (charge.partial()) {
@@ -722,22 +724,22 @@ public final class PaymentOrchestrator {
         }
       }
     }
-    // every payment the card phase made: a payment Bilt rewards paid in full is reported as a
-    // rewards payment, and the rewards part of a card payment counts as rewards, not card money
-    BigDecimal biltRewards = BigDecimal.ZERO;
-    List<BiltRewardsPaymentResult> biltRewardsPayments = new ArrayList<>();
+    // every payment the card phase made: a payment points paid in full is reported as a point
+    // redemption, and the points part of a card payment counts as points, not card money
+    BigDecimal pointRedemption = BigDecimal.ZERO;
+    List<PointRedemption> paymentRedemptions = new ArrayList<>();
     for (CardPaymentResult cardPayment : cardPayments) {
       cardCharged = cardCharged.add(cardPayment.getCardAmount());
-      biltRewards = biltRewards.add(cardPayment.getBiltRewardsAmount());
-      if (isBiltRewardsOnly(cardPayment)) {
-        biltRewardsPayments.add(biltRewardsPayment(cardPayment));
+      pointRedemption = pointRedemption.add(cardPayment.getPointRedemptionAmount());
+      if (isPointRedemptionOnly(cardPayment)) {
+        paymentRedemptions.add(pointRedemption(cardPayment));
       }
     }
     List<CardPaymentResult> cardsOnly = withCard(cardPayments);
     if (!cardsOnly.isEmpty()) {
       copyFirstCardPayment(cardsOnly.get(0), result);
     } else if (!cardPayments.isEmpty()) {
-      // a sale with no card in it reports its first rewards payment, as a gift-card-only sale
+      // a sale with no card in it reports its first points payment, as a gift-card-only sale
       // reports its stored value payment
       copyFirstCardPayment(cardPayments.get(0), result);
     }
@@ -747,7 +749,7 @@ public final class PaymentOrchestrator {
     if (chargeDue && loyalty && !options.disableAward) {
       Basket awardBasket = workingBasket;
       BigDecimal awardTotal =
-          storedValueCharged.add(cardCharged).add(biltRewards).add(externalPaid);
+          storedValueCharged.add(cardCharged).add(pointRedemption).add(externalPaid);
       runStep(
           request,
           committed,
@@ -777,7 +779,7 @@ public final class PaymentOrchestrator {
                 pointsValue,
                 storedValueCharged,
                 cardCharged,
-                biltRewards,
+                pointRedemption,
                 externalPaid,
                 options.cashback)
             : workingBasket;
@@ -791,14 +793,31 @@ public final class PaymentOrchestrator {
     // result separately, so this builder owns only the charge-side suffix.
     List<SettlementMovement> chargeSideMovements =
         movements.subList(request.priorMovements.size(), movements.size());
+    // the explicit redemption that stayed committed comes first: it ran before the payments
+    List<PointRedemption> pointRedemptions = new ArrayList<>();
+    for (SettlementMovement movement : chargeSideMovements) {
+      if (movement.getStep() == SettlementStep.POINT_REDEMPTION
+          && movement.getAmount() != null
+          && movement.getAmount().signum() > 0) {
+        pointRedemptions.add(
+            PointRedemption.builder()
+                .source(PointRedemptionSource.LOYALTY)
+                .amount(movement.getAmount())
+                .points(movement.getPoints())
+                .poiTransactionId(movement.getPoiTransactionId())
+                .poiTransactionTimestamp(movement.getPoiTransactionTimestamp())
+                .build());
+      }
+    }
+    pointRedemptions.addAll(paymentRedemptions);
     return result
         .finalBasket(finalBasket)
-        .authorizedAmount(storedValueCharged.add(cardCharged).add(biltRewards))
+        .authorizedAmount(storedValueCharged.add(cardCharged).add(pointRedemption))
         .storedValueAmountUsed(storedValueCharged)
         .cardAmountCharged(cardCharged)
         .cardPayments(cardsOnly)
-        .biltRewardsAmount(biltRewards)
-        .biltRewardsPayments(biltRewardsPayments)
+        .pointRedemptionAmount(pointRedemption.add(pointsValue))
+        .pointRedemptions(pointRedemptions)
         .externalPaymentAmount(externalPaid)
         .storedValueLoadedAmount(storedValueLoaded)
         .redeemedRebates(redeemedRebates)
@@ -1344,9 +1363,8 @@ public final class PaymentOrchestrator {
             .requested(charge.requested)
             .amountDue(cardDue)
             .cardPayments(withCard(cardPayments))
-            .biltRewardsAmount(charge.payment.getBiltRewardsAmount())
-            .biltRewardsPayment(
-                charge.biltRewardsOnly() ? biltRewardsPayment(charge.payment) : null)
+            .pointRedemptionAmount(charge.payment.getPointRedemptionAmount())
+            .pointRedemption(charge.pointRedemptionOnly() ? pointRedemption(charge.payment) : null)
             .movement(charge.movement)
             .build();
     PartialApprovalDecision decision;
@@ -1912,8 +1930,9 @@ public final class PaymentOrchestrator {
         body.getPaymentResult() != null && body.getPaymentResult().getAmountsResp() != null
             ? Wire.money(body.getPaymentResult().getAmountsResp().getAuthorizedAmount())
             : grossTotal;
-    // the part of the authorization the terminal paid with Bilt rewards, live or recovered
-    BigDecimal biltRewards = BiltRewards.parse(body.getResponse(), charged, result::warning);
+    // the part of the authorization the terminal paid with points, live or recovered
+    BigDecimal pointRedemption =
+        PointRedemptionAmount.parse(body.getResponse(), charged, result::warning);
 
     // Commit before validating so recovery sees the partial movement.
     // Retry and abort can reverse it; abandon deliberately leaves it standing.
@@ -1933,8 +1952,8 @@ public final class PaymentOrchestrator {
             null,
             null,
             null);
-    if (biltRewards != null) {
-      cardMovement = cardMovement.toBuilder().biltRewardsAmount(biltRewards).build();
+    if (pointRedemption != null) {
+      cardMovement = cardMovement.toBuilder().pointRedemptionAmount(pointRedemption).build();
     }
     publishCommitted(request, committed, movements, cardMovement);
 
@@ -1954,7 +1973,7 @@ public final class PaymentOrchestrator {
     }
 
     return new CardCharge(
-        cardPayment(body, charged, charged.compareTo(grossTotal) < 0, biltRewards),
+        cardPayment(body, charged, charged.compareTo(grossTotal) < 0, pointRedemption),
         grossTotal,
         saleTransaction,
         cardMovement);
@@ -1962,12 +1981,15 @@ public final class PaymentOrchestrator {
 
   /** One card payment's amount, references, acquirer data, and receipts. */
   private static CardPaymentResult cardPayment(
-      PaymentResponse body, BigDecimal charged, boolean partialApproval, BigDecimal biltRewards) {
+      PaymentResponse body,
+      BigDecimal charged,
+      boolean partialApproval,
+      BigDecimal pointRedemption) {
     CardPaymentResult.Builder payment =
         CardPaymentResult.builder()
             .amount(charged)
             .partialApproval(partialApproval)
-            .biltRewardsAmount(biltRewards)
+            .pointRedemptionAmount(pointRedemption)
             .customerReceipt(ReceiptMapper.customerReceipt(body.getPaymentReceipt()))
             .merchantReceipt(ReceiptMapper.merchantReceipt(body.getPaymentReceipt()));
     PaymentResult paymentResult = body.getPaymentResult();
@@ -2568,7 +2590,7 @@ public final class PaymentOrchestrator {
             .poiTransactionTimestamp(reversal.poiTransactionTimestamp)
             .memberId(reversed.getMemberId())
             .points(reversed.getPoints())
-            .biltRewardsAmount(reversed.getBiltRewardsAmount())
+            .pointRedemptionAmount(reversed.getPointRedemptionAmount())
             .reversedMovement(reversed)
             .build();
     try {
@@ -2798,7 +2820,7 @@ public final class PaymentOrchestrator {
       BigDecimal pointsValue,
       BigDecimal storedValue,
       BigDecimal cardPayment,
-      BigDecimal biltRewards,
+      BigDecimal pointRedemption,
       BigDecimal externalPayment,
       BigDecimal cashback) {
     // step handlers may recompute tax on discounted amounts, and that
@@ -2808,7 +2830,7 @@ public final class PaymentOrchestrator {
     // points. With no handler adjustments this is exactly the original
     // taxTotal. Cashback rides on the card authorization but is not part
     // of the sale.
-    BigDecimal netCharged = storedValue.add(cardPayment).add(biltRewards).add(externalPayment);
+    BigDecimal netCharged = storedValue.add(cardPayment).add(pointRedemption).add(externalPayment);
     if (cashback != null) {
       netCharged = netCharged.subtract(cashback);
     }
@@ -2827,7 +2849,7 @@ public final class PaymentOrchestrator {
         .pointDiscountTotal(pointsValue)
         .storedValueTotal(storedValue)
         .cardPaymentTotal(cardPayment)
-        .biltRewardsTotal(biltRewards)
+        .pointRedemptionTotal(pointRedemption)
         .externalPaymentTotal(externalPayment)
         .build();
   }
