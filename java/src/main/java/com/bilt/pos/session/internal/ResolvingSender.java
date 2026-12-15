@@ -12,8 +12,12 @@
 package com.bilt.pos.session.internal;
 
 import com.bilt.pos.nexo.model.MessageCategoryType;
+import com.bilt.pos.nexo.model.Response;
+import com.bilt.pos.nexo.model.ResultType;
+import com.bilt.pos.nexo.model.SaleData;
 import com.bilt.pos.nexo.model.SaleToPOIRequest;
 import com.bilt.pos.nexo.model.SaleToPOIResponse;
+import com.bilt.pos.nexo.model.TransactionIdentificationType;
 import com.bilt.pos.session.SessionError;
 import com.bilt.pos.session.SessionErrorCode;
 import com.bilt.pos.session.SessionException;
@@ -62,8 +66,9 @@ public final class ResolvingSender {
 
   /**
    * Sends {@code request} and returns its response, or the terminal's repeated response when its
-   * answer was lost; for the unresolved request, asks {@code TransactionStatus} without sending it.
-   * The terminal reporting it not found throws the original failure, now definitive.
+   * answer was lost or refused as a "Repeated Message" ({@code MessageFormat}, which may hide a
+   * request already processed); for the unresolved request, asks {@code TransactionStatus} without
+   * sending it. The terminal reporting it not found throws the original failure, now definitive.
    *
    * @throws SessionException when the request failed, or its outcome is still unknown
    */
@@ -71,18 +76,26 @@ public final class ResolvingSender {
     String serviceId = request.getMessageHeader().getServiceID();
     if (!serviceId.equals(unresolvedServiceId)) {
       try {
-        return exchange.sendExpectingBody(category, request);
+        SaleToPOIResponse response = exchange.sendExpectingBody(category, request);
+        Response result = result(category, response);
+        if (result == null
+            || result.getResult() != ResultType.FAILURE
+            || !NexoExchange.isMessageFormatRefusal(NexoExchange.toError(category, result))) {
+          return response;
+        }
+        lostAnswer = new SessionException(NexoExchange.toError(category, result));
       } catch (SessionException e) {
         if (!answerLost(e.getError())) {
           throw e;
         }
-        unresolvedServiceId = serviceId;
         lostAnswer = e;
       }
+      unresolvedServiceId = serviceId;
     }
     SaleToPOIResponse recovered;
     try {
-      recovered = exchange.recoverByTransactionStatus(serviceId, category);
+      recovered =
+          exchange.recoverByTransactionStatus(serviceId, category, saleTransaction(request));
     } catch (SessionException statusFailure) {
       throw new SessionException(
           Wire.annotated(
@@ -111,5 +124,44 @@ public final class ResolvingSender {
               lost));
     }
     return recovered;
+  }
+
+  /** The in-body result of a {@code category} response, or {@code null} without one. */
+  private static Response result(MessageCategoryType category, SaleToPOIResponse response) {
+    switch (category) {
+      case PAYMENT:
+        return response.getPaymentResponse() == null
+            ? null
+            : response.getPaymentResponse().getResponse();
+      case LOYALTY:
+        return response.getLoyaltyResponse() == null
+            ? null
+            : response.getLoyaltyResponse().getResponse();
+      case STORED_VALUE:
+        return response.getStoredValueResponse() == null
+            ? null
+            : response.getStoredValueResponse().getResponse();
+      case REVERSAL:
+        return response.getReversalResponse() == null
+            ? null
+            : response.getReversalResponse().getResponse();
+      default:
+        return null;
+    }
+  }
+
+  /** The request's {@code SaleData.SaleTransactionID}, or {@code null} without one. */
+  private static TransactionIdentificationType saleTransaction(SaleToPOIRequest request) {
+    SaleData saleData =
+        request.getPaymentRequest() != null
+            ? request.getPaymentRequest().getSaleData()
+            : request.getLoyaltyRequest() != null
+                ? request.getLoyaltyRequest().getSaleData()
+                : request.getStoredValueRequest() != null
+                    ? request.getStoredValueRequest().getSaleData()
+                    : request.getReversalRequest() != null
+                        ? request.getReversalRequest().getSaleData()
+                        : null;
+    return saleData == null ? null : saleData.getSaleTransactionID();
   }
 }

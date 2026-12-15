@@ -222,6 +222,34 @@ class ReversalStatusRecoveryTest {
   }
 
   @Test
+  void aRefundRefusedAsARepeatedMessageIsRecoveredWithoutASecondRefund() throws Exception {
+    TerminalShopperSession session = session();
+    answer(
+        "{\"PaymentResponse\":{\"Response\":{\"Result\":\"Failure\","
+            + "\"ErrorCondition\":\"MessageFormat\","
+            + "\"AdditionalResponse\":\"Repeated Message: ServiceID - X\"}}}");
+    answerStatus("Payment", REFUND_OK);
+    List<SessionError> errors = new ArrayList<>();
+
+    RefundResult result =
+        session
+            .refundUnlinked(new BigDecimal("15.00"))
+            .onError(
+                (step, error) -> {
+                  errors.add(error);
+                  return ReversalDecision.RETRY;
+                })
+            .get();
+
+    assertEquals("POI-REF-1", result.getPoiTransactionId());
+    assertEquals(List.of(), errors);
+    List<SaleToPOIRequest> requests = drainRequests();
+    assertEquals(2, requests.size(), "no second refund request: " + requests);
+    assertNotNull(requests.get(0).getPaymentRequest());
+    assertStatusOf(requests.get(0), requests.get(1));
+  }
+
+  @Test
   void anUnlinkedRefundNotFoundAbortsUnderTheDefaultPolicyWithoutASecondRefund() throws Exception {
     TerminalShopperSession session = session();
     loseTheAnswer();
