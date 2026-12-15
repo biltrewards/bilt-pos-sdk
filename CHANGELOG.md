@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.1]
+
+### Fixed
+
+- A settlement step the terminal refuses with `Failure`/`MessageFormat` (nexo Rule 5's "Repeated Message" for a ServiceID it has seen) is now an indeterminate failure, recovered by TransactionStatus like a lost answer. Such a refusal comes back when the network recovery re-sends a request after the terminal restarted, so the original may already have been approved; before, the SDK reported a definitive failure, and a register `retry()` sent a new payment.
+- TransactionStatus recovery no longer takes a repeated response that belongs to another sale (`SaleData.SaleTransactionID`) as the step's own: the step stays unresolved, so a reused ServiceID cannot hand the SDK an older transaction's approval.
+- The `MessageReference` of a TransactionStatus or Abort request now carries the `POIID`.
+
 ## [0.56.0]
 
 ### Changed

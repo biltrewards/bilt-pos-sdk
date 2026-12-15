@@ -994,7 +994,7 @@ public final class PaymentOrchestrator {
         try {
           recovered =
               exchange.recoverByTransactionStatus(
-                  originalFailure.serviceId, originalFailure.category);
+                  originalFailure.serviceId, originalFailure.category, saleTransaction);
         } catch (SessionException statusFailure) {
           if (request.abortRequested.getAsBoolean()
               && statusFailure.getError().getCode() == SessionErrorCode.ABORTED) {
@@ -1805,7 +1805,8 @@ public final class PaymentOrchestrator {
           MessageCategoryType.STORED_VALUE,
           wireRequest,
           e.getError(),
-          responseReceived);
+          responseReceived,
+          recoveredResponse != null);
     }
     BigDecimal actualAmount = loaded.getAmount() == null ? amount : loaded.getAmount();
     Rollback rollback =
@@ -2236,7 +2237,12 @@ public final class PaymentOrchestrator {
       return body;
     } catch (SessionException e) {
       throw wireFailure(
-          step, MessageCategoryType.LOYALTY, wireRequest, e.getError(), responseReceived);
+          step,
+          MessageCategoryType.LOYALTY,
+          wireRequest,
+          e.getError(),
+          responseReceived,
+          recoveredResponse != null);
     }
   }
 
@@ -2261,7 +2267,12 @@ public final class PaymentOrchestrator {
       }
     } catch (SessionException e) {
       throw wireFailure(
-          step, MessageCategoryType.PAYMENT, wireRequest, e.getError(), responseReceived);
+          step,
+          MessageCategoryType.PAYMENT,
+          wireRequest,
+          e.getError(),
+          responseReceived,
+          recoveredResponse != null);
     }
     try {
       exchange.requireSuccess(MessageCategoryType.PAYMENT, body.getResponse());
@@ -2288,7 +2299,8 @@ public final class PaymentOrchestrator {
                   error.getCause());
         }
       }
-      throw wireFailure(step, MessageCategoryType.PAYMENT, wireRequest, error, true);
+      throw wireFailure(
+          step, MessageCategoryType.PAYMENT, wireRequest, error, true, recoveredResponse != null);
     }
   }
 
@@ -2297,12 +2309,15 @@ public final class PaymentOrchestrator {
       MessageCategoryType category,
       SaleToPOIRequest request,
       SessionError error,
-      boolean responseReceived) {
+      boolean responseReceived,
+      boolean recovered) {
     boolean indeterminate =
-        !responseReceived
-            && (error.getCode() == SessionErrorCode.NETWORK
-                || error.getCode() == SessionErrorCode.TIMEOUT
-                || error.getCode() == SessionErrorCode.TERMINAL_ERROR);
+        (!responseReceived
+                && (error.getCode() == SessionErrorCode.NETWORK
+                    || error.getCode() == SessionErrorCode.TIMEOUT
+                    || error.getCode() == SessionErrorCode.TERMINAL_ERROR))
+            // a live refusal as Repeated Message may hide a request already processed
+            || (!recovered && NexoExchange.isMessageFormatRefusal(error));
     String serviceId =
         request.getMessageHeader() == null ? null : request.getMessageHeader().getServiceID();
     return new StepFailure(

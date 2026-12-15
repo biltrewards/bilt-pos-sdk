@@ -24,8 +24,10 @@ import com.bilt.pos.nexo.model.NexoTerminalAPI;
 import com.bilt.pos.nexo.model.RepeatedResponseMessageBody;
 import com.bilt.pos.nexo.model.Response;
 import com.bilt.pos.nexo.model.ResultType;
+import com.bilt.pos.nexo.model.SaleData;
 import com.bilt.pos.nexo.model.SaleToPOIRequest;
 import com.bilt.pos.nexo.model.SaleToPOIResponse;
+import com.bilt.pos.nexo.model.TransactionIdentificationType;
 import com.bilt.pos.nexo.model.TransactionStatusRequest;
 import com.bilt.pos.nexo.model.TransactionStatusResponse;
 import com.bilt.pos.session.SessionError;
@@ -33,6 +35,7 @@ import com.bilt.pos.session.SessionErrorCode;
 import com.bilt.pos.session.SessionException;
 import java.io.InterruptedIOException;
 import java.net.SocketTimeoutException;
+import java.time.Instant;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -138,6 +141,7 @@ public final class NexoExchange {
                             .messageCategory(current.getCategory())
                             .serviceID(current.getServiceId())
                             .saleID(factory.getSaleId())
+                            .poiid(factory.getPoiId())
                             .build())
                     .build())
             .build();
@@ -201,12 +205,27 @@ public final class NexoExchange {
   }
 
   /**
+   * Whether {@code error} is the terminal refusing a request as malformed ({@code
+   * Failure/MessageFormat}). That is how nexo Rule 5 refuses a ServiceID it has already seen
+   * ("Repeated Message"), for instance when the network recovery re-sends a request after the
+   * terminal restarted, so the original may have been processed: only a TransactionStatus can tell.
+   */
+  public static boolean isMessageFormatRefusal(SessionError error) {
+    return ErrorConditionType.MESSAGE_FORMAT.toValue().equals(error.getNexoErrorCondition());
+  }
+
+  /**
    * Resolves an earlier request by ServiceID. Returns the repeated original response, or {@code
    * null} when the terminal authoritatively reports that it was not found. An in-progress response
-   * is polled for a bounded period; any other status exchange failure remains a SessionException.
+   * is polled for a bounded period; any other status exchange failure remains a SessionException. A
+   * repeated response for another sale than {@code saleTransaction} (its ID or its timestamp, where
+   * both sides carry them) is such a failure too: the ServiceID was reused, and that answer is not
+   * this request's.
    */
   public SaleToPOIResponse recoverByTransactionStatus(
-      String serviceId, MessageCategoryType originalCategory) {
+      String serviceId,
+      MessageCategoryType originalCategory,
+      TransactionIdentificationType saleTransaction) {
     for (int attempt = 1; attempt <= TRANSACTION_STATUS_MAX_ATTEMPTS; attempt++) {
       SaleToPOIResponse response =
           sendExpectingBody(
@@ -258,6 +277,7 @@ public final class NexoExchange {
         throw Wire.missing(
             "TransactionStatusResponse repeated " + originalCategory.toValue() + " response");
       }
+      requireSameSale(serviceId, saleTransaction, repeatedSaleTransaction(repeated));
       return SaleToPOIResponse.builder()
           .loyaltyResponse(repeated.getLoyaltyResponse())
           .paymentResponse(repeated.getPaymentResponse())
@@ -266,6 +286,51 @@ public final class NexoExchange {
           .build();
     }
     throw new AssertionError("unreachable TransactionStatus recovery state");
+  }
+
+  private static TransactionIdentificationType repeatedSaleTransaction(
+      RepeatedResponseMessageBody repeated) {
+    SaleData saleData =
+        repeated.getPaymentResponse() != null
+            ? repeated.getPaymentResponse().getSaleData()
+            : repeated.getLoyaltyResponse() != null
+                ? repeated.getLoyaltyResponse().getSaleData()
+                : repeated.getStoredValueResponse() != null
+                    ? repeated.getStoredValueResponse().getSaleData()
+                    : null;
+    return saleData == null ? null : saleData.getSaleTransactionID();
+  }
+
+  private static void requireSameSale(
+      String serviceId,
+      TransactionIdentificationType expected,
+      TransactionIdentificationType repeated) {
+    if (expected == null || repeated == null) {
+      return;
+    }
+    boolean otherId =
+        expected.getTransactionID() != null
+            && repeated.getTransactionID() != null
+            && !expected.getTransactionID().equals(repeated.getTransactionID());
+    Instant expectedAt = Wire.instant(expected.getTimeStamp());
+    Instant repeatedAt = Wire.instant(repeated.getTimeStamp());
+    boolean otherTime = expectedAt != null && repeatedAt != null && !expectedAt.equals(repeatedAt);
+    if (otherId || otherTime) {
+      throw new SessionException(
+          new SessionError(
+              SessionErrorCode.TERMINAL_ERROR,
+              "TransactionStatus for "
+                  + serviceId
+                  + " repeated the answer of sale "
+                  + describe(repeated)
+                  + ", not "
+                  + describe(expected)
+                  + ": the ServiceID was used before, so the outcome is unknown"));
+    }
+  }
+
+  private static String describe(TransactionIdentificationType sale) {
+    return sale.getTransactionID() + " at " + sale.getTimeStamp();
   }
 
   private SaleToPOIRequest transactionStatusRequest(
@@ -280,6 +345,7 @@ public final class NexoExchange {
                         .messageCategory(originalCategory)
                         .serviceID(serviceId)
                         .saleID(factory.getSaleId())
+                        .poiid(factory.getPoiId())
                         .build())
                 .build())
         .build();

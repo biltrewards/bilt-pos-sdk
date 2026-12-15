@@ -116,6 +116,49 @@ class TerminalShopperSessionStoredValuePurchaseTest {
   }
 
   @Test
+  void activationRefusedAsRepeatedMessageIsRecoveredByTransactionStatus() throws Exception {
+    session.basket().addItem(giftCard("gift-card-1", "Gift card", new BigDecimal("25.00")));
+    server.enqueue(
+        new MockResponse()
+            .setBody(
+                "{\"SaleToPOIResponse\":{\"StoredValueResponse\":{\"Response\":{"
+                    + "\"Result\":\"Failure\",\"ErrorCondition\":\"MessageFormat\","
+                    + "\"AdditionalResponse\":\"Repeated Message: ServiceID - X\"}}}}"));
+    String activated = storedValueOk("Activate", "POI-LOAD-1", 25.00, 25.00);
+    server.enqueue(
+        new MockResponse()
+            .setBody(
+                "{\"SaleToPOIResponse\":{\"TransactionStatusResponse\":{"
+                    + "\"Response\":{\"Result\":\"Success\"},"
+                    + "\"RepeatedMessageResponse\":{"
+                    + "\"MessageHeader\":{\"MessageCategory\":\"StoredValue\"},"
+                    + "\"RepeatedResponseMessageBody\":{"
+                    + activated.substring(
+                        "{\"SaleToPOIResponse\":{".length(), activated.length() - 1)
+                    + "}}}}"));
+    server.enqueue(new MockResponse().setBody(paymentOk("POI-PAY-1", 25.00)));
+
+    SettlementResult result =
+        session
+            .settle(
+                SettlementOptions.builder()
+                    .addFulfillment(
+                        StoredValueLoad.activate("gift-card-1", StoredValueCard.scanned("GC-1")))
+                    .build())
+            .onError(failure -> SettlementRecovery.retry())
+            .get();
+
+    assertEquals("POI-LOAD-1", result.getStoredValueLoads().get(0).getPoiTransactionId());
+    List<SaleToPOIRequest> requests = drainRequests();
+    assertEquals(3, requests.size(), "the activation must not be sent a second time");
+    assertNotNull(requests.get(0).getStoredValueRequest());
+    assertEquals(
+        requests.get(0).getMessageHeader().getServiceID(),
+        requests.get(1).getTransactionStatusRequest().getMessageReference().getServiceID());
+    assertNotNull(requests.get(2).getPaymentRequest());
+  }
+
+  @Test
   void fullyDiscountedStoredValueLineLoadsItsFaceValueWithoutACharge() throws Exception {
     session
         .basket()
