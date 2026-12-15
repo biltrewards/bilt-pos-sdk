@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.bilt.pos.nexo.client.BiltNexoTerminalClient;
 import com.bilt.pos.nexo.model.LoyaltyHandlingEnum;
+import com.bilt.pos.nexo.model.MessageCategoryType;
+import com.bilt.pos.nexo.model.MessageReference;
 import com.bilt.pos.nexo.model.NexoTerminalAPI;
 import com.bilt.pos.nexo.model.SaleToPOIRequest;
 import com.bilt.pos.nexo.model.TransactionConditions;
@@ -2969,6 +2971,119 @@ class TerminalShopperSessionPaymentTest {
     assertNotNull(requests.get(0).getPaymentRequest());
     assertNotNull(requests.get(1).getTransactionStatusRequest());
     assertNotNull(requests.get(2).getPaymentRequest());
+  }
+
+  private static final String PAYMENT_REPEATED_MESSAGE =
+      "{\"SaleToPOIResponse\":{\"PaymentResponse\":{"
+          + "\"Response\":{\"Result\":\"Failure\",\"ErrorCondition\":\"MessageFormat\","
+          + "\"AdditionalResponse\":\"Repeated Message: ServiceID - X\"}}}}";
+
+  @Test
+  void paymentRefusedAsRepeatedMessageIsRecoveredByTransactionStatus() throws Exception {
+    // e.g. the network recovery re-sent the Payment after the terminal restarted: the terminal
+    // already holds that ServiceID (nexo Rule 5), and the original may have been approved
+    session = start(sessionBuilder());
+    addHundredDollarItem();
+    server.enqueue(new MockResponse().setBody(PAYMENT_REPEATED_MESSAGE));
+    server.enqueue(
+        new MockResponse().setBody(transactionStatusPaymentOk("POI-PAY-ORIGINAL", 100.00)));
+    AtomicInteger errorCalls = new AtomicInteger();
+
+    SettlementResult result =
+        session
+            .settle()
+            .onError(
+                failure -> {
+                  errorCalls.incrementAndGet();
+                  return SettlementRecovery.retry();
+                })
+            .get();
+
+    assertEquals("POI-PAY-ORIGINAL", result.getPoiTransactionId());
+    assertEquals(0, errorCalls.get(), "the recovered original must not be reported as a failure");
+    List<SaleToPOIRequest> requests = drainRequests();
+    assertEquals(2, requests.size(), "a Repeated Message refusal must not lead to a new Payment");
+    assertNotNull(requests.get(0).getPaymentRequest());
+    MessageReference reference =
+        requests.get(1).getTransactionStatusRequest().getMessageReference();
+    assertEquals(requests.get(0).getMessageHeader().getServiceID(), reference.getServiceID());
+    assertEquals(MessageCategoryType.PAYMENT, reference.getMessageCategory());
+    assertEquals("POS-LANE-3", reference.getSaleID());
+    assertEquals("VictaLane-275839164", reference.getPoiid());
+  }
+
+  @Test
+  void repeatedMessageNotFoundIsDefinitiveAndRetriesWithANewServiceId() throws Exception {
+    session = start(sessionBuilder());
+    addHundredDollarItem();
+    server.enqueue(new MockResponse().setBody(PAYMENT_REPEATED_MESSAGE));
+    server.enqueue(new MockResponse().setBody(TRANSACTION_STATUS_NOT_FOUND));
+    server.enqueue(new MockResponse().setBody(paymentOk("POI-PAY-2", 100.00)));
+    AtomicReference<SettlementFailure> reported = new AtomicReference<>();
+
+    SettlementResult result =
+        session
+            .settle()
+            .onError(
+                failure -> {
+                  reported.set(failure);
+                  return SettlementRecovery.retry();
+                })
+            .get();
+
+    assertFalse(reported.get().isIndeterminate());
+    assertEquals("POI-PAY-2", result.getPoiTransactionId());
+    List<SaleToPOIRequest> requests = drainRequests();
+    assertEquals(3, requests.size());
+    assertNotNull(requests.get(1).getTransactionStatusRequest());
+    assertNotEquals(
+        requests.get(0).getMessageHeader().getServiceID(),
+        requests.get(2).getMessageHeader().getServiceID(),
+        "a new Payment must never reuse the refused ServiceID");
+  }
+
+  @Test
+  void repeatedAnswerOfAnotherSaleIsNotTakenAsThisPayment() throws Exception {
+    session = start(sessionBuilder());
+    addHundredDollarItem();
+    server.enqueue(new MockResponse().setBody(PAYMENT_REPEATED_MESSAGE));
+    server.enqueue(
+        new MockResponse()
+            .setBody(
+                "{\"SaleToPOIResponse\":{\"TransactionStatusResponse\":{"
+                    + "\"Response\":{\"Result\":\"Success\"},"
+                    + "\"RepeatedMessageResponse\":{"
+                    + "\"MessageHeader\":{\"MessageCategory\":\"Payment\"},"
+                    + "\"RepeatedResponseMessageBody\":{\"PaymentResponse\":{"
+                    + "\"Response\":{\"Result\":\"Success\"},"
+                    + "\"SaleData\":{\"SaleTransactionID\":{\"TransactionID\":\"OLD-SALE\","
+                    + "\"TimeStamp\":\"2025-01-01T10:00:00Z\"}},"
+                    + "\"POIData\":{\"POITransactionID\":{\"TransactionID\":\"POI-OLD\","
+                    + "\"TimeStamp\":\"2025-01-01T10:00:03Z\"}},"
+                    + "\"PaymentResult\":{\"AmountsResp\":{"
+                    + "\"Currency\":\"USD\",\"AuthorizedAmount\":100.0}}"
+                    + "}}}}}}"));
+    AtomicReference<SettlementFailure> reported = new AtomicReference<>();
+
+    SessionException failure =
+        assertThrows(
+            SessionException.class,
+            () ->
+                session
+                    .settle()
+                    .onError(
+                        f -> {
+                          reported.set(f);
+                          return SettlementRecovery.abort();
+                        })
+                    .get());
+
+    assertTrue(
+        reported.get().isIndeterminate(), "another sale's answer leaves the outcome unknown");
+    assertTrue(failure.getError().getMessage().contains("OLD-SALE"));
+    List<SaleToPOIRequest> requests = drainRequests();
+    assertEquals(2, requests.size(), "nothing is charged again while the outcome is unknown");
+    assertNotNull(requests.get(1).getTransactionStatusRequest());
   }
 
   @Test

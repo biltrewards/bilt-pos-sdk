@@ -2166,6 +2166,7 @@ final class NexoTerminalShopperSession extends AbstractShopperSession
                               options.getOriginalSaleId() != null
                                   ? options.getOriginalSaleId()
                                   : factory.getSaleId())
+                          .poiid(factory.getPoiId())
                           .build());
           if (options.isReceiptReprint()) {
             statusRequest
