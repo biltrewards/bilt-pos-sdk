@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.3]
+
 ### Fixed
 
 - A refund, void leg, loyalty refund, settlement rollback or stored value operation whose answer is lost after it was sent (a network failure, a timeout or an empty body) is now resolved by `TransactionStatus` (nexo §4.7.5.4), as settlement payments already were. It is no longer resent under a new `ServiceID`, which a terminal applying strict nexo duplicate rules runs as a new operation, refunding, reversing or loading twice. A repeated success is the step's result. In progress is polled. Not found is reported to `onError` as a definitive failure, and only a `RETRY` then sends a new request. When the status exchange fails too, a `RETRY` asks `TransactionStatus` again rather than resending.
