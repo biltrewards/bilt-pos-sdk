@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.bilt.pos.nexo.client.BiltNexoTerminalClient;
 import com.bilt.pos.nexo.model.LoyaltyHandlingEnum;
+import com.bilt.pos.nexo.model.MessageCategoryType;
+import com.bilt.pos.nexo.model.MessageReference;
 import com.bilt.pos.nexo.model.NexoTerminalAPI;
 import com.bilt.pos.nexo.model.SaleToPOIRequest;
 import com.bilt.pos.nexo.model.TransactionConditions;
@@ -135,6 +137,22 @@ class TerminalShopperSessionPaymentTest {
           + "\"RepeatedResponseMessageBody\":{\"PaymentResponse\":{"
           + "\"Response\":{\"Result\":\"Failure\","
           + "\"ErrorCondition\":\"Refusal\"}}}}}}}}";
+
+  private static final String TRANSACTION_STATUS_PAYMENT_ABORTED =
+      "{\"SaleToPOIResponse\":{\"TransactionStatusResponse\":{"
+          + "\"Response\":{\"Result\":\"Success\"},"
+          + "\"RepeatedMessageResponse\":{"
+          + "\"MessageHeader\":{\"MessageCategory\":\"Payment\"},"
+          + "\"RepeatedResponseMessageBody\":{\"PaymentResponse\":{"
+          + "\"Response\":{\"Result\":\"Failure\","
+          + "\"ErrorCondition\":\"Aborted\"}}}}}}}}";
+
+  private static final String TRANSACTION_STATUS_PAYMENT_WITHOUT_RESULT =
+      "{\"SaleToPOIResponse\":{\"TransactionStatusResponse\":{"
+          + "\"Response\":{\"Result\":\"Success\"},"
+          + "\"RepeatedMessageResponse\":{"
+          + "\"MessageHeader\":{\"MessageCategory\":\"Payment\"},"
+          + "\"RepeatedResponseMessageBody\":{\"PaymentResponse\":{}}}}}}";
 
   private static final String PAYMENT_DECLINED =
       "{\"SaleToPOIResponse\":{\"PaymentResponse\":{"
@@ -2971,6 +2989,277 @@ class TerminalShopperSessionPaymentTest {
     assertNotNull(requests.get(2).getPaymentRequest());
   }
 
+  private static final String PAYMENT_REPEATED_MESSAGE =
+      "{\"SaleToPOIResponse\":{\"PaymentResponse\":{"
+          + "\"Response\":{\"Result\":\"Failure\",\"ErrorCondition\":\"MessageFormat\","
+          + "\"AdditionalResponse\":\"Repeated Message: ServiceID - X\"}}}}";
+
+  @Test
+  void paymentRefusedAsRepeatedMessageIsRecoveredByTransactionStatus() throws Exception {
+    // e.g. the network recovery re-sent the Payment after the terminal restarted: the terminal
+    // already holds that ServiceID (nexo Rule 5), and the original may have been approved
+    session = start(sessionBuilder());
+    addHundredDollarItem();
+    server.enqueue(new MockResponse().setBody(PAYMENT_REPEATED_MESSAGE));
+    server.enqueue(
+        new MockResponse().setBody(transactionStatusPaymentOk("POI-PAY-ORIGINAL", 100.00)));
+    AtomicInteger errorCalls = new AtomicInteger();
+
+    SettlementResult result =
+        session
+            .settle()
+            .onError(
+                failure -> {
+                  errorCalls.incrementAndGet();
+                  return SettlementRecovery.retry();
+                })
+            .get();
+
+    assertEquals("POI-PAY-ORIGINAL", result.getPoiTransactionId());
+    assertEquals(0, errorCalls.get(), "the recovered original must not be reported as a failure");
+    List<SaleToPOIRequest> requests = drainRequests();
+    assertEquals(2, requests.size(), "a Repeated Message refusal must not lead to a new Payment");
+    assertNotNull(requests.get(0).getPaymentRequest());
+    MessageReference reference =
+        requests.get(1).getTransactionStatusRequest().getMessageReference();
+    assertEquals(requests.get(0).getMessageHeader().getServiceID(), reference.getServiceID());
+    assertEquals(MessageCategoryType.PAYMENT, reference.getMessageCategory());
+    assertEquals("POS-LANE-3", reference.getSaleID());
+    assertEquals("VictaLane-275839164", reference.getPoiid());
+  }
+
+  @Test
+  void repeatedMessageNotFoundIsDefinitiveAndRetriesWithANewServiceId() throws Exception {
+    session = start(sessionBuilder());
+    addHundredDollarItem();
+    server.enqueue(new MockResponse().setBody(PAYMENT_REPEATED_MESSAGE));
+    server.enqueue(new MockResponse().setBody(TRANSACTION_STATUS_NOT_FOUND));
+    server.enqueue(new MockResponse().setBody(paymentOk("POI-PAY-2", 100.00)));
+    AtomicReference<SettlementFailure> reported = new AtomicReference<>();
+
+    SettlementResult result =
+        session
+            .settle()
+            .onError(
+                failure -> {
+                  reported.set(failure);
+                  return SettlementRecovery.retry();
+                })
+            .get();
+
+    assertFalse(reported.get().isIndeterminate());
+    assertEquals("POI-PAY-2", result.getPoiTransactionId());
+    List<SaleToPOIRequest> requests = drainRequests();
+    assertEquals(3, requests.size());
+    assertNotNull(requests.get(1).getTransactionStatusRequest());
+    assertNotEquals(
+        requests.get(0).getMessageHeader().getServiceID(),
+        requests.get(2).getMessageHeader().getServiceID(),
+        "a new Payment must never reuse the refused ServiceID");
+  }
+
+  @Test
+  void repeatedAnswerOfAnotherSaleIsNotTakenAsThisPayment() throws Exception {
+    session = start(sessionBuilder());
+    addHundredDollarItem();
+    server.enqueue(new MockResponse().setBody(PAYMENT_REPEATED_MESSAGE));
+    server.enqueue(
+        new MockResponse()
+            .setBody(
+                "{\"SaleToPOIResponse\":{\"TransactionStatusResponse\":{"
+                    + "\"Response\":{\"Result\":\"Success\"},"
+                    + "\"RepeatedMessageResponse\":{"
+                    + "\"MessageHeader\":{\"MessageCategory\":\"Payment\"},"
+                    + "\"RepeatedResponseMessageBody\":{\"PaymentResponse\":{"
+                    + "\"Response\":{\"Result\":\"Success\"},"
+                    + "\"SaleData\":{\"SaleTransactionID\":{\"TransactionID\":\"OLD-SALE\","
+                    + "\"TimeStamp\":\"2025-01-01T10:00:00Z\"}},"
+                    + "\"POIData\":{\"POITransactionID\":{\"TransactionID\":\"POI-OLD\","
+                    + "\"TimeStamp\":\"2025-01-01T10:00:03Z\"}},"
+                    + "\"PaymentResult\":{\"AmountsResp\":{"
+                    + "\"Currency\":\"USD\",\"AuthorizedAmount\":100.0}}"
+                    + "}}}}}}"));
+    server.enqueue(new MockResponse()); // the Abort
+    server.enqueue(new MockResponse().setBody(TRANSACTION_STATUS_NOT_FOUND));
+    AtomicReference<SettlementFailure> reported = new AtomicReference<>();
+
+    SessionException failure =
+        assertThrows(
+            SessionException.class,
+            () ->
+                session
+                    .settle()
+                    .onError(
+                        f -> {
+                          reported.set(f);
+                          return SettlementRecovery.abort();
+                        })
+                    .get());
+
+    assertTrue(
+        reported.get().isIndeterminate(), "another sale's answer leaves the outcome unknown");
+    assertTrue(failure.getError().getMessage().contains("OLD-SALE"));
+    assertAbortedOnceUnresolved(drainRequests());
+  }
+
+  /**
+   * The payment, the status check that could not resolve it, then the abort's Abort for it and the
+   * status check after the Abort; nothing is charged again while the outcome is unknown.
+   */
+  private static void assertAbortedOnceUnresolved(List<SaleToPOIRequest> requests) {
+    assertEquals(4, requests.size(), "nothing is charged again while the outcome is unknown");
+    String paymentServiceId = requests.get(0).getMessageHeader().getServiceID();
+    assertNotNull(requests.get(0).getPaymentRequest());
+    assertNotNull(requests.get(1).getTransactionStatusRequest());
+    assertEquals(
+        paymentServiceId, requests.get(2).getAbortRequest().getMessageReference().getServiceID());
+    assertEquals(
+        paymentServiceId,
+        requests.get(3).getTransactionStatusRequest().getMessageReference().getServiceID());
+  }
+
+  /** A TransactionStatus success repeating {@code response}, a full SaleToPOIResponse. */
+  private static String transactionStatusRepeating(String category, String response) {
+    return "{\"SaleToPOIResponse\":{\"TransactionStatusResponse\":{"
+        + "\"Response\":{\"Result\":\"Success\"},"
+        + "\"RepeatedMessageResponse\":{"
+        + "\"MessageHeader\":{\"MessageCategory\":\""
+        + category
+        + "\"},"
+        + "\"RepeatedResponseMessageBody\":{"
+        + response.substring("{\"SaleToPOIResponse\":{".length(), response.length() - 1)
+        + "}}}}";
+  }
+
+  /** A repeated card approval of 100.00 for sale ORDER-42 at {@code timestamp}. */
+  private static String repeatedApprovalOfOrder42(String timestamp) {
+    return transactionStatusRepeating(
+        "Payment",
+        "{\"SaleToPOIResponse\":{\"PaymentResponse\":{"
+            + "\"Response\":{\"Result\":\"Success\"},"
+            + "\"SaleData\":{\"SaleTransactionID\":{\"TransactionID\":\"ORDER-42\","
+            + "\"TimeStamp\":\""
+            + timestamp
+            + "\"}},"
+            + "\"POIData\":{\"POITransactionID\":{\"TransactionID\":\"POI-ORDER-42\","
+            + "\"TimeStamp\":\"2026-07-20T10:00:03Z\"}},"
+            + "\"PaymentResult\":{\"AmountsResp\":{"
+            + "\"Currency\":\"USD\",\"AuthorizedAmount\":100.0}}}}}");
+  }
+
+  @Test
+  void repeatedAnswerOfTheSameSaleIsTakenAsThisPayment() throws Exception {
+    addHundredDollarItem();
+    String timestamp = session.basket().snapshot().getSaleTransactionID().getTimeStamp();
+    server.enqueue(new MockResponse().setBody(PAYMENT_REPEATED_MESSAGE));
+    server.enqueue(new MockResponse().setBody(repeatedApprovalOfOrder42(timestamp)));
+
+    SettlementResult result =
+        session
+            .settle()
+            .beforeStep(ctx -> "ORDER-42")
+            .onError(failure -> SettlementRecovery.abort())
+            .get();
+
+    assertEquals("POI-ORDER-42", result.getPoiTransactionId());
+    assertEquals(2, drainRequests().size());
+  }
+
+  @Test
+  void repeatedAnswerOfTheSameOrderNumberAtAnotherTimeIsNotTakenAsThisPayment() throws Exception {
+    // a register that reuses its order numbers: same SaleTransactionID, another sale
+    addHundredDollarItem();
+    server.enqueue(new MockResponse().setBody(PAYMENT_REPEATED_MESSAGE));
+    server.enqueue(new MockResponse().setBody(repeatedApprovalOfOrder42("2025-01-01T10:00:00Z")));
+    server.enqueue(new MockResponse()); // the Abort
+    server.enqueue(new MockResponse().setBody(TRANSACTION_STATUS_NOT_FOUND));
+    AtomicReference<SettlementFailure> reported = new AtomicReference<>();
+
+    assertThrows(
+        SessionException.class,
+        () ->
+            session
+                .settle()
+                .beforeStep(ctx -> "ORDER-42")
+                .onError(
+                    failure -> {
+                      reported.set(failure);
+                      return SettlementRecovery.abort();
+                    })
+                .get());
+
+    assertTrue(reported.get().isIndeterminate());
+    assertTrue(reported.get().getMessage().contains("2025-01-01T10:00:00Z"));
+    assertAbortedOnceUnresolved(drainRequests());
+  }
+
+  @Test
+  void recoveredMessageFormatFailureIsDefinitive() throws Exception {
+    // only a live refusal can hide a processed request: a repeated one is the original's answer
+    session =
+        start(
+            sessionBuilder()
+                .client(
+                    BiltNexoTerminalClient.builder()
+                        .endpoint(server.url("/nexo").toString())
+                        .readTimeout(Duration.ofMillis(100))
+                        .disableRecoveryOnNetworkError()
+                        .build()));
+    addHundredDollarItem();
+    server.enqueue(
+        new MockResponse()
+            .setBodyDelay(500, TimeUnit.MILLISECONDS)
+            .setBody(paymentOk("POI-PAY-UNKNOWN", 100.00)));
+    server.enqueue(
+        new MockResponse()
+            .setBody(transactionStatusRepeating("Payment", PAYMENT_REPEATED_MESSAGE)));
+    AtomicReference<SettlementFailure> reported = new AtomicReference<>();
+
+    assertThrows(
+        SessionException.class,
+        () ->
+            session
+                .settle()
+                .onError(
+                    failure -> {
+                      reported.set(failure);
+                      return SettlementRecovery.abort();
+                    })
+                .get());
+
+    assertFalse(reported.get().isIndeterminate());
+    List<SaleToPOIRequest> requests = drainRequests();
+    assertEquals(2, requests.size(), "a repeated MessageFormat answer is not asked about again");
+    assertNotNull(requests.get(1).getTransactionStatusRequest());
+  }
+
+  @Test
+  void loyaltyRefusedAsRepeatedMessageIsRecoveredByTransactionStatus() throws Exception {
+    identifyMember();
+    addHundredDollarItem();
+    server.enqueue(
+        new MockResponse()
+            .setBody(
+                "{\"SaleToPOIResponse\":{\"LoyaltyResponse\":{\"Response\":{"
+                    + "\"Result\":\"Failure\",\"ErrorCondition\":\"MessageFormat\","
+                    + "\"AdditionalResponse\":\"Repeated Message: ServiceID - X\"}}}}"));
+    server.enqueue(new MockResponse().setBody(transactionStatusRepeating("Loyalty", REBATE_OK)));
+    server.enqueue(new MockResponse().setBody(REDEEM_OK));
+    server.enqueue(new MockResponse().setBody(paymentOk("POI-PAY-1", 85.00)));
+    server.enqueue(new MockResponse().setBody(AWARD_OK));
+
+    SettlementResult result = session.settle().onError(failure -> SettlementRecovery.retry()).get();
+
+    assertEquals("POI-PAY-1", result.getPoiTransactionId());
+    List<SaleToPOIRequest> requests = drainRequests();
+    assertEquals(5, requests.size(), "the rebate must not be sent a second time");
+    assertNotNull(requests.get(0).getLoyaltyRequest());
+    MessageReference reference =
+        requests.get(1).getTransactionStatusRequest().getMessageReference();
+    assertEquals(requests.get(0).getMessageHeader().getServiceID(), reference.getServiceID());
+    assertEquals(MessageCategoryType.LOYALTY, reference.getMessageCategory());
+  }
+
   @Test
   void recoveredCardFailureIsReportedAsDefinitiveBeforeExternalPayment() throws Exception {
     session =
@@ -3211,47 +3500,242 @@ class TerminalShopperSessionPaymentTest {
     assertEquals(3, statusServiceIds.size(), "each status poll must have a fresh ServiceID");
   }
 
-  @Test
-  void indeterminateCardRecoveryStopsAfterBoundedInProgressResponses() throws Exception {
+  /**
+   * Loses the answer to a 100.00 card payment, answers its five TransactionStatus polls with
+   * InProgress, has the register abort, then answers the Abort and serves {@code afterAbort}.
+   */
+  private SessionException abortWhileCardInProgress(
+      List<SettlementMovement> movements, String... afterAbort) throws Exception {
+    SessionException failure =
+        abortWhileCardInProgress((id, category) -> {}, movements, afterAbort);
+    assertEquals(SessionErrorCode.TIMEOUT, failure.getError().getCode());
+    assertEquals("InProgress", failure.getError().getNexoErrorCondition());
+    assertTrue(failure.getError().getMessage().contains("after 5 TransactionStatus attempts"));
+    return failure;
+  }
+
+  private SessionException abortWhileCardInProgress(
+      ServiceIdListener serviceIds, List<SettlementMovement> movements, String... afterAbort)
+      throws Exception {
+    return abortWhileCardInProgress(serviceIds, SettlementRecovery::abort, movements, afterAbort);
+  }
+
+  private SessionException abortWhileCardInProgress(
+      ServiceIdListener serviceIds,
+      java.util.function.Supplier<SettlementRecovery> decision,
+      List<SettlementMovement> movements,
+      String... afterAbort)
+      throws Exception {
     session =
         start(
             sessionBuilder()
+                .serviceIdListener(serviceIds)
                 .client(
                     BiltNexoTerminalClient.builder()
                         .endpoint(server.url("/nexo").toString())
-                        .readTimeout(Duration.ofMillis(100))
+                        .readTimeout(Duration.ofSeconds(1))
                         .disableRecoveryOnNetworkError()
                         .build()));
     addHundredDollarItem();
     server.enqueue(
         new MockResponse()
-            .setBodyDelay(500, TimeUnit.MILLISECONDS)
+            .setBodyDelay(2, TimeUnit.SECONDS)
             .setBody(paymentOk("POI-PAY-UNKNOWN", 100.00)));
     for (int i = 0; i < 5; i++) {
       server.enqueue(new MockResponse().setBody(TRANSACTION_STATUS_IN_PROGRESS));
     }
+    server.enqueue(new MockResponse()); // the Abort
+    for (String body : afterAbort) {
+      server.enqueue(new MockResponse().setBody(body));
+    }
     AtomicReference<SettlementFailure> reported = new AtomicReference<>();
-
     SessionException failure =
         assertThrows(
             SessionException.class,
             () ->
                 session
                     .settle()
+                    .onMovement(movements::add)
                     .onError(
                         context -> {
                           reported.set(context);
-                          return SettlementRecovery.abort();
+                          return decision.get();
                         })
                     .get());
-
-    assertNotNull(reported.get());
     assertTrue(reported.get().isIndeterminate());
-    assertEquals(SessionErrorCode.TIMEOUT, failure.getError().getCode());
-    assertEquals("InProgress", failure.getError().getNexoErrorCondition());
-    assertTrue(failure.getError().getMessage().contains("still processing Payment request"));
-    assertTrue(failure.getError().getMessage().contains("after 5 TransactionStatus attempts"));
-    assertEquals(6, drainRequests().size(), "recovery must stop after five status checks");
+    return failure;
+  }
+
+  /**
+   * Checks the payment, its five status polls, then the Abort for it and the status poll after the
+   * Abort, which all reference the payment; returns the requests after those.
+   */
+  private List<SaleToPOIRequest> assertAbortedAfterStatus(List<SaleToPOIRequest> requests) {
+    String paymentServiceId = requests.get(0).getMessageHeader().getServiceID();
+    assertNotNull(requests.get(0).getPaymentRequest());
+    for (int i = 1; i <= 5; i++) {
+      assertEquals(
+          paymentServiceId,
+          requests.get(i).getTransactionStatusRequest().getMessageReference().getServiceID());
+    }
+    MessageReference aborted = requests.get(6).getAbortRequest().getMessageReference();
+    assertEquals(paymentServiceId, aborted.getServiceID());
+    assertEquals(MessageCategoryType.PAYMENT, aborted.getMessageCategory());
+    assertEquals("POS-LANE-3", aborted.getSaleID());
+    assertEquals(
+        paymentServiceId,
+        requests.get(7).getTransactionStatusRequest().getMessageReference().getServiceID());
+    for (SaleToPOIRequest request : requests) {
+      assertTrue(
+          request.getPaymentRequest() == null || request == requests.get(0),
+          "the payment must never be sent again");
+    }
+    return requests.subList(8, requests.size());
+  }
+
+  @Test
+  void abortAfterInProgressAbortsThePaymentAndFindsItAborted() throws Exception {
+    List<SettlementMovement> movements = new ArrayList<>();
+    SessionException failure =
+        abortWhileCardInProgress(movements, TRANSACTION_STATUS_PAYMENT_ABORTED);
+
+    assertFalse(failure.getError().getMessage().contains("still standing"));
+    assertTrue(assertAbortedAfterStatus(drainRequests()).isEmpty());
+    assertTrue(movements.isEmpty(), "an aborted payment moved nothing");
+  }
+
+  @Test
+  void abortAfterInProgressSendsNothingMoreWhenThePaymentIsNotFound() throws Exception {
+    List<SettlementMovement> movements = new ArrayList<>();
+    SessionException failure = abortWhileCardInProgress(movements, TRANSACTION_STATUS_NOT_FOUND);
+
+    assertFalse(failure.getError().getMessage().contains("still standing"));
+    assertTrue(assertAbortedAfterStatus(drainRequests()).isEmpty());
+    assertTrue(movements.isEmpty());
+  }
+
+  @Test
+  void abortAfterInProgressReversesAPaymentApprovedAfterAll() throws Exception {
+    List<SettlementMovement> movements = new ArrayList<>();
+    SessionException failure =
+        abortWhileCardInProgress(
+            movements, transactionStatusPaymentOk("POI-PAY-LATE", 100.00), REVERSAL_OK);
+
+    assertFalse(failure.getError().getMessage().contains("still standing"));
+    List<SaleToPOIRequest> after = assertAbortedAfterStatus(drainRequests());
+    assertEquals(1, after.size(), "the late approval is reversed, and nothing else is sent");
+    assertEquals(
+        "POI-PAY-LATE",
+        after
+            .get(0)
+            .getReversalRequest()
+            .getOriginalPOITransaction()
+            .getPoiTransactionID()
+            .getTransactionID());
+    assertEquals(2, movements.size(), "the register sees the late charge and its reversal");
+    assertEquals("POI-PAY-LATE", movements.get(0).getPoiTransactionId());
+    assertTrue(movements.get(1).isReversal());
+    assertEquals(movements.get(0), movements.get(1).getReversedMovement());
+  }
+
+  @Test
+  void abortAfterInProgressKeepsPollingWhileTheTerminalEndsThePayment() throws Exception {
+    List<SettlementMovement> movements = new ArrayList<>();
+    String[] afterAbort = new String[8];
+    java.util.Arrays.fill(afterAbort, TRANSACTION_STATUS_IN_PROGRESS);
+    afterAbort[6] = transactionStatusPaymentOk("POI-PAY-LATE", 100.00);
+    afterAbort[7] = REVERSAL_OK;
+    abortWhileCardInProgress(movements, afterAbort);
+
+    List<SaleToPOIRequest> after = assertAbortedAfterStatus(drainRequests());
+    assertEquals(7, after.size(), "six more status checks after the Abort, then the reversal");
+    for (int i = 0; i < 6; i++) {
+      assertNotNull(after.get(i).getTransactionStatusRequest());
+    }
+    assertNotNull(after.get(6).getReversalRequest());
+  }
+
+  @Test
+  void abortAfterInProgressKeepsThePaymentStandingWhenTheAbortCannotBeBuilt() throws Exception {
+    List<SettlementMovement> movements = new ArrayList<>();
+    SessionException failure =
+        abortWhileCardInProgress(
+            (id, category) -> {
+              if (category == MessageCategoryType.ABORT) {
+                throw new IllegalStateException("register refused the Abort's ServiceID");
+              }
+            },
+            movements);
+
+    // with no Abort sent, the status check after it gets the empty answer queued for the Abort
+    assertTrue(
+        failure.getError().getMessage().contains("CARD_CHARGE is still standing"),
+        failure.getError().getMessage());
+    List<SaleToPOIRequest> requests = drainRequests();
+    assertEquals(7, requests.size(), "the payment, its five status checks and one after");
+    assertNull(requests.get(6).getAbortRequest(), "no Abort could be sent");
+    assertNotNull(requests.get(6).getTransactionStatusRequest());
+  }
+
+  @Test
+  void abortAfterInProgressKeepsAPaymentWithAnUnreadableOutcomeStanding() throws Exception {
+    List<SettlementMovement> movements = new ArrayList<>();
+    SessionException failure =
+        abortWhileCardInProgress(movements, TRANSACTION_STATUS_PAYMENT_WITHOUT_RESULT);
+
+    assertTrue(
+        failure.getError().getMessage().contains("CARD_CHARGE is still standing"),
+        failure.getError().getMessage());
+    assertTrue(assertAbortedAfterStatus(drainRequests()).isEmpty());
+    assertTrue(movements.isEmpty());
+  }
+
+  @Test
+  void aThrowingOnErrorAfterInProgressAbortsAndReversesTheLateApproval() throws Exception {
+    List<SettlementMovement> movements = new ArrayList<>();
+    SessionException failure =
+        abortWhileCardInProgress(
+            (id, category) -> {},
+            () -> {
+              throw new IllegalStateException("register crashed");
+            },
+            movements,
+            transactionStatusPaymentOk("POI-PAY-LATE", 100.00),
+            REVERSAL_OK);
+
+    assertTrue(failure.getError().getMessage().contains("onError handler threw"));
+    List<SaleToPOIRequest> after = assertAbortedAfterStatus(drainRequests());
+    assertEquals(1, after.size());
+    assertNotNull(after.get(0).getReversalRequest());
+  }
+
+  @Test
+  void abortAfterInProgressKeepsAnUnresolvedPaymentStanding() throws Exception {
+    List<SettlementMovement> movements = new ArrayList<>();
+    SessionException failure =
+        abortWhileCardInProgress(movements, TRANSACTION_STATUS_WITHOUT_REPEATED_RESPONSE);
+
+    assertTrue(
+        failure.getError().getMessage().contains("CARD_CHARGE is still standing"),
+        failure.getError().getMessage());
+    assertTrue(assertAbortedAfterStatus(drainRequests()).isEmpty());
+
+    // voiding the failed session asks again, and reverses the payment the terminal approved
+    server.enqueue(new MockResponse().setBody(transactionStatusPaymentOk("POI-PAY-LATE", 100.00)));
+    server.enqueue(new MockResponse().setBody(REVERSAL_OK));
+    assertTrue(session.voidTransaction().get().isSuccess());
+
+    List<SaleToPOIRequest> requests = drainRequests();
+    assertEquals(2, requests.size());
+    assertNotNull(requests.get(0).getTransactionStatusRequest());
+    assertEquals(
+        "POI-PAY-LATE",
+        requests
+            .get(1)
+            .getReversalRequest()
+            .getOriginalPOITransaction()
+            .getPoiTransactionID()
+            .getTransactionID());
   }
 
   @Test
@@ -3271,6 +3755,8 @@ class TerminalShopperSessionPaymentTest {
             .setBodyDelay(500, TimeUnit.MILLISECONDS)
             .setBody(paymentOk("POI-PAY-STATUS", 100.00)));
     server.enqueue(new MockResponse().setBody(TRANSACTION_STATUS_WITHOUT_REPEATED_RESPONSE));
+    server.enqueue(new MockResponse()); // the Abort
+    server.enqueue(new MockResponse().setBody(TRANSACTION_STATUS_NOT_FOUND));
     AtomicInteger failures = new AtomicInteger();
 
     SessionException failure =
@@ -3292,9 +3778,14 @@ class TerminalShopperSessionPaymentTest {
     assertEquals(1, failures.get());
     List<SaleToPOIRequest> requests = drainRequests();
     assertEquals(
-        2, requests.size(), "an inconclusive status response must never cause a duplicate payment");
+        4, requests.size(), "an inconclusive status response must never cause a duplicate payment");
     assertNotNull(requests.get(0).getPaymentRequest());
     assertNotNull(requests.get(1).getTransactionStatusRequest());
+    // an unresolved request may still be running: the abort aborts it and asks again
+    assertEquals(
+        requests.get(0).getMessageHeader().getServiceID(),
+        requests.get(2).getAbortRequest().getMessageReference().getServiceID());
+    assertNotNull(requests.get(3).getTransactionStatusRequest());
   }
 
   @Test

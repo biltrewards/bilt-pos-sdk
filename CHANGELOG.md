@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.2]
+
+### Fixed
+
+- When a settlement step's answer is lost, TransactionStatus cannot resolve the request (it still reports it `InProgress`, or the status check itself fails), and the register's `onError` answers abort, the SDK now sends a nexo `Abort` for that request (nexo §4.7.5.6) and asks TransactionStatus for its final outcome, for up to about 30 seconds, before it unwinds. A request the terminal approved after all is reversed with the rest of the unwind and reported through `onMovement`, with its reversal notice; one that ended without approval, or that the terminal does not know, leaves nothing to reverse. One whose outcome stays unknown is reported as still standing in the error, and `voidTransaction()` on the failed session asks again and reverses it if it was approved. Before, the SDK unwound the other steps and left the request running: a payment approved after the abort stood outside the aborted sale.
+
+## [0.56.1]
+
+### Fixed
+
+- A settlement step the terminal refuses with `Failure`/`MessageFormat` (nexo Rule 5's "Repeated Message" for a ServiceID it has seen) is now an indeterminate failure, recovered by TransactionStatus like a lost answer. Such a refusal comes back when the network recovery re-sends a request after the terminal restarted, so the original may already have been approved; before, the SDK reported a definitive failure, and a register `retry()` sent a new payment.
+- TransactionStatus recovery no longer takes a repeated response that belongs to another sale (`SaleData.SaleTransactionID`) as the step's own: the step stays unresolved, so a reused ServiceID cannot hand the SDK an older transaction's approval.
+- The `MessageReference` of a TransactionStatus or Abort request now carries the `POIID`.
+
 ## [0.56.0]
 
 ### Changed

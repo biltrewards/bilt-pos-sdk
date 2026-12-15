@@ -33,6 +33,8 @@ import com.bilt.pos.nexo.model.PaymentResult;
 import com.bilt.pos.nexo.model.PaymentTransaction;
 import com.bilt.pos.nexo.model.PaymentTypeEnum;
 import com.bilt.pos.nexo.model.Rebates;
+import com.bilt.pos.nexo.model.Response;
+import com.bilt.pos.nexo.model.ResultType;
 import com.bilt.pos.nexo.model.SaleData;
 import com.bilt.pos.nexo.model.SaleItem;
 import com.bilt.pos.nexo.model.SaleItemRebate;
@@ -994,7 +996,7 @@ public final class PaymentOrchestrator {
         try {
           recovered =
               exchange.recoverByTransactionStatus(
-                  originalFailure.serviceId, originalFailure.category);
+                  originalFailure.serviceId, originalFailure.category, saleTransaction);
         } catch (SessionException statusFailure) {
           if (request.abortRequested.getAsBoolean()
               && statusFailure.getError().getCode() == SessionErrorCode.ABORTED) {
@@ -1020,14 +1022,24 @@ public final class PaymentOrchestrator {
                   SettlementFailure.OutcomeCertainty.INDETERMINATE);
           SettlementFailure context =
               settlementFailure(step, unresolvedFailure, amountDue, movements);
-          SettlementRecovery recovery = consultRecovery(request, committed, context);
+          // the request may still be running, even when only an earlier poll said InProgress: any
+          // abort, a handler that throws included, aborts it and resolves it in the unwind
+          Function<SessionError, SessionException> abortUnresolved =
+              error -> {
+                committed.add(
+                    abortedInProgress(
+                        request, committed, attempt, saleTransaction, step, originalFailure));
+                exchange.abort(originalFailure.category, originalFailure.serviceId);
+                return abort(request, committed, error);
+              };
+          SettlementRecovery recovery = consultRecovery(request, context, abortUnresolved);
           switch (recovery.getAction()) {
             case RETRY:
               // The original request is still indeterminate. Retry
               // status recovery, never the money-moving request.
               continue;
             case ABORT:
-              throw abort(request, committed, unresolved);
+              throw abortUnresolved.apply(unresolved);
             case ABANDON:
               throw abandon(request, context, movements, amountDue);
             case SKIP:
@@ -1138,6 +1150,73 @@ public final class PaymentOrchestrator {
     }
   }
 
+  /**
+   * The request an Abort was just sent for because TransactionStatus could not resolve it, as when
+   * it still reported it InProgress (nexo §4.7.5.6), as a commit for the unwind: reversing it asks
+   * TransactionStatus for the final outcome. An approval is committed like a recovered response and
+   * reversed at once; an outcome without approval, or NotFound, leaves nothing to reverse; an
+   * outcome still unknown fails the reversal, so the request stays standing for a later {@link
+   * StandingMovement#reverse}.
+   */
+  private <T> Commit abortedInProgress(
+      Request request,
+      List<Commit> committed,
+      StepAttempt<T> attempt,
+      TransactionIdentificationType saleTransaction,
+      SettlementStep step,
+      StepFailure original) {
+    List<Commit> approved = new ArrayList<>();
+    Rollback resolveAndReverse =
+        () -> {
+          if (approved.isEmpty()) {
+            SaleToPOIResponse outcome =
+                exchange.recoverAbortedByTransactionStatus(
+                    original.serviceId, original.category, saleTransaction);
+            if (outcome == null) {
+              return new Reversal(null, null, null);
+            }
+            int checkpoint = committed.size();
+            try {
+              attempt.run(saleTransaction, original.serviceId, outcome);
+            } catch (RuntimeException e) {
+              if (committed.size() == checkpoint && !refused(outcome)) {
+                throw e;
+              }
+            }
+            // the approval is reversed here, not by the unwind already past this index
+            List<Commit> added = committed.subList(checkpoint, committed.size());
+            approved.addAll(added);
+            added.clear();
+          }
+          Reversal reversal = new Reversal(null, null, null);
+          while (!approved.isEmpty()) {
+            Commit commit = approved.get(approved.size() - 1);
+            if (commit.rollback != null) {
+              reversal = commit.rollback.reverse();
+              notifyReversed(request, commit, reversal);
+            }
+            approved.remove(approved.size() - 1);
+          }
+          return reversal;
+        };
+    return new Commit(
+        new CommittedStep(step, saleTransaction.getTransactionID(), null, null, false),
+        resolveAndReverse);
+  }
+
+  /** Whether a repeated response says the request ended without approval. */
+  private static boolean refused(SaleToPOIResponse outcome) {
+    Response response =
+        outcome.getPaymentResponse() != null
+            ? outcome.getPaymentResponse().getResponse()
+            : outcome.getLoyaltyResponse() != null
+                ? outcome.getLoyaltyResponse().getResponse()
+                : outcome.getStoredValueResponse() != null
+                    ? outcome.getStoredValueResponse().getResponse()
+                    : null;
+    return response != null && response.getResult() == ResultType.FAILURE;
+  }
+
   private static StepFailure withCertainty(
       StepFailure failure, SettlementFailure.OutcomeCertainty certainty) {
     return new StepFailure(
@@ -1214,6 +1293,14 @@ public final class PaymentOrchestrator {
 
   private SettlementRecovery consultRecovery(
       Request request, List<Commit> committed, SettlementFailure failure) {
+    return consultRecovery(request, failure, error -> abort(request, committed, error));
+  }
+
+  /** {@link #consultRecovery} that aborts a handler failure with {@code abortWith}. */
+  private SettlementRecovery consultRecovery(
+      Request request,
+      SettlementFailure failure,
+      Function<SessionError, SessionException> abortWith) {
     if (request.handlers.onError == null) {
       return SettlementRecovery.abort();
     }
@@ -1221,9 +1308,7 @@ public final class PaymentOrchestrator {
       SettlementRecovery recovery = request.handlers.onError.apply(failure);
       return recovery == null ? SettlementRecovery.abort() : recovery;
     } catch (RuntimeException handlerFailure) {
-      throw abort(
-          request,
-          committed,
+      throw abortWith.apply(
           new SessionError(
               SessionErrorCode.UNKNOWN,
               "settlement onError handler threw: " + handlerFailure,
@@ -1805,7 +1890,8 @@ public final class PaymentOrchestrator {
           MessageCategoryType.STORED_VALUE,
           wireRequest,
           e.getError(),
-          responseReceived);
+          responseReceived,
+          recoveredResponse != null);
     }
     BigDecimal actualAmount = loaded.getAmount() == null ? amount : loaded.getAmount();
     Rollback rollback =
@@ -2236,7 +2322,12 @@ public final class PaymentOrchestrator {
       return body;
     } catch (SessionException e) {
       throw wireFailure(
-          step, MessageCategoryType.LOYALTY, wireRequest, e.getError(), responseReceived);
+          step,
+          MessageCategoryType.LOYALTY,
+          wireRequest,
+          e.getError(),
+          responseReceived,
+          recoveredResponse != null);
     }
   }
 
@@ -2261,7 +2352,12 @@ public final class PaymentOrchestrator {
       }
     } catch (SessionException e) {
       throw wireFailure(
-          step, MessageCategoryType.PAYMENT, wireRequest, e.getError(), responseReceived);
+          step,
+          MessageCategoryType.PAYMENT,
+          wireRequest,
+          e.getError(),
+          responseReceived,
+          recoveredResponse != null);
     }
     try {
       exchange.requireSuccess(MessageCategoryType.PAYMENT, body.getResponse());
@@ -2288,7 +2384,8 @@ public final class PaymentOrchestrator {
                   error.getCause());
         }
       }
-      throw wireFailure(step, MessageCategoryType.PAYMENT, wireRequest, error, true);
+      throw wireFailure(
+          step, MessageCategoryType.PAYMENT, wireRequest, error, true, recoveredResponse != null);
     }
   }
 
@@ -2297,12 +2394,15 @@ public final class PaymentOrchestrator {
       MessageCategoryType category,
       SaleToPOIRequest request,
       SessionError error,
-      boolean responseReceived) {
+      boolean responseReceived,
+      boolean recovered) {
     boolean indeterminate =
-        !responseReceived
-            && (error.getCode() == SessionErrorCode.NETWORK
-                || error.getCode() == SessionErrorCode.TIMEOUT
-                || error.getCode() == SessionErrorCode.TERMINAL_ERROR);
+        (!responseReceived
+                && (error.getCode() == SessionErrorCode.NETWORK
+                    || error.getCode() == SessionErrorCode.TIMEOUT
+                    || error.getCode() == SessionErrorCode.TERMINAL_ERROR))
+            // a live refusal as Repeated Message may hide a request already processed
+            || (!recovered && NexoExchange.isMessageFormatRefusal(error));
     String serviceId =
         request.getMessageHeader() == null ? null : request.getMessageHeader().getServiceID();
     return new StepFailure(
