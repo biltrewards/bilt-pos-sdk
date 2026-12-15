@@ -994,9 +994,7 @@ public final class PaymentOrchestrator {
         try {
           recovered =
               exchange.recoverByTransactionStatus(
-                  originalFailure.serviceId,
-                  originalFailure.category,
-                  saleTransaction == null ? null : saleTransaction.getTransactionID());
+                  originalFailure.serviceId, originalFailure.category, saleTransaction);
         } catch (SessionException statusFailure) {
           if (request.abortRequested.getAsBoolean()
               && statusFailure.getError().getCode() == SessionErrorCode.ABORTED) {

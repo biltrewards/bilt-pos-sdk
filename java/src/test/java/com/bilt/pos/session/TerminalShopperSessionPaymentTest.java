@@ -3086,6 +3086,147 @@ class TerminalShopperSessionPaymentTest {
     assertNotNull(requests.get(1).getTransactionStatusRequest());
   }
 
+  /** A TransactionStatus success repeating {@code response}, a full SaleToPOIResponse. */
+  private static String transactionStatusRepeating(String category, String response) {
+    return "{\"SaleToPOIResponse\":{\"TransactionStatusResponse\":{"
+        + "\"Response\":{\"Result\":\"Success\"},"
+        + "\"RepeatedMessageResponse\":{"
+        + "\"MessageHeader\":{\"MessageCategory\":\""
+        + category
+        + "\"},"
+        + "\"RepeatedResponseMessageBody\":{"
+        + response.substring("{\"SaleToPOIResponse\":{".length(), response.length() - 1)
+        + "}}}}";
+  }
+
+  /** A repeated card approval of 100.00 for sale ORDER-42 at {@code timestamp}. */
+  private static String repeatedApprovalOfOrder42(String timestamp) {
+    return transactionStatusRepeating(
+        "Payment",
+        "{\"SaleToPOIResponse\":{\"PaymentResponse\":{"
+            + "\"Response\":{\"Result\":\"Success\"},"
+            + "\"SaleData\":{\"SaleTransactionID\":{\"TransactionID\":\"ORDER-42\","
+            + "\"TimeStamp\":\""
+            + timestamp
+            + "\"}},"
+            + "\"POIData\":{\"POITransactionID\":{\"TransactionID\":\"POI-ORDER-42\","
+            + "\"TimeStamp\":\"2026-07-20T10:00:03Z\"}},"
+            + "\"PaymentResult\":{\"AmountsResp\":{"
+            + "\"Currency\":\"USD\",\"AuthorizedAmount\":100.0}}}}}");
+  }
+
+  @Test
+  void repeatedAnswerOfTheSameSaleIsTakenAsThisPayment() throws Exception {
+    addHundredDollarItem();
+    String timestamp = session.basket().snapshot().getSaleTransactionID().getTimeStamp();
+    server.enqueue(new MockResponse().setBody(PAYMENT_REPEATED_MESSAGE));
+    server.enqueue(new MockResponse().setBody(repeatedApprovalOfOrder42(timestamp)));
+
+    SettlementResult result =
+        session
+            .settle()
+            .beforeStep(ctx -> "ORDER-42")
+            .onError(failure -> SettlementRecovery.abort())
+            .get();
+
+    assertEquals("POI-ORDER-42", result.getPoiTransactionId());
+    assertEquals(2, drainRequests().size());
+  }
+
+  @Test
+  void repeatedAnswerOfTheSameOrderNumberAtAnotherTimeIsNotTakenAsThisPayment() throws Exception {
+    // a register that reuses its order numbers: same SaleTransactionID, another sale
+    addHundredDollarItem();
+    server.enqueue(new MockResponse().setBody(PAYMENT_REPEATED_MESSAGE));
+    server.enqueue(new MockResponse().setBody(repeatedApprovalOfOrder42("2025-01-01T10:00:00Z")));
+    AtomicReference<SettlementFailure> reported = new AtomicReference<>();
+
+    assertThrows(
+        SessionException.class,
+        () ->
+            session
+                .settle()
+                .beforeStep(ctx -> "ORDER-42")
+                .onError(
+                    failure -> {
+                      reported.set(failure);
+                      return SettlementRecovery.abort();
+                    })
+                .get());
+
+    assertTrue(reported.get().isIndeterminate());
+    assertTrue(reported.get().getMessage().contains("2025-01-01T10:00:00Z"));
+    assertEquals(
+        2, drainRequests().size(), "nothing is charged again while the outcome is unknown");
+  }
+
+  @Test
+  void recoveredMessageFormatFailureIsDefinitive() throws Exception {
+    // only a live refusal can hide a processed request: a repeated one is the original's answer
+    session =
+        start(
+            sessionBuilder()
+                .client(
+                    BiltNexoTerminalClient.builder()
+                        .endpoint(server.url("/nexo").toString())
+                        .readTimeout(Duration.ofMillis(100))
+                        .disableRecoveryOnNetworkError()
+                        .build()));
+    addHundredDollarItem();
+    server.enqueue(
+        new MockResponse()
+            .setBodyDelay(500, TimeUnit.MILLISECONDS)
+            .setBody(paymentOk("POI-PAY-UNKNOWN", 100.00)));
+    server.enqueue(
+        new MockResponse()
+            .setBody(transactionStatusRepeating("Payment", PAYMENT_REPEATED_MESSAGE)));
+    AtomicReference<SettlementFailure> reported = new AtomicReference<>();
+
+    assertThrows(
+        SessionException.class,
+        () ->
+            session
+                .settle()
+                .onError(
+                    failure -> {
+                      reported.set(failure);
+                      return SettlementRecovery.abort();
+                    })
+                .get());
+
+    assertFalse(reported.get().isIndeterminate());
+    List<SaleToPOIRequest> requests = drainRequests();
+    assertEquals(2, requests.size(), "a repeated MessageFormat answer is not asked about again");
+    assertNotNull(requests.get(1).getTransactionStatusRequest());
+  }
+
+  @Test
+  void loyaltyRefusedAsRepeatedMessageIsRecoveredByTransactionStatus() throws Exception {
+    identifyMember();
+    addHundredDollarItem();
+    server.enqueue(
+        new MockResponse()
+            .setBody(
+                "{\"SaleToPOIResponse\":{\"LoyaltyResponse\":{\"Response\":{"
+                    + "\"Result\":\"Failure\",\"ErrorCondition\":\"MessageFormat\","
+                    + "\"AdditionalResponse\":\"Repeated Message: ServiceID - X\"}}}}"));
+    server.enqueue(new MockResponse().setBody(transactionStatusRepeating("Loyalty", REBATE_OK)));
+    server.enqueue(new MockResponse().setBody(REDEEM_OK));
+    server.enqueue(new MockResponse().setBody(paymentOk("POI-PAY-1", 85.00)));
+    server.enqueue(new MockResponse().setBody(AWARD_OK));
+
+    SettlementResult result = session.settle().onError(failure -> SettlementRecovery.retry()).get();
+
+    assertEquals("POI-PAY-1", result.getPoiTransactionId());
+    List<SaleToPOIRequest> requests = drainRequests();
+    assertEquals(5, requests.size(), "the rebate must not be sent a second time");
+    assertNotNull(requests.get(0).getLoyaltyRequest());
+    MessageReference reference =
+        requests.get(1).getTransactionStatusRequest().getMessageReference();
+    assertEquals(requests.get(0).getMessageHeader().getServiceID(), reference.getServiceID());
+    assertEquals(MessageCategoryType.LOYALTY, reference.getMessageCategory());
+  }
+
   @Test
   void recoveredCardFailureIsReportedAsDefinitiveBeforeExternalPayment() throws Exception {
     session =
