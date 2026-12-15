@@ -1894,12 +1894,14 @@ public final class PaymentOrchestrator {
           recoveredResponse != null);
     }
     BigDecimal actualAmount = loaded.getAmount() == null ? amount : loaded.getAmount();
+    ResolvingSender reversalSender = new ResolvingSender(exchange);
     Rollback rollback =
         loaded.getPoiTransactionId() == null
             ? null
             : () -> {
               String reversalServiceId =
-                  exchange.factory().mintServiceId(MessageCategoryType.STORED_VALUE);
+                  reversalSender.serviceId(
+                      () -> exchange.factory().mintServiceId(MessageCategoryType.STORED_VALUE));
               StoredValueOperationResult reversed =
                   storedValueManager.operation(
                       StoredValueTransactionTypeEnum.REVERSE,
@@ -1908,7 +1910,8 @@ public final class PaymentOrchestrator {
                       loaded.getPoiTransactionId(),
                       loaded.getPoiTransactionTimestamp(),
                       saleTransaction,
-                      reversalServiceId);
+                      reversalServiceId,
+                      reversalSender);
               return new Reversal(
                   reversalServiceId,
                   reversed.getPoiTransactionId(),
@@ -2397,10 +2400,7 @@ public final class PaymentOrchestrator {
       boolean responseReceived,
       boolean recovered) {
     boolean indeterminate =
-        (!responseReceived
-                && (error.getCode() == SessionErrorCode.NETWORK
-                    || error.getCode() == SessionErrorCode.TIMEOUT
-                    || error.getCode() == SessionErrorCode.TERMINAL_ERROR))
+        (!responseReceived && ResolvingSender.answerLost(error))
             // a live refusal as Repeated Message may hide a request already processed
             || (!recovered && NexoExchange.isMessageFormatRefusal(error));
     String serviceId =
@@ -2729,8 +2729,10 @@ public final class PaymentOrchestrator {
       TransactionIdentificationType originalPoiTxn,
       String memberId,
       TransactionIdentificationType saleTransaction) {
+    ResolvingSender sender = new ResolvingSender(exchange);
     return () -> {
-      String serviceId = exchange.factory().mintServiceId(MessageCategoryType.LOYALTY);
+      String serviceId =
+          sender.serviceId(() -> exchange.factory().mintServiceId(MessageCategoryType.LOYALTY));
       SaleToPOIRequest wireRequest =
           exchange
               .factory()
@@ -2740,8 +2742,7 @@ public final class PaymentOrchestrator {
                   memberId,
                   saleTransaction,
                   serviceId);
-      SaleToPOIResponse response =
-          exchange.sendExpectingBody(MessageCategoryType.LOYALTY, wireRequest);
+      SaleToPOIResponse response = sender.send(MessageCategoryType.LOYALTY, wireRequest);
       if (response.getLoyaltyResponse() == null) {
         return Reversal.of(serviceId, null);
       }
@@ -2753,15 +2754,16 @@ public final class PaymentOrchestrator {
 
   private Rollback reversalRollback(
       TransactionIdentificationType originalPoiTxn, TransactionIdentificationType saleTransaction) {
+    ResolvingSender sender = new ResolvingSender(exchange);
     return () -> {
-      String serviceId = exchange.factory().mintServiceId(MessageCategoryType.REVERSAL);
+      String serviceId =
+          sender.serviceId(() -> exchange.factory().mintServiceId(MessageCategoryType.REVERSAL));
       SaleToPOIRequest wireRequest =
           exchange
               .factory()
               .reversalRequest(
                   Wire.originalTransaction(originalPoiTxn), saleTransaction, serviceId);
-      SaleToPOIResponse response =
-          exchange.sendExpectingBody(MessageCategoryType.REVERSAL, wireRequest);
+      SaleToPOIResponse response = sender.send(MessageCategoryType.REVERSAL, wireRequest);
       if (response.getReversalResponse() == null) {
         return Reversal.of(serviceId, null);
       }
