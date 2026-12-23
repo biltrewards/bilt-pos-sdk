@@ -136,6 +136,7 @@ describe('the Split card controls', () => {
       'Gift card',
       'Split card',
       'Partial approvals',
+      'Auto-charge remainder',
       'Net settlement',
     ]);
 
@@ -259,6 +260,65 @@ describe('the Split card controls', () => {
     await screen.findByRole('dialog', { name: 'Settlement complete' });
     expect(calls[0]?.options.cardPayments).toBeUndefined();
     expect(calls[0]?.handlers.onPartialCardApproval).toBeUndefined();
+  });
+
+  it('answers every partial approval with ANOTHER_CARD, without the dialog, with Auto-charge remainder', async () => {
+    const rendered = await renderApp({ checkout: true });
+    addProduct('Desk Lamp');
+    await waitFor(() => expect(button('Settle $37.31').disabled).toBe(false));
+    const decisions: PartialApprovalDecision[] = [];
+    scriptSettle(rendered, async ({ handlers }) => {
+      decisions.push(await handlers.onPartialCardApproval!(PARTIAL, STEP));
+      decisions.push(
+        await handlers.onPartialCardApproval!(
+          {
+            ...PARTIAL,
+            approved: '24.00',
+            requested: '40.00',
+            shortfall: '16.00',
+            amountDue: '16.00',
+          },
+          STEP,
+        ),
+      );
+      return twoCards();
+    });
+    // only with Partial approvals on: off, the SDK's own follow-up applies
+    fireEvent.click(screen.getByLabelText('Partial approvals'));
+    expect((screen.getByLabelText('Auto-charge remainder') as HTMLInputElement).disabled).toBe(
+      true,
+    );
+    fireEvent.click(screen.getByLabelText('Partial approvals'));
+    fireEvent.click(screen.getByLabelText('Auto-charge remainder'));
+    fireEvent.click(button('Settle $37.31'));
+
+    await screen.findByRole('dialog', { name: 'Settlement complete' });
+    expect(screen.queryByRole('dialog', { name: 'Partial approval' })).toBeNull();
+    expect(decisions).toEqual([{ action: 'ANOTHER_CARD' }, { action: 'ANOTHER_CARD' }]);
+    expect(events()).toContain('partial approvals on (remainder charged automatically)');
+    expect(events()).toContain(
+      'Partial approval: card approved $60.00 of $100.00, $40.00 still due — charging the $40.00 remainder on another card automatically',
+    );
+  });
+
+  it('answers ABORT with Auto-charge remainder once the connection is gone', async () => {
+    const rendered = await renderApp({ checkout: true });
+    addProduct('Desk Lamp');
+    await waitFor(() => expect(button('Settle $37.31').disabled).toBe(false));
+    let disconnected: () => void = () => undefined;
+    const afterDisconnect = new Promise<void>((resolve) => (disconnected = resolve));
+    const decisions: PartialApprovalDecision[] = [];
+    scriptSettle(rendered, async ({ handlers }) => {
+      await afterDisconnect;
+      decisions.push(await handlers.onPartialCardApproval!(PARTIAL, STEP));
+      return twoCards();
+    });
+    fireEvent.click(screen.getByLabelText('Auto-charge remainder'));
+    fireEvent.click(button('Settle $37.31'));
+    fireEvent.click(button('Disconnect'));
+    disconnected();
+    await waitFor(() => expect(decisions).toEqual([{ action: 'ABORT' }]));
+    expect(events()).not.toContain('on another card automatically');
   });
 });
 

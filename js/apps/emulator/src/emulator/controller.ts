@@ -1252,6 +1252,9 @@ export class BrowserEmulatorController implements EmulatorController {
           ? `, split card: ${planned.map((amount) => `$${amount}`).join(' + ')} then the remainder`
           : '') +
         `, partial approvals ${onOff(cardOptions.partialApprovals)}` +
+        (cardOptions.partialApprovals && cardOptions.autoChargeRemainder
+          ? ' (remainder charged automatically)'
+          : '') +
         (giftCards.length ? `, ${giftCards.length} gift card purchase(s) to load` : '') +
         (returns.length
           ? `, ${returns.length} prior sale(s) returned ($${formatMinor(required)} to refund after netting)`
@@ -1349,7 +1352,9 @@ export class BrowserEmulatorController implements EmulatorController {
             ...(cardOptions.partialApprovals
               ? {
                   onPartialCardApproval: (partial: PartialCardApproval, info: StepInfo) =>
-                    this.awaitPartialApproval(generation, partial, info.signal),
+                    cardOptions.autoChargeRemainder
+                      ? this.chargeRemainder(generation, partial)
+                      : this.awaitPartialApproval(generation, partial, info.signal),
                 }
               : {}),
             onError: async (failure, info) => {
@@ -1546,6 +1551,21 @@ export class BrowserEmulatorController implements EmulatorController {
         paymentRecovery: { message: this.failureDetails(failure), actions, choose },
       });
     });
+  }
+
+  /**
+   * Answers a partial approval with Another card, as the cashier would, without the dialog. Like
+   * the dialog, it aborts once the connection it was started on is gone.
+   */
+  private chargeRemainder(
+    generation: number,
+    partial: PartialCardApproval,
+  ): Promise<PartialApprovalDecision> {
+    if (generation !== this.generation) return Promise.resolve({ action: 'ABORT' });
+    this.log(
+      `Partial approval: card approved $${partial.approved} of $${partial.requested}, $${partial.amountDue} still due — charging the $${partial.shortfall} remainder on another card automatically`,
+    );
+    return Promise.resolve({ action: 'ANOTHER_CARD' });
   }
 
   /**

@@ -664,7 +664,8 @@ interface EmulatorController {
      * ([EmulatorState.partialApproval]) when a card approves less than it was asked for. With it
      * off, no handler is registered, so the SDK charges the shortfall on another card by itself, at
      * most 3 card requests in all, and a short approval after that fails the step into the recovery
-     * dialog.
+     * dialog. With [autoChargeRemainder] as well, the handler skips the dialog and answers every
+     * partial approval with Another card at once, with no limit on the card requests.
      */
     fun settle(
         loyalty: LoyaltyOptions,
@@ -672,6 +673,7 @@ interface EmulatorController {
         net: Boolean = true,
         cardPayments: List<String> = emptyList(),
         partialApprovals: Boolean = true,
+        autoChargeRemainder: Boolean = false,
     )
 
     /**

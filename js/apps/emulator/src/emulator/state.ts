@@ -182,11 +182,13 @@ export interface LoyaltyOptions {
  * How the card amount is charged. `plannedAmounts` are the fixed card payments of a split sale,
  * each on its own card, with the remainder on one more; none means one card payment for the
  * whole amount. With `partialApprovals` on, a card that approves less asks the cashier what to
- * do; off, the short approval fails the step into the recovery dialog.
+ * do; off, the short approval fails the step into the recovery dialog. With `autoChargeRemainder`
+ * as well, every partial approval is answered with Another card at once, without the dialog.
  */
 export interface CardOptions {
   readonly plannedAmounts: readonly string[];
   readonly partialApprovals: boolean;
+  readonly autoChargeRemainder?: boolean;
 }
 
 export const DEFAULT_CARD_OPTIONS: CardOptions = { plannedAmounts: [], partialApprovals: true };

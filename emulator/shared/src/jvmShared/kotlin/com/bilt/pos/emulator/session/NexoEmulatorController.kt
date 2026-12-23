@@ -1496,6 +1496,7 @@ class NexoEmulatorController(
         net: Boolean,
         cardPayments: List<String>,
         partialApprovals: Boolean,
+        autoChargeRemainder: Boolean,
     ) {
         // checked before the operation claim: a refused plan must not leave it held
         val plannedCards =
@@ -1624,6 +1625,8 @@ class NexoEmulatorController(
                         plannedCards.joinToString { "$${it.amount.toPlainString()}" } +
                         " then the remainder") +
                 ", partial approvals ${onOff(partialApprovals)}" +
+                (if (partialApprovals && autoChargeRemainder) " (remainder charged automatically)"
+                else "") +
                 (if (giftCards.isEmpty()) ""
                 else ", ${giftCards.size} gift card purchase(s) to load") +
                 (if (returns.isEmpty()) ""
@@ -1642,7 +1645,9 @@ class NexoEmulatorController(
         val flow = session.settle(options).callbackOn(Executor { it.run() })
         if (partialApprovals) {
             flow.onPartialCardApproval { partial ->
-                val decision = awaitPartialApproval(conn, partial)
+                val decision =
+                    if (autoChargeRemainder) chargeRemainder(conn, partial)
+                    else awaitPartialApproval(conn, partial)
                 if (decision.action == PartialApprovalDecision.Action.ABORT) saleCancelled = true
                 decision
             }
@@ -1948,6 +1953,26 @@ class NexoEmulatorController(
                 }
             }
         }
+    }
+
+    /**
+     * Answers a partial approval with Another card, as the cashier would, without the dialog. Like
+     * the dialog, it aborts once the connection it was started on is gone.
+     */
+    private fun chargeRemainder(
+        conn: Connection,
+        partial: PartialCardApproval,
+    ): PartialApprovalDecision {
+        synchronized(connectionLock) {
+            if (connection !== conn) return PartialApprovalDecision.abort()
+        }
+        log(
+            "Partial approval: ${if (partial.isPointRedemption) "points paid" else "card approved"} " +
+                "$${partial.approved.toPlainString()} of $${partial.requested.toPlainString()}, " +
+                "$${partial.amountDue.toPlainString()} still due — charging the " +
+                "$${partial.shortfall.toPlainString()} remainder on another card automatically"
+        )
+        return PartialApprovalDecision.anotherCard()
     }
 
     /**
