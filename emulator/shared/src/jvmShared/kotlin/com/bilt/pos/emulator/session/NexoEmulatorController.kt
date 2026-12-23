@@ -1646,7 +1646,7 @@ class NexoEmulatorController(
         if (partialApprovals) {
             flow.onPartialCardApproval { partial ->
                 val decision =
-                    if (autoChargeRemainder) chargeRemainder(partial)
+                    if (autoChargeRemainder) chargeRemainder(conn, partial)
                     else awaitPartialApproval(conn, partial)
                 if (decision.action == PartialApprovalDecision.Action.ABORT) saleCancelled = true
                 decision
@@ -1955,8 +1955,17 @@ class NexoEmulatorController(
         }
     }
 
-    /** Answers a partial approval with Another card, as the cashier would, without the dialog. */
-    private fun chargeRemainder(partial: PartialCardApproval): PartialApprovalDecision {
+    /**
+     * Answers a partial approval with Another card, as the cashier would, without the dialog. Like
+     * the dialog, it aborts once the connection it was started on is gone.
+     */
+    private fun chargeRemainder(
+        conn: Connection,
+        partial: PartialCardApproval,
+    ): PartialApprovalDecision {
+        synchronized(connectionLock) {
+            if (connection !== conn) return PartialApprovalDecision.abort()
+        }
         log(
             "Partial approval: ${if (partial.isPointRedemption) "points paid" else "card approved"} " +
                 "$${partial.approved.toPlainString()} of $${partial.requested.toPlainString()}, " +

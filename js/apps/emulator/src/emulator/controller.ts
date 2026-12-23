@@ -1353,7 +1353,7 @@ export class BrowserEmulatorController implements EmulatorController {
               ? {
                   onPartialCardApproval: (partial: PartialCardApproval, info: StepInfo) =>
                     cardOptions.autoChargeRemainder
-                      ? this.chargeRemainder(partial)
+                      ? this.chargeRemainder(generation, partial)
                       : this.awaitPartialApproval(generation, partial, info.signal),
                 }
               : {}),
@@ -1553,8 +1553,15 @@ export class BrowserEmulatorController implements EmulatorController {
     });
   }
 
-  /** Answers a partial approval with Another card, as the cashier would, without the dialog. */
-  private chargeRemainder(partial: PartialCardApproval): Promise<PartialApprovalDecision> {
+  /**
+   * Answers a partial approval with Another card, as the cashier would, without the dialog. Like
+   * the dialog, it aborts once the connection it was started on is gone.
+   */
+  private chargeRemainder(
+    generation: number,
+    partial: PartialCardApproval,
+  ): Promise<PartialApprovalDecision> {
+    if (generation !== this.generation) return Promise.resolve({ action: 'ABORT' });
     this.log(
       `Partial approval: card approved $${partial.approved} of $${partial.requested}, $${partial.amountDue} still due — charging the $${partial.shortfall} remainder on another card automatically`,
     );

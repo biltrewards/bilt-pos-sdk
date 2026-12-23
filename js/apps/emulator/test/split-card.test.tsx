@@ -300,6 +300,26 @@ describe('the Split card controls', () => {
       'Partial approval: card approved $60.00 of $100.00, $40.00 still due — charging the $40.00 remainder on another card automatically',
     );
   });
+
+  it('answers ABORT with Auto-charge remainder once the connection is gone', async () => {
+    const rendered = await renderApp({ checkout: true });
+    addProduct('Desk Lamp');
+    await waitFor(() => expect(button('Settle $37.31').disabled).toBe(false));
+    let disconnected: () => void = () => undefined;
+    const afterDisconnect = new Promise<void>((resolve) => (disconnected = resolve));
+    const decisions: PartialApprovalDecision[] = [];
+    scriptSettle(rendered, async ({ handlers }) => {
+      await afterDisconnect;
+      decisions.push(await handlers.onPartialCardApproval!(PARTIAL, STEP));
+      return twoCards();
+    });
+    fireEvent.click(screen.getByLabelText('Auto-charge remainder'));
+    fireEvent.click(button('Settle $37.31'));
+    fireEvent.click(button('Disconnect'));
+    disconnected();
+    await waitFor(() => expect(decisions).toEqual([{ action: 'ABORT' }]));
+    expect(events()).not.toContain('on another card automatically');
+  });
 });
 
 describe('the partial-approval dialog', () => {
