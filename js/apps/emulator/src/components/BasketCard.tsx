@@ -187,6 +187,8 @@ function PaymentControls(): ReactNode {
   const [splitCard, setSplitCard] = useState(false);
   const [plannedAmounts, setPlannedAmounts] = useState<string[]>(['']);
   const [partialApprovals, setPartialApprovals] = useState(true);
+  // answers the partial-approval dialog with Another card, so the remainder is charged at once
+  const [autoChargeRemainder, setAutoChargeRemainder] = useState(false);
   const [giftCardNumber, setGiftCardNumber] = useState('');
   const [consumedRead, setConsumedRead] = useState(0);
   const read = state.acquiredCard;
@@ -260,6 +262,12 @@ function PaymentControls(): ReactNode {
           onChange={setPartialApprovals}
         />
         <LabeledCheckbox
+          label="Auto-charge remainder"
+          checked={autoChargeRemainder}
+          disabled={busy || !partialApprovals}
+          onChange={setAutoChargeRemainder}
+        />
+        <LabeledCheckbox
           label="Net settlement"
           checked={netSettlement}
           disabled={busy}
@@ -315,7 +323,11 @@ function PaymentControls(): ReactNode {
             { implicit, rebates, redemption, award },
             giftCard ? { cardNumber: giftCardNumber } : null,
             netSettlement,
-            { plannedAmounts: splitCard ? plannedAmounts : [], partialApprovals },
+            {
+              plannedAmounts: splitCard ? plannedAmounts : [],
+              partialApprovals,
+              autoChargeRemainder,
+            },
           )
         }
       >

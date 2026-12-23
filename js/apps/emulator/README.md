@@ -88,7 +88,7 @@ Abort).
   tap a custom basket line to re-price it as you type; ✓ at zero drops it).
 - **Basket**: per-line **Discount** (replaces the line's register discount; 0 clears) and
   **Credit** (a credit line tied to the sale line), then Rebates, Redemption, Award, Gift card,
-  Split card, Partial approvals and Net settlement, and **Settle**. A failed charge-side step opens
+  Split card, Partial approvals, Auto-charge remainder and Net settlement, and **Settle**. A failed charge-side step opens
   the recovery dialog with the desktop's choices; the outcome popup carries the summary, one line
   per card payment and each card payment's receipt.
 - **Split card** (disabled while Implicit Loyalty is on, because the SDK refuses planned card payments with implicit loyalty; checking Implicit Loyalty clears it) plans the card payments of a sale: **Card 1 $** … amount fields (**+ Add card**
@@ -98,7 +98,9 @@ Abort).
   **Partial approval** dialog (**Another card**, **Add to next card** while a planned payment
   is left, **Rest in cash**, **Cancel sale**). Off, the SDK charges the shortfall on another card
   by itself, at most 3 card requests in all, and a short approval after that fails the step into
-  the recovery dialog. On the simulator, an amount whose cents end in `456` is approved for 60%.
+  the recovery dialog. **Auto-charge remainder** (off by default, only with Partial approvals on)
+  skips the dialog: every partial approval is answered with Another card at once, with no limit
+  on the card requests. On the simulator, an amount whose cents end in `456` is approved for 60%.
 - **Stored Value**: balance inquiry, activation with a zero balance, and a gift-card purchase rung
   into the basket and loaded at settlement. **Read card** fills the card field from a terminal read.
 - **Refund**: completed sales from IndexedDB. **Full amount** voids every standing movement of the

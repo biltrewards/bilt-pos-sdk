@@ -1990,6 +1990,8 @@ private fun PaymentControls(state: EmulatorState, controller: EmulatorController
             mutableStateListOf(*(seed?.amounts ?: listOf("")).toTypedArray())
         }
     var partialApprovals by rememberSaveable { mutableStateOf(true) }
+    // answers the partial approval dialog with Another card, so the remainder is charged at once
+    var autoChargeRemainder by rememberSaveable { mutableStateOf(false) }
     // Net by default: a mixed basket moves only the signed difference;
     // unchecked, returns refund in full to their original tenders and the
     // sale lines are charged in full
@@ -2006,7 +2008,7 @@ private fun PaymentControls(state: EmulatorState, controller: EmulatorController
     val canPay = state.canOperate && state.basket.isNotEmpty() && !paid && splitValid
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        // FlowRow: five labeled checkboxes overflow a narrow card; wrap
+        // FlowRow: the labeled checkboxes overflow a narrow card; wrap
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -2027,6 +2029,13 @@ private fun PaymentControls(state: EmulatorState, controller: EmulatorController
             }
             LoyaltyCheckbox("Partial approvals", partialApprovals, !state.paymentInProgress) {
                 partialApprovals = it
+            }
+            LoyaltyCheckbox(
+                "Auto-charge remainder",
+                autoChargeRemainder,
+                !state.paymentInProgress && partialApprovals,
+            ) {
+                autoChargeRemainder = it
             }
             LoyaltyCheckbox("Net settlement", netSettlement, !state.paymentInProgress) {
                 netSettlement = it
@@ -2106,6 +2115,7 @@ private fun PaymentControls(state: EmulatorState, controller: EmulatorController
                     net = netSettlement,
                     cardPayments = if (splitCard) cardAmounts.map { it.trim() } else emptyList(),
                     partialApprovals = partialApprovals,
+                    autoChargeRemainder = autoChargeRemainder,
                 )
             },
             enabled = canPay,

@@ -87,6 +87,7 @@ class ScreenshotGenerator {
             net: Boolean,
             cardPayments: List<String>,
             partialApprovals: Boolean,
+            autoChargeRemainder: Boolean,
         ) = Unit
 
         override fun identifyMember() = Unit

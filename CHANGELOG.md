@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Emulator (desktop/Android and browser): an **Auto-charge remainder** checkbox after Partial approvals, off by default and available only while Partial approvals is checked. When a card payment (or the terminal's points leg) comes back partial, the emulator's `onPartialCardApproval` handler answers Another card at once instead of opening the Partial approval dialog, so the remainder is charged on the next card without the cashier choosing. Unlike Partial approvals off, where the SDK follows up by itself for at most 3 card requests, there is no limit. The Events log says so on the Starting settlement line and has a line per partial approval it answered. `EmulatorController.settle` takes `autoChargeRemainder`, and the browser's `CardOptions` has it too.
+
 ## [0.56.3]
 
 ### Fixed

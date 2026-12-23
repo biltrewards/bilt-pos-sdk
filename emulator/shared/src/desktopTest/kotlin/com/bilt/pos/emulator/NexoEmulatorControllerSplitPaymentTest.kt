@@ -426,6 +426,41 @@ class NexoEmulatorControllerSplitPaymentTest {
     }
 
     @Test
+    fun autoChargeRemainderChargesEveryShortfallWithoutTheDialog() {
+        server.dispatcher =
+            script(
+                listOf(
+                    card("POI-C1", "60.00", "Partial", 1),
+                    card("POI-C2", "24.00", "Partial", 2),
+                    card("POI-C3", "9.60", "Partial", 3),
+                    card("POI-C4", "6.40", n = 4),
+                )
+            )
+        val controller = controller()
+        connectWithBasket(controller)
+        runBlocking {
+            controller.settle(noLoyalty, autoChargeRemainder = true)
+            val outcome =
+                withTimeout(10_000) {
+                    controller.state.first { it.paymentOutcome != null }.paymentOutcome!!
+                }
+            assertTrue(outcome.success, outcome.message)
+            val charges = cardCharges()
+            assertEquals(4, charges.size, "no cap on the follow-up card requests")
+            assertTrue("\"RequestedAmount\":40.0" in charges[1], charges[1])
+            assertTrue("\"RequestedAmount\":6.4" in charges[3], charges[3])
+            assertEquals(null, controller.state.value.partialApproval)
+            assertTrue(
+                controller.state.value.events.any {
+                    "card approved $60.00 of $100.00, $40.00 still due — charging the $40.00 " +
+                        "remainder on another card automatically" in it
+                },
+                controller.state.value.events.joinToString("\n"),
+            )
+        }
+    }
+
+    @Test
     fun withoutPartialApprovalsThreePartialsEndInTheRecoveryDialog() {
         server.dispatcher =
             script(
